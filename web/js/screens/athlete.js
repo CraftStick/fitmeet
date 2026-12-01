@@ -58,6 +58,7 @@ export function onboarding() {
 }
 
 // ---------- поиск ----------
+let filtersOpen = false;
 const filters = { sport: '', radius: 10, verified: false, place: '', price: '' };
 const sportLabel = (s) => t('sport_' + s);
 
@@ -80,9 +81,15 @@ export function search(tab = 'trainers') {
     [3, 5, 10, 25, 50].map((r) => h('option', { value: r, selected: filters.radius === r }, `${r} ${t('km')}`)));
   const flag = tab === 'trainers'
     ? h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: filters.verified, onChange: (e) => { filters.verified = e.target.checked; draw(); } }), t('only_verified'))
-    : h('div', null,
-      chips([['', t('any_place')], ['indoor', t('indoor')], ['outdoor', t('outdoor')]], filters.place, (v) => { filters.place = v; rerender(); }),
-      chips([['', t('any_price')], ['free', t('free_only')], ['paid', t('paid_only')]], filters.price, (v) => { filters.price = v; rerender(); }));
+    : (() => {
+      const active = (filters.place ? 1 : 0) + (filters.price ? 1 : 0);
+      const panel = h('div', { hidden: !filtersOpen },
+        chips([['', t('any_place')], ['indoor', t('indoor')], ['outdoor', t('outdoor')]], filters.place, (v) => { filters.place = v; rerender(); }),
+        chips([['', t('any_price')], ['free', t('free_only')], ['paid', t('paid_only')]], filters.price, (v) => { filters.price = v; rerender(); }));
+      const toggle = h('button', { class: 'chip' + (active ? ' on' : ''), 'aria-expanded': String(filtersOpen), onClick: () => { filtersOpen = !filtersOpen; panel.hidden = !filtersOpen; toggle.setAttribute('aria-expanded', String(filtersOpen)); } },
+        icon('sliders'), t('filters') + (active ? ` · ${active}` : ''), h('span', { class: 'caret' }, '▾'));
+      return h('div', null, h('div', { class: 'chips' }, toggle), panel);
+    })();
 
   head.append(
     h('h1', null, t('search_title')),

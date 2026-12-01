@@ -86,3 +86,4 @@ select{appearance:none;-webkit-appearance:none;padding-right:44px;background:#ff
 .btn .ico{margin-right:8px}
 .leaflet-control-attribution{font-size:11px}
 [hidden]{display:none!important}
+.chip .caret{margin-left:8px;font-size:11px;transition:transform .15s}.chip[aria-expanded=true] .caret{transform:rotate(180deg)}
