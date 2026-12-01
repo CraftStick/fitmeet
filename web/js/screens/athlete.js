@@ -59,6 +59,7 @@ export function onboarding() {
 
 // ---------- поиск ----------
 let filtersOpen = false;
+const synced = new Set(); // районы, которые уже подгрузили из OpenStreetMap в этой сессии
 const filters = { sport: '', radius: 10, verified: false, place: '', price: '' };
 const sportLabel = (s) => t('sport_' + s);
 
@@ -99,7 +100,9 @@ export function search(tab = 'trainers') {
     h('div', { class: 'row' }, h('div', { class: 'grow' }, sportSel), h('div', { style: 'width:120px' }, radiusSel)),
     h('div', { style: 'margin-top:12px' }, flag),
   );
-  root.append(head, list);
+  const osmNote = h('div', { class: 'osmnote', hidden: true });
+  let shown = 50;
+  root.append(head, osmNote, list);
 
   async function draw() {
     list.replaceChildren(h('p', { class: 'muted center' }, '…'));
@@ -108,29 +111,48 @@ export function search(tab = 'trainers') {
       const rows = await get('/trainers', { ...base, verified: filters.verified || undefined });
       list.replaceChildren(...(rows.length ? rows.map(trainerRow) : [empty(t('no_trainers'), t('no_results_hint'))]));
     } else {
-      const rows = await get('/venues', { ...base, indoor: filters.place ? filters.place === 'indoor' : undefined, free: filters.price ? filters.price === 'free' : undefined });
+      const rows = await get('/venues', { ...base, limit: tab === 'map' ? 300 : shown, indoor: filters.place ? filters.place === 'indoor' : undefined, free: filters.price ? filters.price === 'free' : undefined });
       if (tab === 'venues') {
         list.replaceChildren(
           h('button', { class: 'btn dark', style: 'margin-bottom:12px', onClick: () => (location.hash = '#/add-street-venue') }, '+ ' + t('add_street')),
-          ...(rows.length ? rows.map(venueRow) : [empty(t('no_venues'), t('no_results_hint'))]));
+          ...(rows.length ? rows.map(venueRow) : [empty(t('no_venues'), t('no_results_hint'))]),
+          rows.length >= shown && h('button', { class: 'btn ghost', onClick: () => { shown += 50; draw(); } }, t('show_more')));
       } else drawMap(list, rows, loc);
     }
   }
+
+  // Залы и площадки из OpenStreetMap подгружаются в фоне: сервис может отвечать до минуты, экран не блокируем.
+  async function sync() {
+    if (tab === 'trainers') return;
+    const key = `${loc.lat.toFixed(2)},${loc.lon.toFixed(2)},${filters.radius}`;
+    if (synced.has(key)) return;
+    osmNote.hidden = false;
+    osmNote.replaceChildren(h('span', { class: 'spin' }), t('osm_loading'));
+    try {
+      const r = await post(`/venues/osm/sync?lat=${loc.lat}&lon=${loc.lon}&radius_km=${filters.radius}`);
+      synced.add(key);
+      osmNote.hidden = true;
+      if (r.imported > 0 && root.isConnected) draw();
+    } catch {
+      osmNote.replaceChildren(h('span', null, t('osm_failed')), h('button', { class: 'chip', onClick: sync }, t('retry')));
+    }
+  }
   draw().catch((e) => toast(e.message, true));
+  sync();
   return root;
 }
 
 function drawMap(list, venues, loc) {
   if (!window.L) { list.replaceChildren(empty(t('map_unavailable'))); return; }
   const el = h('div', { class: 'map' });
-  list.replaceChildren(el, ...(venues.length ? [] : [empty(t('no_venues'), t('no_results_hint'))]));
+  list.replaceChildren(el, venues.length ? h('div', { class: 'legend' }, h('span', null, h('i', { class: 'lg on' }), t('legend_ok')), h('span', null, h('i', { class: 'lg' }), t('legend_osm'))) : empty(t('no_venues'), t('no_results_hint')));
   const map = L.map(el).setView([loc.lat, loc.lon], 12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
   L.circleMarker([loc.lat, loc.lon], { radius: 8, color: '#163300', fillColor: '#9FE870', fillOpacity: 1 }).addTo(map).bindTooltip(t('you_are_here'));
   if (venues.length) map.fitBounds(L.latLngBounds([[loc.lat, loc.lon], ...venues.map((v) => [v.lat, v.lon])]).pad(0.2), { maxZoom: 15 });
   for (const v of venues) {
-    const pop = h('div', null, h('b', null, v.name), h('div', null, v.price_cents ? money(v.price_cents, v.currency) : t('free')), h('a', { href: '#/venue/' + v.id }, t('details') + ' →'));
-    L.marker([v.lat, v.lon]).addTo(map).bindPopup(pop);
+    const pop = h('div', null, h('b', null, v.name), h('div', null, priceText(v)), h('a', { href: '#/venue/' + v.id }, t('details') + ' →'));
+    L.circleMarker([v.lat, v.lon], { radius: 9, weight: 2, color: '#fff', fillColor: unclaimed(v) ? '#8A9084' : '#163300', fillOpacity: 0.95 }).addTo(map).bindPopup(pop);
   }
   setTimeout(() => map.invalidateSize(), 50);
 }
@@ -146,11 +168,16 @@ function trainerRow(x) {
       h('div', { style: 'text-align:right' }, h('div', { class: 'price' }, money(x.price_cents, x.currency)), h('div', { class: 'muted small' }, dist(x.distance_km)))));
 }
 
+// Объект из OpenStreetMap, у которого ещё нет подтверждённого владельца (уличные бесплатные бронируются без владельца).
+export const unclaimed = (v) => v.source === 'osm' && !v.has_owner && v.type !== 'free_outdoor';
+const bookable = (v) => !unclaimed(v);
+export const priceText = (v) => (v.price_known === false ? t('price_unknown') : v.price_cents ? money(v.price_cents, v.currency) : t('free'));
+
 function venueRow(v) {
   return h('a', { class: 'card', href: '#/venue/' + v.id },
     h('div', { class: 'row' }, h('div', { class: 'avatar v' }, v.type === 'free_outdoor' ? '🌳' : '🏟'),
-      h('div', { class: 'grow' }, h('div', { class: 'title' }, v.name), h('div', { class: 'muted small' }, [t('vt_' + v.type), v.address].filter(Boolean).join(' · ')), v.verified_personally && h('span', { class: 'badge lime', style: 'margin-top:6px' }, '✓ ' + t('verified'))),
-      h('div', { style: 'text-align:right' }, h('div', { class: 'price' }, v.price_cents ? money(v.price_cents, v.currency) : t('free')), h('div', { class: 'muted small' }, dist(v.distance_km)))));
+      h('div', { class: 'grow' }, h('div', { class: 'title' }, v.name), h('div', { class: 'muted small' }, [t('vt_' + v.type), v.address].filter(Boolean).join(' · ')), v.verified_personally && h('span', { class: 'badge lime', style: 'margin-top:6px' }, '✓ ' + t('verified')), unclaimed(v) && h('span', { class: 'badge', style: 'margin-top:6px' }, t('unclaimed'))),
+      h('div', { style: 'text-align:right' }, h('div', { class: v.price_known === false ? 'muted small' : 'price' }, priceText(v)), h('div', { class: 'muted small' }, dist(v.distance_km)))));
 }
 
 // ---------- карточки ----------
@@ -176,25 +203,44 @@ export async function trainerCard(id) {
 
 export async function venueCard(id) {
   const [v, slots] = await Promise.all([get('/venues/' + id), get('/availability', { owner_type: 'venue', owner_id: id })]);
+  const claim = unclaimed(v) ? await get(`/venues/${id}/claim`).catch(() => ({ status: null })) : null;
   return h('div', null, topbar(v.name, '#/search/venues'),
-    h('div', { class: 'hero' }, h('div', { class: 'price', style: 'color:#fff' }, v.price_cents ? money(v.price_cents, v.currency) + ' / ' + t('hour') : t('free')), h('div', { class: 'muted' }, t('vt_' + v.type) + ' · ' + (v.indoor ? t('indoor') : t('outdoor'))),
+    h('div', { class: 'hero' }, h('div', { class: 'price', style: 'color:#fff' }, v.price_known === false ? t('price_unknown') : v.price_cents ? money(v.price_cents, v.currency) + ' / ' + t('hour') : t('free')), h('div', { class: 'muted' }, t('vt_' + v.type) + ' · ' + (v.indoor ? t('indoor') : t('outdoor'))),
       v.verified_personally && h('div', { style: 'margin-top:12px' }, h('span', { class: 'badge lime' }, '✓ ' + t('verified')))),
+    claim && claimBox(v, claim),
     h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' }, v.address && [h('dt', null, t('address')), h('dd', null, v.address)], v.hours && [h('dt', null, t('hours')), h('dd', null, v.hours)], h('dt', null, t('sports')), h('dd', null, v.sports.map(sportLabel).join(', ')))),
-    v.type !== 'free_outdoor' && [h('h2', null, t('availability')), h('div', { class: 'card' }, slotsView(slots))],
-    h('div', { class: 'btns' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/search/trainers') }, t('find_trainer_here'))));
+    v.type !== 'free_outdoor' && !unclaimed(v) && [h('h2', null, t('availability')), h('div', { class: 'card' }, slotsView(slots))],
+    h('div', { class: 'btns' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/search/trainers') }, t('find_trainer_here'))),
+    v.source === 'osm' && h('p', { class: 'muted small center', style: 'margin-top:14px' }, t('osm_credit') + ' ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '© OpenStreetMap')));
+}
+
+// Площадка из OpenStreetMap без владельца: бронировать нельзя, владелец может заявить права.
+function claimBox(v, claim) {
+  const form = h('div', { hidden: true });
+  const note = h('textarea', { maxlength: 300, placeholder: t('claim_note_ph') });
+  const send = h('button', { class: 'btn', onClick: () => run(send, async () => {
+    await post(`/venues/${v.id}/claim`, { note: note.value });
+    toast(t('claim_sent')); rerender();
+  }) }, t('claim_send'));
+  form.append(field(t('claim_note'), note), h('div', { class: 'btns' }, send));
+  const open = h('button', { class: 'btn dark', onClick: () => { form.hidden = !form.hidden; } }, t('claim_btn'));
+  return h('div', { class: 'card', style: 'background:#fff' },
+    h('b', null, t('unclaimed_title')), h('p', { class: 'muted', style: 'margin:6px 0 12px' }, t('unclaimed_text')),
+    claim.status === 'pending' ? h('span', { class: 'badge warn' }, t('claim_pending'))
+      : [claim.status === 'rejected' && h('p', { class: 'err' }, t('claim_rejected') + (claim.reject_reason ? ': ' + claim.reject_reason : '')), open, form]);
 }
 
 // ---------- заявка ----------
 export async function booking(trainerId, venueId) {
   const loc = getLoc();
-  const [x, near, chosen] = await Promise.all([get('/trainers/' + trainerId), get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 50 }), venueId ? get('/venues/' + venueId) : null]);
-  const venues = [...near];
-  if (chosen && !venues.some((v) => v.id === chosen.id)) venues.unshift(chosen);
+  const [x, near, chosen] = await Promise.all([get('/trainers/' + trainerId), get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 50, limit: 200 }), venueId ? get('/venues/' + venueId) : null]);
+  const venues = near.filter(bookable);
+  if (chosen && bookable(chosen) && !venues.some((v) => v.id === chosen.id)) venues.unshift(chosen);
   const nextDay = new Date(Date.now() + 2 * 864e5); nextDay.setHours(18, 0, 0, 0);
   const local = new Date(nextDay.getTime() - nextDay.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 
   const sport = h('select', null, x.sports.map((s) => h('option', { value: s }, sportLabel(s))));
-  const venue = h('select', null, h('option', { value: '' }, t('no_venue')), venues.filter((v) => v.sports.some((s) => x.sports.includes(s))).map((v) => h('option', { value: v.id, selected: chosen && v.id === chosen.id }, `${v.name} · ${v.price_cents ? money(v.price_cents, v.currency) : t('free')}`)));
+  const venue = h('select', null, h('option', { value: '' }, t('no_venue')), venues.filter((v) => v.sports.some((s) => x.sports.includes(s))).slice(0, 60).map((v) => h('option', { value: v.id, selected: chosen && v.id === chosen.id }, `${v.name} · ${priceText(v)}`)));
   const when = h('input', { type: 'datetime-local', value: local });
   const dur = h('select', null, [30, 45, 60, 90, 120].map((m) => h('option', { value: m, selected: m === 60 }, `${m} ${t('min')}`)));
   const weeks = h('select', null, [1, 2, 4, 8, 12, 26].map((w) => h('option', { value: w }, w === 1 ? t('once') : `${t('weekly')} · ${w} ${t('weeks_n')}`)));

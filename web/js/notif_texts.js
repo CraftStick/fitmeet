@@ -196,6 +196,34 @@ export const NOTIF = {
    "Den Grund sehen Sie in der App."
   ]
  },
+ "claim_approved": {
+  "ru": [
+   "Вы владелец площадки",
+   "Модератор подтвердил площадку. Укажите цену и расписание."
+  ],
+  "en": [
+   "You own the venue",
+   "A moderator confirmed your venue. Add the price and schedule."
+  ],
+  "de": [
+   "Sie sind Betreiber",
+   "Ein Moderator hat Ihre Anlage bestätigt. Tragen Sie Preis und Zeiten ein."
+  ]
+ },
+ "claim_rejected": {
+  "ru": [
+   "Заявка на площадку отклонена",
+   "Посмотрите причину в приложении."
+  ],
+  "en": [
+   "Venue claim rejected",
+   "See the reason in the app."
+  ],
+  "de": [
+   "Anfrage zur Anlage abgelehnt",
+   "Den Grund sehen Sie in der App."
+  ]
+ },
  "verified_personally": {
   "ru": [
    "Проверка пройдена",

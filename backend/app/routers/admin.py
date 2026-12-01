@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import AuditLog, Review, TrainerProfile, User, VerificationVisit, Venue, utcnow
+from ..models import AuditLog, Review, TrainerProfile, User, VerificationVisit, Venue, VenueClaim, utcnow
 from ..schemas import ModerationIn, VenueOut, VisitIn, VisitOut, VisitResultIn
 from ..security import admin_user
 from ..delivery import deliver_pending
@@ -26,6 +26,9 @@ def queue(kind: str, db: Session = Depends(get_db)):
         return [{"id": u.id, "name": u.name, "sports": p.sports, "price_cents": p.price_cents, "verified_personally": p.verified_personally} for p, u in rows]
     if kind == "reviews":
         return [{"id": r.id, "trainer_id": r.trainer_id, "stars": r.stars, "tags": r.tags, "text": r.text} for r in db.scalars(select(Review).where(Review.moderation_status == "pending").order_by(Review.id))]
+    if kind == "claims":
+        rows = db.execute(select(VenueClaim, Venue, User).join(Venue, Venue.id == VenueClaim.venue_id).join(User, User.id == VenueClaim.user_id).where(VenueClaim.status == "pending").order_by(VenueClaim.id))
+        return [{"id": c.id, "venue_id": v.id, "venue_name": v.name, "venue_address": v.address, "user_name": u.name, "user_phone": u.phone, "note": c.note} for c, v, u in rows]
     raise HTTPException(404, "Неизвестная очередь")
 
 
@@ -34,6 +37,8 @@ def moderate(kind: str, item_id: int, body: ModerationIn, db: Session = Depends(
     if body.action == "reject" and not body.reason.strip():
         raise HTTPException(422, "Укажите причину отказа")
     status = "published" if body.action == "publish" else "rejected"
+    if kind == "claims":
+        return _moderate_claim(db, admin, item_id, body)
     if kind == "venues":
         item = db.get(Venue, item_id)
         author = item.submitted_by if item else None
@@ -63,6 +68,33 @@ def moderate(kind: str, item_id: int, body: ModerationIn, db: Session = Depends(
 @router.get("/visits", response_model=list[VisitOut])
 def list_visits(status: str = "assigned", db: Session = Depends(get_db)):
     return db.scalars(select(VerificationVisit).where(VerificationVisit.status == status).order_by(VerificationVisit.id)).all()
+
+
+def _moderate_claim(db: Session, admin: User, claim_id: int, body: ModerationIn) -> dict:
+    claim = db.get(VenueClaim, claim_id)
+    if claim is None:
+        raise HTTPException(404, "Элемент не найден")
+    if claim.status != "pending":
+        raise HTTPException(409, "Уже обработано")
+    venue = db.get(Venue, claim.venue_id)
+    if body.action == "publish":
+        if venue.owner_id is not None:
+            raise HTTPException(409, "У площадки уже есть владелец")
+        claim.status = "approved"
+        venue.owner_id = claim.user_id
+        owner = db.get(User, claim.user_id)
+        if "venue" not in owner.roles:
+            owner.roles = [*owner.roles, "venue"]
+        notify(db, claim.user_id, "claim_approved", venue_id=venue.id, venue_name=venue.name)
+        for other in db.scalars(select(VenueClaim).where(VenueClaim.venue_id == venue.id, VenueClaim.status == "pending", VenueClaim.id != claim.id)):
+            other.status, other.reject_reason = "rejected", "Владелец уже подтверждён"
+            notify(db, other.user_id, "claim_rejected", venue_id=venue.id, reason=other.reject_reason)
+    else:
+        claim.status, claim.reject_reason = "rejected", body.reason
+        notify(db, claim.user_id, "claim_rejected", venue_id=venue.id, reason=body.reason)
+    _audit(db, admin, f"claim_{claim.status}", f"claim:{claim_id}", venue_id=venue.id, reason=body.reason)
+    db.commit()
+    return {"id": claim_id, "status": claim.status}
 
 
 @router.post("/visits", response_model=VisitOut, status_code=201)

@@ -37,6 +37,8 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
     "session_done": {"ru": ("Занятие проведено", "Оставьте отзыв о занятии."), "en": ("Session completed", "Please leave a review."), "de": ("Einheit abgeschlossen", "Bitte hinterlassen Sie eine Bewertung.")},
     "moderation_published": {"ru": ("Опубликовано", "Модератор опубликовал вашу запись."), "en": ("Published", "A moderator published your submission."), "de": ("Veröffentlicht", "Ein Moderator hat Ihren Beitrag veröffentlicht.")},
     "moderation_rejected": {"ru": ("Отклонено модератором", "Посмотрите причину в приложении."), "en": ("Rejected by moderator", "See the reason in the app."), "de": ("Vom Moderator abgelehnt", "Den Grund sehen Sie in der App.")},
+    "claim_approved": {"ru": ("Вы владелец площадки", "Модератор подтвердил площадку. Укажите цену и расписание."), "en": ("You own the venue", "A moderator confirmed your venue. Add the price and schedule."), "de": ("Sie sind Betreiber", "Ein Moderator hat Ihre Anlage bestätigt. Tragen Sie Preis und Zeiten ein.")},
+    "claim_rejected": {"ru": ("Заявка на площадку отклонена", "Посмотрите причину в приложении."), "en": ("Venue claim rejected", "See the reason in the app."), "de": ("Anfrage zur Anlage abgelehnt", "Den Grund sehen Sie in der App.")},
     "verified_personally": {"ru": ("Проверка пройдена", "Вам выдан значок «Проверен лично»."), "en": ("Verification passed", "You received the “Verified in person” badge."), "de": ("Prüfung bestanden", "Sie haben das Abzeichen „Persönlich geprüft“ erhalten.")},
     "verification_rejected": {"ru": ("Проверка не пройдена", "Свяжитесь с поддержкой."), "en": ("Verification failed", "Please contact support."), "de": ("Prüfung nicht bestanden", "Bitte kontaktieren Sie den Support.")},
 }

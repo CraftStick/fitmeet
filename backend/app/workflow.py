@@ -122,6 +122,8 @@ def create_request(db: Session, athlete: User, trainer_id: int, venue_id: int | 
         venue = db.get(Venue, venue_id)
         if venue is None or venue.moderation_status != "published":
             raise WorkflowError("venue_not_found", "Площадка не найдена", 404)
+        if venue.source == "osm" and venue.owner_id is None and venue.type != "free_outdoor":
+            raise WorkflowError("venue_unclaimed", "Площадка ещё не подтверждена владельцем. Выберите другую или запишитесь без площадки", 422)
     check_slot(db, trainer_id, venue, start_at, duration_min, weeks)
 
     req = SessionRequest(

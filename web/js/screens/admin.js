@@ -1,12 +1,12 @@
 import { get, post } from '../api.js';
 import { t } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, seg, money, statusBadge } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, money, statusBadge } from '../ui.js';
 
 const rerender = () => window.dispatchEvent(new Event('fm:rerender'));
 const REASONS = ['reason_photo', 'reason_docs', 'reason_dup', 'reason_wrong_place', 'reason_rules'];
 
 export async function admin(tab = 'venues') {
-  const tabs = seg([['venues', t('q_venues')], ['trainers', t('q_trainers')], ['reviews', t('q_reviews')], ['visits', t('q_visits')]], tab, (k) => (location.hash = '#/admin/' + k));
+  const tabs = chips([['venues', t('q_venues')], ['trainers', t('q_trainers')], ['claims', t('q_claims')], ['reviews', t('q_reviews')], ['visits', t('q_visits')]], tab, (k) => (location.hash = '#/admin/' + k));
   const body = h('div');
   const head = topbar(t('admin_title'), '#/profile');
   if (tab === 'visits') body.append(await visits());
@@ -25,7 +25,7 @@ function moderationCard(kind, it) {
   const reason = h('input', { placeholder: t('reason_ph'), maxlength: 160 });
   const chipRow = h('div', { class: 'chips', style: 'margin-top:8px' }, REASONS.map((k) => h('button', { class: 'chip', onClick: () => (reason.value = t(k)) }, t(k))));
   const rejectBox = h('div', { hidden: true }, chipRow, reason);
-  const pub = h('button', { class: 'btn', onClick: () => run(pub, async () => { await post(`/admin/moderation/${kind}/${it.id}`, { action: 'publish' }); toast(t('published')); rerender(); }) }, t('publish'));
+  const pub = h('button', { class: 'btn', onClick: () => run(pub, async () => { await post(`/admin/moderation/${kind}/${it.id}`, { action: 'publish' }); toast(t('published')); rerender(); }) }, kind === 'claims' ? t('claim_approve') : t('publish'));
   const rej = h('button', { class: 'btn danger', onClick: () => {
     if (rejectBox.hidden) { rejectBox.hidden = false; return; }
     run(rej, async () => { if (!reason.value.trim()) throw new Error(t('reason_required')); await post(`/admin/moderation/${kind}/${it.id}`, { action: 'reject', reason: reason.value.trim() }); toast(t('rejected')); rerender(); });
@@ -33,9 +33,10 @@ function moderationCard(kind, it) {
   let title, sub;
   if (kind === 'venues') { title = it.name; sub = [t('vt_' + it.type), it.address, it.price_cents ? money(it.price_cents, it.currency) : null, it.sports.map((s) => t('sport_' + s)).join(', ')].filter(Boolean).join(' · '); }
   else if (kind === 'trainers') { title = it.name; sub = `${it.sports.map((s) => t('sport_' + s)).join(', ')} · ${money(it.price_cents)}`; }
+  else if (kind === 'claims') { title = it.venue_name; sub = [it.venue_address, `${it.user_name} · ${it.user_phone}`, it.note].filter(Boolean).join(' · '); }
   else { title = '★'.repeat(it.stars); sub = `${(it.tags || []).map((k) => t('tag_' + k)).join(', ')} ${it.text || ''}`; }
   const extra = [];
-  if (kind !== 'reviews') {
+  if (kind === 'venues' || kind === 'trainers') {
     const partner = h('input', { placeholder: t('courier_ph') });
     const assign = h('button', { class: 'btn ghost sm', onClick: () => run(assign, async () => { await post('/admin/visits', { target_type: kind === 'venues' ? 'venue' : 'trainer', target_id: it.id, courier_partner: partner.value.trim() }); toast(t('visit_assigned')); rerender(); }) }, t('assign_visit'));
     extra.push(h('div', { class: 'row', style: 'margin-top:10px' }, h('div', { class: 'grow' }, partner), assign));

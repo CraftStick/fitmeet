@@ -1,7 +1,7 @@
 """Модель данных. Все даты хранятся как наивное UTC-время."""
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, false, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, false, true, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -60,7 +60,10 @@ class Venue(Base):
     __tablename__ = "venues"
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
-    submitted_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    submitted_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)  # None у импортированных из OSM
+    source: Mapped[str] = mapped_column(String(10), default="user", server_default="user")  # user|osm
+    osm_id: Mapped[str | None] = mapped_column(String(32), unique=True, nullable=True)  # node/123, way/456
+    price_known: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())  # False: цену ещё не указал владелец
     name: Mapped[str] = mapped_column(String(160))
     type: Mapped[str] = mapped_column(String(20))  # paid|fitness_center|free_outdoor
     address: Mapped[str] = mapped_column(String(255), default="")
@@ -189,4 +192,24 @@ class PushSubscription(Base):
     endpoint: Mapped[str] = mapped_column(String(600), unique=True)
     p256dh: Mapped[str] = mapped_column(String(200))
     auth: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class OsmTile(Base):
+    """Квадрат карты, для которого мы уже загрузили площадки из OpenStreetMap."""
+    __tablename__ = "osm_tiles"
+    key: Mapped[str] = mapped_column(String(24), primary_key=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class VenueClaim(Base):
+    """Заявка «это моя площадка» на объект, импортированный из OSM."""
+    __tablename__ = "venue_claims"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    venue_id: Mapped[int] = mapped_column(ForeignKey("venues.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    note: Mapped[str] = mapped_column(String(300), default="")
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # pending|approved|rejected
+    reject_reason: Mapped[str] = mapped_column(String(160), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

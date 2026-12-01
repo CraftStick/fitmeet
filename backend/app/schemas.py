@@ -143,6 +143,9 @@ class VenueOut(ORM):
     verified_personally: bool
     moderation_status: str
     reject_reason: str = ""
+    source: str = "user"  # user|osm
+    price_known: bool = True
+    has_owner: bool = False
     distance_km: float | None = None
 
 
@@ -285,3 +288,7 @@ class PushKeys(BaseModel):
 class PushSubscriptionIn(BaseModel):
     endpoint: str = Field(max_length=600, pattern=r"^https://")
     keys: PushKeys
+
+
+class ClaimIn(BaseModel):
+    note: str = Field(default="", max_length=300)

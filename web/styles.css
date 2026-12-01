@@ -97,3 +97,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:44px;background:#ff
 .switch input:checked+.knob::after{transform:translateX(20px);background:var(--lime)}
 .switch input:disabled+.knob{opacity:.6}
 .switch input:focus-visible+.knob{outline:3px solid var(--lime);outline-offset:2px}
+
+.osmnote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted);background:#fff;border-radius:18px;padding:10px 14px;margin:12px 0}
+.osmnote[hidden]{display:none}
+.spin{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--forest);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:-2px 4px 12px}.legend span{display:flex;align-items:center;gap:6px}.lg{width:12px;height:12px;border-radius:50%;background:#8A9084;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.lg.on{background:var(--forest)}
+.osmnote{flex-wrap:nowrap}.osmnote>span:not(.spin){flex:1}

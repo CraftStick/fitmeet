@@ -1,13 +1,14 @@
 """Профиль пользователя, тренеры, площадки, доступность."""
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import delete, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..geo import box, haversine_km
 from ..config import settings
-from ..models import Availability, PushSubscription, TrainerProfile, User, Venue
-from ..schemas import MeOut, MePatch, PushSubscriptionIn, RoleIn, SlotIn, SlotOut, TrainerIn, TrainerOut, VenueIn, VenueOut
+from .. import osm
+from ..models import Availability, PushSubscription, TrainerProfile, User, Venue, VenueClaim
+from ..schemas import ClaimIn, MeOut, MePatch, PushSubscriptionIn, RoleIn, SlotIn, SlotOut, TrainerIn, TrainerOut, VenueIn, VenueOut
 from ..security import current_user
 
 router = APIRouter(tags=["catalog"])
@@ -119,6 +120,7 @@ def get_my_trainer_profile(db: Session = Depends(get_db), user: User = Depends(c
 # ---------- venues ----------
 def _venue_out(v: Venue, lat: float | None, lon: float | None) -> VenueOut:
     out = VenueOut.model_validate(v)
+    out.has_owner = v.owner_id is not None
     if lat is not None and lon is not None:
         out.distance_km = round(haversine_km(lat, lon, v.lat, v.lon), 1)
     return out
@@ -133,7 +135,7 @@ def list_venues(
     radius_km: float = Query(default=10, gt=0, le=200),
     free: bool | None = None,  # true: только бесплатные, false: только платные
     indoor: bool | None = None,  # true: в зале/помещении, false: на улице
-    limit: int = Query(default=30, ge=1, le=100),
+    limit: int = Query(default=30, ge=1, le=300),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
@@ -141,7 +143,8 @@ def list_venues(
     if type:
         q = q.where(Venue.type == type)
     if free is not None:
-        q = q.where(Venue.price_cents == 0 if free else Venue.price_cents > 0)
+        is_free = or_(Venue.type == "free_outdoor", and_(Venue.price_cents == 0, Venue.price_known.is_(True)))
+        q = q.where(is_free if free else ~is_free)  # платные = всё остальное, в том числе с ещё не указанной ценой
     if indoor is not None:
         q = q.where(Venue.indoor.is_(indoor))
     if lat is not None and lon is not None:
@@ -150,7 +153,8 @@ def list_venues(
     out = [_venue_out(v, lat, lon) for v in db.scalars(q) if sport is None or sport in (v.sports or [])]
     if lat is not None and lon is not None:
         out = [v for v in out if v.distance_km <= radius_km]
-        out.sort(key=lambda v: v.distance_km)
+        # Сначала площадки, куда можно записаться (есть владелец или бесплатная уличная), потом остальные из OSM; внутри групп по расстоянию
+        out.sort(key=lambda v: (v.source == "osm" and not v.has_owner and v.type != "free_outdoor", v.distance_km))
     return out[offset : offset + limit]
 
 
@@ -159,6 +163,46 @@ def my_venues(db: Session = Depends(get_db), user: User = Depends(current_user))
     """Площадки, которые добавил или которыми владеет пользователь, в том числе ещё на модерации."""
     q = select(Venue).where((Venue.owner_id == user.id) | (Venue.submitted_by == user.id)).order_by(Venue.id)
     return [_venue_out(v, None, None) for v in db.scalars(q)]
+
+
+@router.post("/venues/osm/sync")
+def sync_osm(
+    lat: float = Query(ge=-90, le=90),
+    lon: float = Query(ge=-180, le=180),
+    radius_km: float = Query(default=10, gt=0, le=200),
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Подгрузить залы и площадки из OpenStreetMap для района (один раз в 30 дней на квадрат карты)."""
+    try:
+        return osm.sync_area(db, lat, lon, radius_km)
+    except osm.OsmError:
+        raise HTTPException(503, "Не удалось загрузить площадки из OpenStreetMap. Попробуйте позже")
+
+
+def _claimable(v: Venue | None) -> Venue:
+    if v is None or v.moderation_status != "published":
+        raise HTTPException(404, "Площадка не найдена")
+    if v.owner_id is not None or v.source != "osm" or v.type == "free_outdoor":
+        raise HTTPException(409, "У этой площадки нельзя запросить владельца")
+    return v
+
+
+@router.get("/venues/{venue_id}/claim")
+def my_claim(venue_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    c = db.scalar(select(VenueClaim).where(VenueClaim.venue_id == venue_id, VenueClaim.user_id == user.id).order_by(VenueClaim.id.desc()))
+    return {"status": c.status if c else None, "reject_reason": c.reject_reason if c else ""}
+
+
+@router.post("/venues/{venue_id}/claim", status_code=201)
+def claim_venue(venue_id: int, body: ClaimIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """«Это моя площадка»: заявка владельца, которую подтверждает модератор."""
+    _claimable(db.get(Venue, venue_id))
+    if db.scalar(select(VenueClaim.id).where(VenueClaim.venue_id == venue_id, VenueClaim.user_id == user.id, VenueClaim.status == "pending")):
+        raise HTTPException(409, "Заявка уже отправлена")
+    db.add(VenueClaim(venue_id=venue_id, user_id=user.id, note=body.note.strip()))
+    db.commit()
+    return {"status": "pending"}
 
 
 @router.get("/venues/{venue_id}", response_model=VenueOut)
@@ -193,6 +237,7 @@ def update_venue(venue_id: int, body: VenueIn, db: Session = Depends(get_db), us
     for key, value in body.model_dump().items():
         if key != "type":
             setattr(v, key, value)
+    v.price_known = True  # владелец сам указал цену
     db.commit()
     return _venue_out(v, None, None)
 

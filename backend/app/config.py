@@ -37,6 +37,9 @@ class Settings:
     vapid_public_key: str = os.getenv("VAPID_PUBLIC_KEY", "")
     vapid_subject: str = os.getenv("VAPID_SUBJECT", "mailto:admin@example.com")
 
+    # Свой сервер Overpass (OpenStreetMap) для импорта площадок. Пусто: публичные зеркала (общие, могут тормозить).
+    overpass_url: str = os.getenv("OVERPASS_URL", "")
+
     # Бизнес-правила из ТЗ
     response_timeout_h: int = 24   # ответ на заявку
     free_cancel_h: int = 24        # отмена без последствий
