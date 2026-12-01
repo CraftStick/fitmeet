@@ -1,6 +1,6 @@
 import { auth, get, post, patch } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, dropdown, expText, searchSelect } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, dropdown, expText, searchSelect, skeleton } from '../ui.js';
 import { addressPicker, reverse } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
@@ -31,9 +31,8 @@ export function login() {
     }) }, step === 1 ? t('get_code') : t('sign_in'));
     box.replaceChildren(
       h('div', { class: 'center', style: 'margin:30px 0 26px' }, h('div', { class: 'logo' }, 'Fit', h('i', null, 'Meet')), h('p', { class: 'muted' }, t('tagline'))),
-      chips(LOCALES.map((l) => [l, l.toUpperCase()]), locale(), (l) => { setLocale(l); draw(); }),
       h('div', { class: 'card' },
-        step === 1 ? [field(t('phone'), phoneIn), h('p', { class: 'small muted' }, t('phone_hint'))]
+        step === 1 ? [field(t('phone'), phoneIn)]
           : [h('p', null, t('code_sent').replace('{p}', phone)), devCode && h('p', { class: 'badge lime' }, t('dev_code') + ': ' + devCode), field(t('code'), codeIn)],
         err, h('div', { class: 'btns' }, btn, step === 2 && h('button', { class: 'btn ghost', onClick: () => { step = 1; draw(); } }, t('change_phone')))),
     );
@@ -53,7 +52,6 @@ export function onboarding() {
   }) }, t('continue'));
   return h('div', null,
     h('h1', null, t('welcome')), h('p', { class: 'muted' }, t('welcome_text')),
-    chips(LOCALES.map((l) => [l, l.toUpperCase()]), locale(), (l) => { setLocale(l); rerender(); }),
     h('div', { class: 'card' }, field(t('name'), name), btn));
 }
 
@@ -61,6 +59,7 @@ export function onboarding() {
 let filtersOpen = false;
 const synced = new Set(); // районы, которые уже подгрузили из OpenStreetMap в этой сессии
 const filters = { sport: '', radius: 10, verified: false, place: '', price: '', tplace: '', tlevel: '' };
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const sportLabel = (s) => t('sport_' + s);
 
 export function search(tab = 'trainers') {
@@ -111,7 +110,7 @@ export function search(tab = 'trainers') {
   root.append(head, osmNote, list);
 
   async function draw() {
-    list.replaceChildren(h('p', { class: 'muted center' }, '…'));
+    list.replaceChildren(...skeleton(4));
     const base = { lat: loc.lat, lon: loc.lon, radius_km: filters.radius, sport: filters.sport || undefined };
     if (tab === 'trainers') {
       const rows = await get('/trainers', { ...base, place: filters.tplace || undefined, level: filters.tlevel || undefined, for_gender: state.me?.gender || undefined });
@@ -154,11 +153,11 @@ function drawMap(list, venues, loc) {
   list.replaceChildren(el, venues.length ? h('div', { class: 'legend' }, h('span', null, h('i', { class: 'lg on' }), t('legend_ok')), h('span', null, h('i', { class: 'lg' }), t('legend_osm'))) : empty(t('no_venues'), t('no_results_hint')));
   const map = L.map(el, { attributionControl: false }).setView([loc.lat, loc.lon], 12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
-  L.circleMarker([loc.lat, loc.lon], { radius: 8, color: '#163300', fillColor: '#9FE870', fillOpacity: 1 }).addTo(map).bindTooltip(t('you_are_here'));
+  L.circleMarker([loc.lat, loc.lon], { radius: 8, color: cssVar('--forest'), fillColor: cssVar('--lime'), fillOpacity: 1 }).addTo(map).bindTooltip(t('you_are_here'));
   if (venues.length) map.fitBounds(L.latLngBounds([[loc.lat, loc.lon], ...venues.map((v) => [v.lat, v.lon])]).pad(0.2), { maxZoom: 15 });
   for (const v of venues) {
     const pop = h('div', null, h('b', null, v.name), h('div', null, priceText(v)), h('a', { href: '#/venue/' + v.id }, t('details') + ' →'));
-    L.circleMarker([v.lat, v.lon], { radius: 9, weight: 2, color: '#fff', fillColor: unclaimed(v) ? '#8A9084' : '#163300', fillOpacity: 0.95 }).addTo(map).bindPopup(pop);
+    L.circleMarker([v.lat, v.lon], { radius: 9, weight: 2, color: '#fff', fillColor: unclaimed(v) ? '#8A9084' : cssVar('--forest'), fillOpacity: 0.95 }).addTo(map).bindPopup(pop);
   }
   setTimeout(() => map.invalidateSize(), 50);
 }
@@ -180,7 +179,7 @@ export const priceText = (v) => (v.price_known === false ? t('price_unknown') : 
 
 function venueRow(v) {
   return h('a', { class: 'card', href: '#/venue/' + v.id },
-    h('div', { class: 'row' }, h('div', { class: 'avatar v' }, v.type === 'free_outdoor' ? '🌳' : '🏟'),
+    h('div', { class: 'row' }, h('div', { class: 'ibox' }, icon(v.type === 'free_outdoor' ? 'tree' : 'building')),
       h('div', { class: 'grow' }, h('div', { class: 'title' }, v.name), h('div', { class: 'muted small' }, [t('vt_' + v.type), v.address].filter(Boolean).join(' · ')), v.verified_personally && h('span', { class: 'badge lime', style: 'margin-top:6px' }, '✓ ' + t('verified')), unclaimed(v) && h('span', { class: 'badge', style: 'margin-top:6px' }, t('unclaimed'))),
       h('div', { style: 'text-align:right' }, h('div', { class: v.price_known === false ? 'muted small' : 'price' }, priceText(v)), h('div', { class: 'muted small' }, dist(v.distance_km)))));
 }
@@ -209,7 +208,7 @@ export async function trainerCard(id) {
       h('dt', null, t('trains_whom')), h('dd', null, [t('cg_' + x.client_gender), x.levels.length < 3 ? x.levels.map((l) => t('lv_' + l)).join(', ') : null].filter(Boolean).join(' · ')))),
     h('h2', null, t('availability')), h('div', { class: 'card' }, slotsView(slots, t('slots_note'))),
     h('h2', null, `${t('reviews')} (${reviews.length})`),
-    reviews.length ? reviews.map((r) => h('div', { class: 'card' }, h('div', { class: 'row between' }, h('b', null, '★'.repeat(r.stars)), h('span', { class: 'muted small' }, new Date(r.created_at + 'Z').toLocaleDateString(locale()))), r.text && h('p', { style: 'margin:6px 0 0' }, r.text))) : h('p', { class: 'muted' }, t('no_reviews')),
+    reviews.length ? reviews.map((r) => h('div', { class: 'card' }, h('div', { class: 'row between' }, h('b', { class: 'gold' }, '★'.repeat(r.stars)), h('span', { class: 'muted small' }, new Date(r.created_at + 'Z').toLocaleDateString(locale()))), r.text && h('p', { style: 'margin:6px 0 0' }, r.text))) : h('p', { class: 'muted' }, t('no_reviews')),
     h('div', { class: 'btns' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/book/' + id) }, t('book')), writeButton(id)));
 }
 

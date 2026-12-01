@@ -95,6 +95,10 @@ const ICONS = {
   arrowleft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   dots: '<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>',
   pushpin: '<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/>',
+  dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+  building: '<path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>',
+  tree: '<path d="M12 21v-6"/><path d="M12 15c-3.3 0-6-2.4-6-5.5C6 6.5 8.7 4 12 4s6 2.5 6 5.5c0 3.1-2.7 5.5-6 5.5z"/>',
+  chevron: '<path d="M9 6l6 6-6 6"/>',
   pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/>',
 };
 export function icon(name) {
@@ -232,6 +236,9 @@ export function sheet(title, actions) {
       h('button', { type: 'button', class: 'sheetbtn cancel', onClick: close }, t('cancel'))));
   document.body.append(back);
 }
+
+// Заглушки вместо «…» пока грузится список.
+export const skeleton = (n = 3) => Array.from({ length: n }, () => h('div', { class: 'card skelcard' }, h('div', { class: 'row' }, h('div', { class: 'skel circle' }), h('div', { class: 'grow' }, h('div', { class: 'skel line w60' }), h('div', { class: 'skel line w40' })))));
 
 // Колокольчик уведомлений в шапке экрана, со счётчиком непрочитанных.
 export function bellLink(count) {

@@ -71,7 +71,7 @@ const K = {
   any_place: ['Любое место', 'Anywhere', 'Überall'], indoor: ['В зале', 'Indoor', 'In der Halle'], outdoor: ['На улице', 'Outdoor', 'Draußen'],
   any_price: ['Любая цена', 'Any price', 'Jeder Preis'], free_only: ['Бесплатные', 'Free', 'Kostenlos'], paid_only: ['Платные', 'Paid', 'Kostenpflichtig'], is_indoor: ['Площадка в помещении', 'Venue is indoors', 'Anlage ist in der Halle'],
   // вход
-  tagline: ['Тренер и площадка в одном приложении', 'Trainer and venue in one app', 'Trainer und Sportstätte in einer App'],
+  tagline: ['Ваш тренер.\nВаша площадка.\nВаше время.', 'Your trainer.\nYour venue.\nYour time.', 'Ihr Trainer.\nIhre Anlage.\nIhre Zeit.'],
   phone: ['Телефон', 'Phone', 'Telefon'], phone_hint: ['Международный формат, например +491512345678', 'International format, e.g. +491512345678', 'Internationales Format, z. B. +491512345678'],
   get_code: ['Получить код', 'Get code', 'Code anfordern'], code: ['Код из SMS', 'SMS code', 'SMS-Code'], code_sent: ['Код отправлен на {p}', 'Code sent to {p}', 'Code gesendet an {p}'],
   dev_code: ['Тестовый код', 'Test code', 'Testcode'], sign_in: ['Войти', 'Sign in', 'Anmelden'], change_phone: ['Другой номер', 'Change number', 'Andere Nummer'],

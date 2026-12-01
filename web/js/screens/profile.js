@@ -1,6 +1,6 @@
 import { auth, get, post, put, patch, del } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { CURRENCIES, getCurrency, setCurrency, curSymbol, toShown, fromShown, h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge, multi, single, expPicker, dropdown } from '../ui.js';
+import { CURRENCIES, getCurrency, setCurrency, curSymbol, toShown, fromShown, h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge, multi, single, expPicker, dropdown, icon as uiIcon } from '../ui.js';
 import { addressPicker } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
@@ -57,13 +57,13 @@ export async function profile() {
     mailSubs.hidden = !channels.has('email');
   });
 
-  const link = (href, icon, title, sub) => h('a', { class: 'card', href }, h('div', { class: 'row' }, h('span', { style: 'font-size:24px' }, icon), h('div', { class: 'grow' }, h('div', { class: 'title' }, title), sub && h('div', { class: 'muted small' }, sub)), h('span', null, '›')));
+  const link = (href, icon, title, sub) => h('a', { class: 'card', href }, h('div', { class: 'row' }, h('span', { class: 'ibox' }, uiIcon(icon)), h('div', { class: 'grow' }, h('div', { class: 'title' }, title), sub && h('div', { class: 'muted small' }, sub)), h('span', { class: 'chev' }, uiIcon('chevron'))));
   return h('div', null, h('h1', null, t('profile_title')),
     h('div', { class: 'hero' }, h('div', { class: 'row' }, h('div', { class: 'avatar', style: 'background:var(--lime);color:var(--forest)' }, (me.name || '?')[0].toUpperCase()), h('div', null, h('div', { class: 'title', style: 'color:#fff' }, me.name), h('div', { class: 'muted small' }, me.phone)))),
-    link('#/trainer-profile', '🏋️', hasRole('trainer') ? t('trainer_cabinet') : t('become_trainer')),
-    (hasRole('venue') || me.is_admin) && link('#/my-venues', '🏟', t('venue_cabinet'), t('venue_on')),
-    (hasRole('venue') || me.is_admin) && link('#/add-street-venue', '🌳', t('add_street')),
-    me.is_admin && link('#/admin', '🛡', t('admin_title'), t('admin_sub')),
+    link('#/trainer-profile', 'dumbbell', hasRole('trainer') ? t('trainer_cabinet') : t('become_trainer')),
+    (hasRole('venue') || me.is_admin) && link('#/my-venues', 'building', t('venue_cabinet'), t('venue_on')),
+    (hasRole('venue') || me.is_admin) && link('#/add-street-venue', 'tree', t('add_street')),
+    me.is_admin && link('#/admin', 'shield', t('admin_title'), t('admin_sub')),
     h('h2', null, t('settings')),
     h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('label', { class: 'f' }, t('language')), locEl, h('label', { class: 'f' }, t('currency_label')), currency, h('label', { class: 'f' }, t('gender_label')), gender, h('label', { class: 'f' }, t('level_label')), level, h('p', { class: 'muted small' }, t('prefs_hint')), h('div', { class: 'btns' }, save)),
     h('h2', null, t('notif_channels')), h('div', { class: 'card' }, ...('serviceWorker' in navigator ? [pushRow, pushSubs, h('div', { class: 'sep' })] : []), mailRow, mailSubs),
