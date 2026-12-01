@@ -74,7 +74,7 @@ class RoleIn(BaseModel):
 # ---------- trainers ----------
 class TrainerIn(BaseModel):
     bio: str = Field(default="", max_length=1000)
-    experience_years: int = Field(default=0, ge=0, le=70)
+    experience_months: int = Field(default=0, ge=0, le=840)  # 0 = менее 3 мес
     price_cents: int = Field(ge=0, le=1_000_000)
     currency: str = Field(default="EUR", pattern="^[A-Z]{3}$")
     radius_km: int = Field(default=5, ge=1, le=100)
@@ -95,6 +95,7 @@ class TrainerOut(BaseModel):
     radius_km: int
     bio: str
     experience_years: int
+    experience_months: int = 0
     verified_personally: bool
     moderation_status: str = "published"
     places: list[str] = ["indoor", "outdoor"]

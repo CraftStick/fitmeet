@@ -1,6 +1,6 @@
 import { auth, get, post, put, patch, del } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge, multi, single } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge, multi, single, expPicker, dropdown } from '../ui.js';
 import { addressPicker } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
@@ -13,8 +13,8 @@ export async function profile() {
   const name = h('input', { value: me.name, autocomplete: 'name' });
   const email = h('input', { type: 'email', value: me.email || '', placeholder: 'you@example.com', autocomplete: 'email' });
   let loc = me.locale; const channels = new Set(me.notif_channels);
-  const gender = single([['', t('g_none')], ['female', t('g_female')], ['male', t('g_male')]], me.gender || '');
-  const level = single([['', t('g_none')], ['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], me.level || '');
+  const gender = single([['female', t('g_female')], ['male', t('g_male')]], me.gender || '');
+  const level = single([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], me.level || '');
   const locEl = h('div');
   const drawLoc = () => locEl.replaceChildren(chips(LOCALES.map((l) => [l, { ru: 'Русский', en: 'English', de: 'Deutsch' }[l]]), loc, (l) => { loc = l; drawLoc(); }));
   drawLoc();
@@ -24,11 +24,11 @@ export async function profile() {
     await loadMe(); toast(t('saved')); rerender();
   }) }, t('save'));
   const saveChannels = () => patch('/me', { notif_channels: [...channels] }).then(loadMe);
-  const pushRow = switchRow(t('ch_push'), t('push_sub'), channels.has('push'), async (on) => {
+  const pushRow = switchRow(t('ch_push'), '', channels.has('push'), async (on) => {
     if (on) { await enablePush(); channels.add('push'); } else { await disablePush(); channels.delete('push'); }
     await saveChannels();
   });
-  const mailRow = switchRow(t('ch_email'), t('email_sub'), channels.has('email'), async (on) => {
+  const mailRow = switchRow(t('ch_email'), '', channels.has('email'), async (on) => {
     if (on) {
       if (!email.value.trim()) { email.focus(); throw new Error(t('email_needed')); }
       channels.add('email');
@@ -49,6 +49,23 @@ export async function profile() {
     h('div', { class: 'btns' }, h('button', { class: 'btn danger', onClick: () => { auth.set(null); state.me = null; location.hash = '#/login'; } }, t('logout'))));
 }
 
+// Вид спорта: человек печатает, приложение предлагает подходящие из списка
+function sportPicker(set) {
+  const chosen = h('div', { class: 'chips' });
+  const sugg = h('div', { class: 'sugg', hidden: true });
+  const input = h('input', { placeholder: t('sport_type_ph'), autocomplete: 'off', style: 'margin-top:0' });
+  const drawChosen = () => chosen.replaceChildren(...[...set].map((s) => h('button', { type: 'button', class: 'chip on', onClick: () => { set.delete(s); drawChosen(); drawSugg(); } }, sportLabel(s) + '  ✕')));
+  const drawSugg = () => {
+    const q = input.value.trim().toLowerCase();
+    const rows = q ? SPORTS.filter((s) => !set.has(s) && sportLabel(s).toLowerCase().includes(q)) : [];
+    sugg.hidden = !q;
+    sugg.replaceChildren(...(rows.length ? rows.map((s) => h('button', { type: 'button', class: 'sg', onClick: () => { if (set.size < 10) set.add(s); input.value = ''; drawChosen(); drawSugg(); input.focus(); } }, sportLabel(s))) : [h('div', { class: 'muted small', style: 'padding:10px 14px' }, t('sport_none'))]));
+  };
+  input.addEventListener('input', drawSugg);
+  drawChosen();
+  return h('div', { class: 'sportpick' }, chosen, input, sugg);
+}
+
 function switchRow(title, sub, checked, onChange) {
   const input = h('input', { type: 'checkbox', role: 'switch', checked });
   input.addEventListener('change', async () => {
@@ -58,7 +75,7 @@ function switchRow(title, sub, checked, onChange) {
     catch (e) { input.checked = !want; toast(e.message || String(e), true); }
     finally { input.disabled = false; }
   });
-  return h('label', { class: 'row between switchrow' }, h('div', null, h('div', { class: 'title' }, title), h('div', { class: 'muted small' }, sub)), h('span', { class: 'switch' }, input, h('span', { class: 'knob' })));
+  return h('label', { class: 'row between switchrow' }, h('div', null, h('div', { class: 'title' }, title), sub && h('div', { class: 'muted small' }, sub)), h('span', { class: 'switch' }, input, h('span', { class: 'knob' })));
 }
 
 async function disablePush() {
@@ -108,30 +125,28 @@ export async function trainerProfile() {
   const slots = tp ? await get('/availability', { owner_type: 'trainer', owner_id: state.me.id }) : [];
   const loc = getLoc();
   const bio = h('textarea', { maxlength: 1000, placeholder: t('bio_ph') }, tp?.bio || '');
-  const exp = h('input', { type: 'number', min: 0, max: 70, value: tp?.experience_years ?? 0 });
+  const exp = expPicker(tp?.experience_months ?? (tp?.experience_years || 0) * 12);
   const price = h('input', { type: 'number', min: 0, step: 1, value: tp ? tp.price_cents / 100 : 40 });
   const radius = h('input', { type: 'number', min: 1, max: 100, value: tp?.radius_km ?? 5 });
   const sports = new Set(tp?.sports || []);
-  const spEl = h('div', { class: 'chips' });
-  const drawSp = () => spEl.replaceChildren(...SPORTS.map((s) => h('button', { class: 'chip' + (sports.has(s) ? ' on' : ''), onClick: () => { sports.has(s) ? sports.delete(s) : sports.add(s); drawSp(); } }, sportLabel(s))));
-  drawSp();
+  const spEl = sportPicker(sports);
   const places = new Set(tp?.places || ['indoor', 'outdoor']);
   const levels = new Set(tp?.levels || ['beginner', 'intermediate', 'advanced']);
-  const gender = single([['any', t('cg_any')], ['female', t('cg_female')], ['male', t('cg_male')]], tp?.client_gender || 'any');
+  const gender = dropdown([['any', t('cg_any')], ['female', t('cg_female')], ['male', t('cg_male')]], tp?.client_gender || 'any');
   const base = addressPicker({ value: loc.label || '', point: loc.label ? loc : null, placeholder: t('address_search_ph') });
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!sports.size) throw new Error(t('pick_sport'));
     const bp = await base.get(); setLoc(bp);
-    await put('/trainer-profile', { bio: bio.value, experience_years: +exp.value, price_cents: Math.round(+price.value * 100), currency: 'EUR', radius_km: +radius.value, sports: [...sports], base_lat: bp.lat, base_lon: bp.lon, places: [...places], client_gender: gender.get(), levels: [...levels] });
+    await put('/trainer-profile', { bio: bio.value, experience_months: exp.get(), price_cents: Math.round(+price.value * 100), currency: 'EUR', radius_km: +radius.value, sports: [...sports], base_lat: bp.lat, base_lon: bp.lon, places: [...places], client_gender: gender.get(), levels: [...levels] });
     await loadMe(); toast(t('saved_moderation')); rerender();
   }) }, t('save'));
   return h('div', null, topbar(t('trainer_cabinet'), '#/profile'),
     tp && h('div', { class: 'card row between' }, h('span', null, t('status')), h('span', null, tp.verified_personally && h('span', { class: 'badge lime', style: 'margin-right:6px' }, '✓ ' + t('verified')), statusBadge(tp.moderation_status))),
     !tp && h('p', { class: 'muted' }, t('trainer_intro')),
-    h('div', { class: 'card' }, h('label', { class: 'f' }, t('sports')), spEl, field(t('bio'), bio), field(t('experience'), exp), field(t('price_hour'), price), field(t('radius_km'), radius), h('label', { class: 'f' }, t('where_train')), base.el, h('div', { style: 'height:14px' }),
-      h('label', { class: 'f' }, t('where_you_train')), multi([['indoor', t('indoor')], ['outdoor', t('outdoor')]], places, 1),
+    h('div', { class: 'card' }, h('label', { class: 'f' }, t('sports')), spEl, field(t('bio'), bio), h('label', { class: 'f' }, t('experience')), exp, h('div', { style: 'height:14px' }), field(t('price_hour'), price), field(t('radius_km'), radius), h('label', { class: 'f' }, t('where_train')), base.el, h('div', { style: 'height:14px' }),
+      h('label', { class: 'f' }, t('where_you_train')), dropdown([['indoor', t('indoor')], ['outdoor', t('outdoor')]], places, { multi: true, min: 1, anyLabel: t('no_matter') }),
       h('label', { class: 'f' }, t('whom_label')), gender,
-      h('label', { class: 'f' }, t('levels_label')), multi([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], levels, 1), h('div', { style: 'height:14px' }), h('div', { class: 'btns' }, save)),
+      h('label', { class: 'f' }, t('levels_label')), dropdown([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], levels, { multi: true, min: 1, anyLabel: t('no_matter') }), h('div', { style: 'height:14px' }), h('div', { class: 'btns' }, save)),
     tp && availabilityEditor('trainer', state.me.id, slots, t('slots_note')),
     tp && !tp.verified_personally && h('div', { class: 'card', style: 'margin-top:14px' }, h('b', null, t('verify_title')), h('p', { class: 'muted', style: 'margin:6px 0 0' }, t('verify_text'))));
 }
@@ -158,9 +173,7 @@ async function venueFormImpl(id, streetOnly) {
   const price = h('input', { type: 'number', min: 0, step: 1, value: v ? v.price_cents / 100 : 15 });
   const hours = h('input', { value: v?.hours || '', placeholder: '07:00–23:00' });
   const sports = new Set(v?.sports || []);
-  const spEl = h('div', { class: 'chips' });
-  const drawSp = () => spEl.replaceChildren(...SPORTS.map((s) => h('button', { class: 'chip' + (sports.has(s) ? ' on' : ''), onClick: () => { sports.has(s) ? sports.delete(s) : sports.add(s); drawSp(); } }, sportLabel(s))));
-  drawSp();
+  const spEl = sportPicker(sports);
   const typeEl = h('div'), priceBox = h('div');
   const drawType = () => {
     if (!streetOnly && !v) typeEl.replaceChildren(chips([['paid', t('vt_paid')], ['fitness_center', t('vt_fitness_center')], ['free_outdoor', t('vt_free_outdoor')]], type, (k) => { type = k; drawType(); }));

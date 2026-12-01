@@ -108,6 +108,77 @@ export function single(options, value) {
   return Object.assign(box, { get: () => cur });
 }
 
+// Выпадающий список-«карусель»: одно поле, внутри вертикальный список.
+// multi: value — Set (меняется на месте), min — минимум выбранных. single: value — строка. get() — текущее значение.
+export function dropdown(options, value, { multi = false, min = 0, anyLabel = '' } = {}) {
+  let cur = value;
+  const full = () => multi && anyLabel && options.every(([v]) => cur.has(v));
+  const text = () => (multi ? (full() ? anyLabel : options.filter(([v]) => cur.has(v)).map(([, l]) => l).join(', ')) : (options.find(([v]) => v === cur) || ['', ''])[1]);
+  const label = h('span', { class: 'ddtext' }, text());
+  const btn = h('button', { type: 'button', class: 'dd' }, label, h('span', { class: 'caret' }, '▾'));
+  const list = h('div', { class: 'combolist', hidden: true });
+  const row = (key, l, on, fn) => h('button', { type: 'button', class: 'opt' + (on ? ' on' : ''), onMousedown: (e) => { e.preventDefault(); fn(); } }, multi && on ? '✓  ' + l : l);
+  const draw = () => {
+    label.textContent = text();
+    const rows = [];
+    if (multi && anyLabel) rows.push(row('*', anyLabel, full(), () => { options.forEach(([v]) => cur.add(v)); draw(); }));
+    options.forEach(([v, l]) => {
+      const on = multi ? cur.has(v) && !full() : v === cur;
+      rows.push(row(v, l, on, () => {
+        if (!multi) { cur = v; draw(); list.hidden = true; btn.blur(); return; }
+        if (full()) { cur.clear(); cur.add(v); } else if (cur.has(v)) { if (cur.size > min) cur.delete(v); } else cur.add(v);
+        draw();
+      }));
+    });
+    list.replaceChildren(...rows);
+  };
+  btn.addEventListener('focus', () => { draw(); list.hidden = false; });
+  btn.addEventListener('blur', () => { list.hidden = true; });
+  btn.addEventListener('mousedown', (e) => { if (document.activeElement === btn) { e.preventDefault(); list.hidden = !list.hidden; } });
+  draw();
+  return Object.assign(h('div', { class: 'combo' }, btn, list), { get: () => cur });
+}
+
+// Опыт тренера: months -> текст. 0 = менее 3 мес.
+export function expText(m) {
+  m = m || 0;
+  if (m < 3) return t('exp_lt3');
+  if (m < 6) return t('exp_3_6');
+  if (m < 12) return t('exp_6_12');
+  const n = Math.floor(m / 12), l = locale();
+  if (n > 10) return t('exp_gt10');
+  if (l === 'ru') return `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'год' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'года' : 'лет'}`;
+  if (l === 'de') return `${n} ${n === 1 ? 'Jahr' : 'Jahre'}`;
+  return `${n} ${n === 1 ? 'year' : 'years'}`;
+}
+// Выбор опыта: поле ввода + прокручиваемый список (сверху вниз). get() — месяцы.
+export function expPicker(months) {
+  let cur = months || 0;
+  const opts = [0, 3, 6, ...Array.from({ length: 11 }, (_, i) => (i + 1) * 12)]; // 1..10 лет и «более 10»
+  const input = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: t('exp_ph'), style: 'margin-top:0' });
+  const list = h('div', { class: 'combolist', hidden: true });
+  const show = (filter) => {
+    const f = (filter || '').replace(/\D/g, '');
+    const rows = opts.filter((m) => !f || (m >= 12 && (m / 12 > 10 ? +f > 10 : String(m / 12).startsWith(f))));
+    list.replaceChildren(...(rows.length ? rows.map((m) => h('button', { type: 'button', class: 'opt' + (m === cur ? ' on' : ''), onMousedown: (e) => { e.preventDefault(); pick(m); } }, expText(m))) : [h('div', { class: 'muted small', style: 'padding:10px 14px' }, t('exp_max'))]));
+    list.hidden = false;
+    const on = list.querySelector('.on');
+    if (on && !f) list.scrollTop = on.offsetTop - 60;
+  };
+  const pick = (m) => { cur = m; input.value = expText(m); list.hidden = true; input.blur(); };
+  input.value = expText(cur);
+  input.addEventListener('focus', () => { input.placeholder = expText(cur); input.value = ''; show(); });
+  input.addEventListener('input', () => {
+    const d = input.value.replace(/\D/g, '').slice(0, 2);
+    input.value = d;
+    if (d !== '') { const y = Math.min(11, +d); cur = y * 12; }
+    show(input.value);
+  });
+  input.addEventListener('blur', () => { list.hidden = true; input.value = expText(cur); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } });
+  return Object.assign(h('div', { class: 'combo' }, input, list), { get: () => cur });
+}
+
 // Колокольчик уведомлений в шапке экрана, со счётчиком непрочитанных.
 export function bellLink(count) {
   return h('a', { class: 'bell', href: '#/notifications', 'aria-label': t('notifications_title') }, icon('bell'), count > 0 && h('span', { class: 'dotn' }, count > 9 ? '9+' : count));

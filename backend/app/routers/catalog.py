@@ -50,7 +50,7 @@ def _trainer_out(profile: TrainerProfile, user: User, lat: float | None, lon: fl
         dist = round(haversine_km(lat, lon, profile.base_lat, profile.base_lon), 1)
     return TrainerOut(
         id=user.id, name=user.name, sports=profile.sports, price_cents=profile.price_cents, currency=profile.currency,
-        radius_km=profile.radius_km, bio=profile.bio, experience_years=profile.experience_years,
+        radius_km=profile.radius_km, bio=profile.bio, experience_years=profile.experience_years, experience_months=profile.experience_months or 0,
         verified_personally=profile.verified_personally, moderation_status=profile.moderation_status,
         places=profile.places or ["indoor", "outdoor"], client_gender=profile.client_gender or "any", levels=profile.levels or ["beginner", "intermediate", "advanced"], distance_km=dist,
     )
@@ -115,6 +115,7 @@ def put_trainer_profile(body: TrainerIn, db: Session = Depends(get_db), user: Us
             user.roles = [*user.roles, "trainer"]
     for key, value in body.model_dump().items():
         setattr(profile, key, value)
+    profile.experience_years = body.experience_months // 12
     db.commit()
     return _trainer_out(profile, user, None, None)
 
