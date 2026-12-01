@@ -30,6 +30,8 @@ const K = {
   geo_failed: ['Не удалось найти адрес. Попробуйте позже', 'Could not look up the address. Try again later', 'Adresse konnte nicht gesucht werden. Später erneut versuchen'], change: ['Изменить', 'Change', 'Ändern'],
   loc_unnamed: ['Укажите, где искать', 'Set where to search', 'Suchort festlegen'],
   where_search: ['Где искать', 'Search around', 'Suchen in der Nähe von'], where_train: ['Где вы работаете', 'Where you work', 'Wo Sie arbeiten'], apply: ['Готово', 'Done', 'Fertig'],
+  push_sub: ['Уведомления на этом устройстве', 'Notifications on this device', 'Benachrichtigungen auf diesem Gerät'], email_sub: ['Письма о заявках и занятиях', 'Emails about requests and sessions', 'E-Mails zu Anfragen und Terminen'],
+  notif_on: ['Включено', 'Turned on', 'Eingeschaltet'], notif_off: ['Выключено', 'Turned off', 'Ausgeschaltet'],
   filters: ['Фильтры', 'Filters', 'Filter'],
   any_place: ['Любое место', 'Anywhere', 'Überall'], indoor: ['В зале', 'Indoor', 'In der Halle'], outdoor: ['На улице', 'Outdoor', 'Draußen'],
   any_price: ['Любая цена', 'Any price', 'Jeder Preis'], free_only: ['Бесплатные', 'Free', 'Kostenlos'], paid_only: ['Платные', 'Paid', 'Kostenpflichtig'], is_indoor: ['Площадка в помещении', 'Venue is indoors', 'Anlage ist in der Halle'],
@@ -81,7 +83,7 @@ const K = {
   tag_punctual: ['Пунктуальный', 'Punctual', 'Pünktlich'], tag_professional: ['Профессионал', 'Professional', 'Professionell'], tag_friendly: ['Доброжелательный', 'Friendly', 'Freundlich'], tag_clean: ['Чисто', 'Clean', 'Sauber'], tag_convenient: ['Удобно добираться', 'Easy to reach', 'Gut erreichbar'],
   // профиль
   profile_title: ['Профиль', 'Profile', 'Profil'], notif_channels: ['Куда присылать уведомления', 'Notification channels', 'Benachrichtigungskanäle'], ch_push: ['Push', 'Push', 'Push'], ch_email: ['E-mail', 'E-mail', 'E-Mail'],
-  email_needed: ['Укажите e-mail или отключите канал', 'Enter an e-mail or turn the channel off', 'E-Mail angeben oder Kanal deaktivieren'], enable_push: ['Включить push на этом устройстве', 'Enable push on this device', 'Push auf diesem Gerät aktivieren'],
+  email_needed: ['Сначала введите e-mail выше', 'Enter your e-mail above first', 'Bitte zuerst oben die E-Mail eingeben'], enable_push: ['Включить push на этом устройстве', 'Enable push on this device', 'Push auf diesem Gerät aktivieren'],
   push_unsupported: ['Браузер не поддерживает push. На iPhone добавьте приложение на экран «Домой»', 'This browser does not support push. On iPhone add the app to the Home Screen first', 'Dieser Browser unterstützt kein Push. Auf dem iPhone zuerst zum Home-Bildschirm hinzufügen'],
   push_not_configured: ['На сервере не настроены push-ключи', 'Push keys are not configured on the server', 'Auf dem Server sind keine Push-Schlüssel konfiguriert'], push_denied: ['Разрешение на уведомления не выдано', 'Notification permission was not granted', 'Benachrichtigungen wurden nicht erlaubt'], push_on: ['Push включены', 'Push enabled', 'Push aktiviert'],
   trainer_cabinet: ['Кабинет тренера', 'Trainer account', 'Trainer-Konto'], trainer_on: ['Профиль создан', 'Profile created', 'Profil angelegt'], trainer_off: ['Станьте тренером на платформе', 'Become a trainer on the platform', 'Werden Sie Trainer auf der Plattform'],

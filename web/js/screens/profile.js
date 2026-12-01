@@ -13,16 +13,26 @@ export async function profile() {
   const name = h('input', { value: me.name, autocomplete: 'name' });
   const email = h('input', { type: 'email', value: me.email || '', placeholder: 'you@example.com', autocomplete: 'email' });
   let loc = me.locale; const channels = new Set(me.notif_channels);
-  const locEl = h('div'), chEl = h('div');
+  const locEl = h('div');
   const drawLoc = () => locEl.replaceChildren(chips(LOCALES.map((l) => [l, { ru: 'Русский', en: 'English', de: 'Deutsch' }[l]]), loc, (l) => { loc = l; drawLoc(); }));
-  const drawCh = () => chEl.replaceChildren(h('div', { class: 'chips' }, ['push', 'email'].map((c) => h('button', { class: 'chip' + (channels.has(c) ? ' on' : ''), onClick: () => { channels.has(c) ? channels.delete(c) : channels.add(c); drawCh(); } }, t('ch_' + c)))));
-  drawLoc(); drawCh();
+  drawLoc();
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
-    if (channels.has('email') && !email.value.trim()) throw new Error(t('email_needed'));
+    if (!email.value.trim()) channels.delete('email'); // без адреса письма слать некуда
     await patch('/me', { name: name.value.trim(), locale: loc, email: email.value.trim() || null, notif_channels: [...channels] });
     await loadMe(); toast(t('saved')); rerender();
   }) }, t('save'));
-  const pushBtn = h('button', { class: 'btn ghost', onClick: () => run(pushBtn, enablePush) }, t('enable_push'));
+  const saveChannels = () => patch('/me', { notif_channels: [...channels] }).then(loadMe);
+  const pushRow = switchRow(t('ch_push'), t('push_sub'), channels.has('push'), async (on) => {
+    if (on) { await enablePush(); channels.add('push'); } else { await disablePush(); channels.delete('push'); }
+    await saveChannels();
+  });
+  const mailRow = switchRow(t('ch_email'), t('email_sub'), channels.has('email'), async (on) => {
+    if (on) {
+      if (!email.value.trim()) { email.focus(); throw new Error(t('email_needed')); }
+      channels.add('email');
+      await patch('/me', { email: email.value.trim(), notif_channels: [...channels] }).then(loadMe).catch((e) => { channels.delete('email'); throw e; });
+    } else { channels.delete('email'); await saveChannels(); }
+  });
 
   const link = (href, icon, title, sub) => h('a', { class: 'card', href }, h('div', { class: 'row' }, h('span', { style: 'font-size:24px' }, icon), h('div', { class: 'grow' }, h('div', { class: 'title' }, title), sub && h('div', { class: 'muted small' }, sub)), h('span', null, '›')));
   return h('div', null, h('h1', null, t('profile_title')),
@@ -32,8 +42,30 @@ export async function profile() {
     link('#/add-street-venue', '🌳', t('add_street')),
     me.is_admin && link('#/admin', '🛡', t('admin_title'), t('admin_sub')),
     h('h2', null, t('settings')),
-    h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('label', { class: 'f' }, t('language')), locEl, h('label', { class: 'f' }, t('notif_channels')), chEl, 'serviceWorker' in navigator && pushBtn, h('div', { class: 'btns' }, save)),
+    h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('label', { class: 'f' }, t('language')), locEl, h('div', { class: 'btns' }, save)),
+    h('h2', null, t('notif_channels')), h('div', { class: 'card' }, ...('serviceWorker' in navigator ? [pushRow, h('div', { class: 'sep' })] : []), mailRow),
     h('div', { class: 'btns' }, h('button', { class: 'btn danger', onClick: () => { auth.set(null); state.me = null; location.hash = '#/login'; } }, t('logout'))));
+}
+
+function switchRow(title, sub, checked, onChange) {
+  const input = h('input', { type: 'checkbox', role: 'switch', checked });
+  input.addEventListener('change', async () => {
+    input.disabled = true;
+    const want = input.checked;
+    try { await onChange(want); toast(want ? t('notif_on') : t('notif_off')); }
+    catch (e) { input.checked = !want; toast(e.message || String(e), true); }
+    finally { input.disabled = false; }
+  });
+  return h('label', { class: 'row between switchrow' }, h('div', null, h('div', { class: 'title' }, title), h('div', { class: 'muted small' }, sub)), h('span', { class: 'switch' }, input, h('span', { class: 'knob' })));
+}
+
+async function disablePush() {
+  if (!('serviceWorker' in navigator)) return;
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = reg && (await reg.pushManager.getSubscription());
+  if (!sub) return;
+  await del('/me/push-subscription', { endpoint: sub.endpoint });
+  await sub.unsubscribe();
 }
 
 const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -46,7 +78,6 @@ async function enablePush() {
   const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(public_key) }));
   const j = sub.toJSON();
   await post('/me/push-subscription', { endpoint: j.endpoint, keys: j.keys });
-  toast(t('push_on'));
 }
 
 // ---------- редактор расписания ----------
