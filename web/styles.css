@@ -280,7 +280,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 .gold{color:var(--star)}
 
 /* нижнее меню: матовое стекло, мягкая плашка */
-#nav{background:rgba(255,255,255,.88);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);box-shadow:0 -8px 30px rgba(22,51,0,.08),0 -1px 0 var(--line)}
+#nav{background:rgba(255,255,255,.97);box-shadow:0 -8px 30px rgba(22,51,0,.08),0 -1px 0 var(--line)}
 #nav a{transition:background .2s,color .2s}
 #nav a.on{background:var(--gold-soft);color:var(--forest);box-shadow:inset 0 0 0 1px rgba(var(--acc-rgb),.3)}
 #nav a.on svg{stroke:var(--acc-ink)}
@@ -312,3 +312,69 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 .topbar .back{grid-area:back}
 .topbar h1{grid-area:title;margin:0;line-height:1.1}
 .topbar>:not(.back):not(h1){grid-area:extra;justify-self:end}
+.kmbox input:focus,.kmbox input:focus-visible{outline:none;box-shadow:none;border:0;background:transparent}
+.kmbox:focus-within{box-shadow:inset 0 0 0 1.5px var(--gold),0 0 0 4px rgba(var(--acc-rgb),.14)}
+
+/* ============ Главная ============ */
+.home .homehead{align-items:flex-start;margin-bottom:6px}
+.home .hello{font-size:13px;text-transform:capitalize;margin-bottom:2px}
+.home h1.hi{margin:0 0 14px;font-size:28px}
+.link{color:var(--forest);font-weight:700;text-decoration:none}
+.nextcard{display:block;color:#fff;text-decoration:none;padding:20px}
+.nextcard.empty{padding:22px}
+.chipdark{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.02em;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff}
+.chipdark.lime{background:var(--lime);color:var(--forest)}
+.nexttitle{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:16px 0 4px;color:#fff}
+.nextwhen{font-size:18px;font-weight:600;color:var(--lime);margin-bottom:6px}
+.nextmeta{font-size:14px;color:#C9D4C2}
+.waitcard{background:var(--lime);color:var(--forest)}
+.waitcard .title{font-weight:700}
+.waitrow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.55);border-radius:18px;padding:10px 12px;margin-top:10px;color:var(--forest);text-decoration:none}
+.waitrow .b{font-weight:700}.waitrow .muted{color:#3E5A22}
+.weekstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px 0 16px}
+.wday{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:16px;text-decoration:none;color:var(--ink)}
+.wday .wkn{font-size:11px;font-weight:600;color:var(--muted);text-transform:capitalize}
+.wday .wkd{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.wday .wdot{width:6px;height:6px;border-radius:50%;background:transparent}.wday .wdot.on{background:var(--emerald)}
+.wday.today{background:var(--forest);color:#fff}.wday.today .wkn{color:#C9D4C2}.wday.today .wdot.on{background:var(--lime)}
+.goal .small{margin-bottom:8px;gap:8px}.goal .ico{margin-right:6px;width:16px;height:16px;vertical-align:-3px;stroke:var(--emerald)}
+.bar{height:10px;border-radius:999px;background:#E9EBE4;overflow:hidden;margin-bottom:8px}
+.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--lime-d),var(--lime));transition:width .5s ease}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 6px}
+.qbtn{position:relative;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:20px;padding:12px;font-weight:700;color:var(--ink);text-decoration:none;box-shadow:var(--sh-sm);transition:transform .12s}
+.qbtn:active{transform:scale(.98)}.qbtn .ibox{width:40px;height:40px;border-radius:13px}
+.qbtn .cnt{margin-left:auto}
+.sect{margin-top:18px}.sect h2{margin:0}
+.hscroll{display:flex;gap:10px;overflow-x:auto;margin:10px -18px 6px;padding:2px 18px 10px;scroll-snap-type:x proximity;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.mini{flex:none;width:148px;scroll-snap-align:start;background:var(--card);border-radius:22px;padding:14px;color:var(--ink);text-decoration:none;box-shadow:var(--sh-sm);display:flex;flex-direction:column;gap:4px}
+.mini .avatar,.mini .ibox{margin-bottom:6px}.mini .b{font-weight:700}.mini .price{font-weight:700}
+
+.tipcard{display:flex;gap:14px;align-items:flex-start;margin-top:12px}
+.tiptext{font-size:15px;line-height:1.45;margin-top:2px}
+.hscroll{scroll-padding-left:18px;scroll-padding-right:18px}
+
+/* кнопки масштаба карты: круглые, как остальные кнопки */
+.leaflet-bar,.leaflet-touch .leaflet-bar{border:0!important;box-shadow:none!important;background:transparent!important}
+.leaflet-bar a,.leaflet-touch .leaflet-bar a{display:grid;place-items:center;width:44px!important;height:44px!important;line-height:1!important;margin-bottom:10px;border:0!important;border-radius:50%!important;background:#fff!important;color:var(--forest)!important;font-size:24px;font-weight:600;box-shadow:var(--sh-md)!important;transition:transform .12s,background .15s}
+.leaflet-bar a:hover{background:var(--gold-soft)!important}
+.leaflet-bar a:active{transform:scale(.94)}
+.leaflet-bar a.leaflet-disabled{opacity:.45;box-shadow:none!important}
+.leaflet-bar a:last-child{margin-bottom:0}
+.leaflet-touch .leaflet-control-zoom a:first-child,.leaflet-touch .leaflet-control-zoom a:last-child{border-radius:50%!important}
+
+/* знаки +/− на кнопках масштаба: рисуем линиями, а не шрифтом, чтобы стояли точно по центру */
+.leaflet-control-zoom a{position:relative;font-size:0!important;color:transparent!important;text-indent:0}
+.leaflet-control-zoom a::before,.leaflet-control-zoom a::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:2.5px;margin:-1.25px 0 0 -8px;border-radius:2px;background:var(--forest)}
+.leaflet-control-zoom-in::after{transform:rotate(90deg)}
+.leaflet-control-zoom-out::after{display:none}
+.leaflet-control-zoom a.leaflet-disabled::before,.leaflet-control-zoom a.leaflet-disabled::after{opacity:.4}
+
+/* плавные переходы между экранами */
+#view{animation:none}
+#view.vout{opacity:.35;transition:opacity .12s ease}
+#view.vin{animation:viewslide .2s cubic-bezier(.2,.75,.25,1) both;will-change:transform,opacity}
+@keyframes viewslide{from{opacity:0;transform:translateX(calc(var(--dx,0px) * .6))}to{opacity:1;transform:none}}
+#nav a{transition:background .25s ease,color .25s ease,box-shadow .25s ease,transform .15s}
+#nav a svg{transition:transform .25s cubic-bezier(.3,1.4,.5,1),stroke .25s}
+#nav a.on svg{transform:translateY(-1px) scale(1.08)}

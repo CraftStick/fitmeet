@@ -98,6 +98,8 @@ const ICONS = {
   dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
   building: '<path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/><path d="M3 20h18"/>',
   tree: '<path d="M12 21v-6"/><path d="M12 15c-3.3 0-6-2.4-6-5.5C6 6.5 8.7 4 12 4s6 2.5 6 5.5c0 3.1-2.7 5.5-6 5.5z"/>',
+  map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  bolt: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
   chevron: '<path d="M9 6l6 6-6 6"/>',
   pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/>',
 };

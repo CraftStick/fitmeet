@@ -25,7 +25,7 @@ export function login() {
         const tok = await post('/auth/otp/verify', { phone, code: codeIn.value.trim() });
         auth.set({ access_token: tok.access_token, refresh_token: tok.refresh_token });
         state.me = null;
-        location.hash = '#/search';
+        location.hash = '#/home';
         rerender();
       }
     }) }, step === 1 ? t('get_code') : t('sign_in'));
@@ -48,7 +48,7 @@ export function onboarding() {
     if (name.value.trim().length < 2) throw new Error(t('name_required'));
     await patch('/me', { name: name.value.trim(), locale: locale() });
     await loadMe();
-    location.hash = '#/search';
+    location.hash = '#/home';
   }) }, t('continue'));
   return h('div', null,
     h('h1', null, t('welcome')), h('p', { class: 'muted' }, t('welcome_text')),
