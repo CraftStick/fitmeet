@@ -113,24 +113,69 @@ export async function schedule() {
   return root;
 }
 
+// Как выглядит каждый тип уведомления: [окраска, иконка].
+const NOTIF_STYLE = {
+  request_new: ['info', 'doc'],
+  request_for_venue: ['info', 'doc'],
+  trainer_agreed: ['ok', 'check'],
+  venue_agreed: ['ok', 'check'],
+  need_final_confirm: ['warn', 'clock'],
+  counter_offer: ['warn', 'swap'],
+  request_declined: ['bad', 'x'],
+  request_cancelled: ['bad', 'x'],
+  request_expired: ['bad', 'clock'],
+  session_confirmed: ['ok', 'check'],
+  session_cancelled: ['bad', 'x'],
+  session_done: ['ok', 'star'],
+  moderation_published: ['ok', 'check'],
+  moderation_rejected: ['bad', 'x'],
+  verified_personally: ['ok', 'shield'],
+  verification_rejected: ['bad', 'shield'],
+  claim_approved: ['ok', 'key'],
+  claim_rejected: ['bad', 'key'],
+  chat_message: ['info', 'chat'],
+};
+
+function dayLabel(iso) {
+  const d = parseDt(iso), today = new Date(), yest = new Date(Date.now() - 864e5);
+  if (d.toDateString() === today.toDateString()) return t('today');
+  if (d.toDateString() === yest.toDateString()) return t('yesterday');
+  return fmtDate(iso);
+}
+
 export async function notifications() {
   const rows = await get('/notifications');
   const markAll = h('button', { class: 'btn ghost sm', onClick: () => run(markAll, async () => { await post('/notifications/read', {}); rerender(); }) }, t('mark_read'));
   const text = (n) => {
-    const v = NOTIF[n.type];
-    if (!v) return [n.type, ''];
-    return v[locale()] || v.ru;
+    const [title, body] = (NOTIF[n.type] && (NOTIF[n.type][locale()] || NOTIF[n.type].ru)) || [t('notif_generic'), ''];
+    if (n.type === 'chat_message' && n.payload && n.payload.sender_name) return [n.payload.sender_name, t('chat_new_from')];
+    return [title, body];
   };
-  return h('div', null, h('div', { class: 'topbar' }, back('#/requests'), h('h1', null, t('notifications_title')), rows.some((n) => !n.read_at) && markAll),
-    rows.length ? rows.map((n) => {
-      const [title, body] = text(n);
-      const el = h('div', { class: 'card tap', style: n.read_at ? '' : 'box-shadow:inset 4px 0 0 var(--lime)', onClick: async () => {
-        if (!n.read_at) post('/notifications/read', { ids: [n.id] }).catch(() => {});
-        if (n.payload && n.payload.request_id) location.hash = '#/request/' + n.payload.request_id;
-        else if (n.payload && n.payload.chat_id) location.hash = '#/chat/' + n.payload.chat_id;
-        else if (n.type === 'session_done') location.hash = '#/schedule';
-      } }, h('div', { class: 'row between' }, h('div', { class: 'title' }, title), h('span', { class: 'muted small' }, fmtDateTime(n.created_at))), h('div', { class: 'muted' }, body),
-        n.payload && n.payload.reason && h('div', { class: 'small', style: 'margin-top:6px' }, t('reason') + ': ' + n.payload.reason));
-      return el;
-    }) : empty(t('no_notifications')));
+  const open = (n) => {
+    if (!n.read_at) post('/notifications/read', { ids: [n.id] }).catch(() => {});
+    const p = n.payload || {};
+    if (p.request_id) location.hash = '#/request/' + p.request_id;
+    else if (p.chat_id) location.hash = '#/chat/' + p.chat_id;
+    else if (n.type === 'session_done') location.hash = '#/schedule';
+    else if (p.venue_id) location.hash = '#/venue/' + p.venue_id;
+    else rerender();
+  };
+  const list = h('div');
+  let lastDay = '';
+  for (const n of rows) {
+    const k = dayKey(n.created_at);
+    if (k !== lastDay) { list.append(h('div', { class: 'day' }, dayLabel(n.created_at))); lastDay = k; }
+    const [kind, ico] = NOTIF_STYLE[n.type] || ['info', 'bell'];
+    const [title, body] = text(n);
+    list.append(h('button', { class: 'ntf' + (n.read_at ? '' : ' unread'), onClick: () => open(n) },
+      h('span', { class: 'ntf-ico ' + kind }, icon(ico), !n.read_at && h('i', { class: 'ntf-dot' })),
+      h('span', { class: 'ntf-main' },
+        h('span', { class: 'ntf-top' }, h('b', null, title), h('time', null, fmtTime(n.created_at))),
+        body && h('span', { class: 'ntf-body' }, body),
+        n.payload && n.payload.reason && h('span', { class: 'ntf-reason' }, t('reason') + ': ' + n.payload.reason))));
+  }
+  return h('div', null,
+    topbar(t('notifications_title'), '#/requests'),
+    rows.some((n) => !n.read_at) && h('div', { class: 'row', style: 'justify-content:flex-end;margin:4px 0 -4px' }, markAll),
+    rows.length ? list : h('div', { class: 'empty' }, h('div', { class: 'ntf-ico info big' }, icon('bell')), h('b', null, t('no_notifications')), t('no_notifications_hint')));
 }

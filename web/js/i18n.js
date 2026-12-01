@@ -50,6 +50,8 @@ const K = {
   chat_ph: ['Сообщение', 'Message', 'Nachricht'], chat_empty: ['Напишите первое сообщение. Здесь можно уточнить время, место и уровень.', 'Write the first message. You can ask about time, place and level.', 'Schreiben Sie die erste Nachricht. Fragen Sie nach Zeit, Ort und Niveau.'], send: ['Отправить', 'Send', 'Senden'],
   chat_with: ['Написать', 'Message', 'Schreiben'],
   demo_banner: ['ДЕМО: цены и подтверждение площадок условные', 'DEMO: prices and venue confirmations are illustrative', 'DEMO: Preise und Bestätigungen der Anlagen sind beispielhaft'],
+  today: ['Сегодня', 'Today', 'Heute'], yesterday: ['Вчера', 'Yesterday', 'Gestern'], notif_generic: ['Уведомление', 'Notification', 'Benachrichtigung'],
+  chat_new_from: ['Новое сообщение в чате', 'New chat message', 'Neue Chatnachricht'], no_notifications_hint: ['Здесь появятся ответы тренеров, подтверждения и сообщения', 'Replies, confirmations and messages will show up here', 'Hier erscheinen Antworten, Bestätigungen und Nachrichten'],
   filters: ['Фильтры', 'Filters', 'Filter'],
   any_place: ['Любое место', 'Anywhere', 'Überall'], indoor: ['В зале', 'Indoor', 'In der Halle'], outdoor: ['На улице', 'Outdoor', 'Draußen'],
   any_price: ['Любая цена', 'Any price', 'Jeder Preis'], free_only: ['Бесплатные', 'Free', 'Kostenlos'], paid_only: ['Платные', 'Paid', 'Kostenpflichtig'], is_indoor: ['Площадка в помещении', 'Venue is indoors', 'Anlage ist in der Halle'],

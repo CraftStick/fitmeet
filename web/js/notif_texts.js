@@ -196,6 +196,20 @@ export const NOTIF = {
    "Den Grund sehen Sie in der App."
   ]
  },
+ "chat_message": {
+  "ru": [
+   "Новое сообщение",
+   "Вам написали в чате."
+  ],
+  "en": [
+   "New message",
+   "You have a new chat message."
+  ],
+  "de": [
+   "Neue Nachricht",
+   "Sie haben eine neue Chatnachricht."
+  ]
+ },
  "claim_approved": {
   "ru": [
    "Вы владелец площадки",
