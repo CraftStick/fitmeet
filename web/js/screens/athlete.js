@@ -115,9 +115,8 @@ function drawMap(list, venues, loc) {
   if (!window.L) { list.replaceChildren(empty(t('map_unavailable'))); return; }
   const el = h('div', { class: 'map' });
   list.replaceChildren(el, ...(venues.length ? [] : [empty(t('no_venues'), t('no_results_hint'))]));
-  const map = L.map(el, { attributionControl: false }).setView([loc.lat, loc.lon], 12);
-  L.control.attribution({ prefix: false }).addAttribution('© OpenStreetMap').addTo(map);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+  const map = L.map(el).setView([loc.lat, loc.lon], 12);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
   L.circleMarker([loc.lat, loc.lon], { radius: 8, color: '#163300', fillColor: '#9FE870', fillOpacity: 1 }).addTo(map).bindTooltip(t('you_are_here'));
   if (venues.length) map.fitBounds(L.latLngBounds([[loc.lat, loc.lon], ...venues.map((v) => [v.lat, v.lon])]).pad(0.2), { maxZoom: 15 });
   for (const v of venues) {
