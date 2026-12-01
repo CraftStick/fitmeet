@@ -61,7 +61,7 @@ def list_trainers(
     sport: str | None = None,
     lat: float | None = Query(default=None, ge=-90, le=90),
     lon: float | None = Query(default=None, ge=-180, le=180),
-    radius_km: float = Query(default=10, gt=0, le=200),
+    radius_km: float = Query(default=10, gt=0, le=100),
     max_price_cents: int | None = None,
     verified: bool | None = None,
     place: str | None = Query(default=None, pattern="^(indoor|outdoor)$"),  # где тренер готов заниматься
@@ -142,7 +142,7 @@ def list_venues(
     sport: str | None = None,
     lat: float | None = Query(default=None, ge=-90, le=90),
     lon: float | None = Query(default=None, ge=-180, le=180),
-    radius_km: float = Query(default=10, gt=0, le=200),
+    radius_km: float = Query(default=10, gt=0, le=100),
     free: bool | None = None,  # true: только бесплатные, false: только платные
     indoor: bool | None = None,  # true: в зале/помещении, false: на улице
     limit: int = Query(default=30, ge=1, le=300),
@@ -179,7 +179,7 @@ def my_venues(db: Session = Depends(get_db), user: User = Depends(current_user))
 def sync_osm(
     lat: float = Query(ge=-90, le=90),
     lon: float = Query(ge=-180, le=180),
-    radius_km: float = Query(default=10, gt=0, le=200),
+    radius_km: float = Query(default=10, gt=0, le=100),
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ):

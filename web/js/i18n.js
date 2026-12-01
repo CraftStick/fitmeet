@@ -70,7 +70,7 @@ const K = {
   add_street: ['Добавить уличную площадку', 'Add an outdoor spot', 'Outdoor-Platz hinzufügen'], map_unavailable: ['Карта недоступна без интернета', 'The map needs an internet connection', 'Die Karte benötigt eine Internetverbindung'], you_are_here: ['Вы здесь', 'You are here', 'Sie sind hier'],
   verified: ['Проверен лично', 'Verified in person', 'Persönlich geprüft'],
   // карточки
-  experience: ['Опыт', 'Experience', 'Erfahrung'], radius: ['Выезд', 'Travel radius', 'Einsatzradius'], availability: ['Свободное время', 'Availability', 'Verfügbarkeit'], no_slots: ['Расписание не указано', 'No schedule set', 'Kein Zeitplan hinterlegt'],
+  own_km: ['Свой', 'Custom', 'Eigene'], search_radius: ['Расстояние', 'Distance', 'Entfernung'], experience: ['Опыт', 'Experience', 'Erfahrung'], radius: ['Выезд', 'Travel radius', 'Einsatzradius'], availability: ['Свободное время', 'Availability', 'Verfügbarkeit'], no_slots: ['Расписание не указано', 'No schedule set', 'Kein Zeitplan hinterlegt'],
   slots_note: ['Время указано по часовому поясу площадки', 'Times are in the venue’s time zone', 'Zeiten in der Zeitzone der Anlage'], reviews: ['Отзывы', 'Reviews', 'Bewertungen'], no_reviews: ['Пока нет отзывов', 'No reviews yet', 'Noch keine Bewertungen'],
   book: ['Записаться', 'Book', 'Buchen'], address: ['Адрес', 'Address', 'Adresse'], hours: ['Часы работы', 'Opening hours', 'Öffnungszeiten'], sports: ['Виды спорта', 'Sports', 'Sportarten'], find_trainer_here: ['Найти тренера', 'Find a trainer', 'Trainer finden'],
   // заявка
