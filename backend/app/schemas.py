@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 def to_utc_naive(dt: datetime) -> datetime:
@@ -98,6 +98,7 @@ class VenueIn(BaseModel):
     name: str = Field(min_length=2, max_length=160)
     type: Literal["paid", "fitness_center", "free_outdoor"]
     address: str = Field(default="", max_length=255)
+    indoor: bool = False  # для fitness_center всегда True, для free_outdoor всегда False
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     price_cents: int = Field(default=0, ge=0, le=1_000_000)
@@ -105,6 +106,14 @@ class VenueIn(BaseModel):
     hours: str = Field(default="", max_length=80)
     tz: str = Field(default="Europe/Berlin", max_length=40)
     sports: list[str] = Field(min_length=1, max_length=10)
+
+    @model_validator(mode="after")
+    def _indoor(self):
+        if self.type == "fitness_center":
+            self.indoor = True
+        elif self.type == "free_outdoor":
+            self.indoor = False
+        return self
 
     @field_validator("tz")
     @classmethod
@@ -123,6 +132,7 @@ class VenueOut(ORM):
     name: str
     type: str
     address: str
+    indoor: bool = False
     lat: float
     lon: float
     price_cents: int

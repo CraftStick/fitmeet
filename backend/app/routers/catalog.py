@@ -131,7 +131,8 @@ def list_venues(
     lat: float | None = Query(default=None, ge=-90, le=90),
     lon: float | None = Query(default=None, ge=-180, le=180),
     radius_km: float = Query(default=10, gt=0, le=200),
-    free: bool | None = None,
+    free: bool | None = None,  # true: только бесплатные, false: только платные
+    indoor: bool | None = None,  # true: в зале/помещении, false: на улице
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -139,8 +140,10 @@ def list_venues(
     q = select(Venue).where(Venue.moderation_status == "published")
     if type:
         q = q.where(Venue.type == type)
-    if free:
-        q = q.where(Venue.price_cents == 0)
+    if free is not None:
+        q = q.where(Venue.price_cents == 0 if free else Venue.price_cents > 0)
+    if indoor is not None:
+        q = q.where(Venue.indoor.is_(indoor))
     if lat is not None and lon is not None:
         la0, la1, lo0, lo1 = box(lat, lon, radius_km)
         q = q.where(Venue.lat.between(la0, la1), Venue.lon.between(lo0, lo1))

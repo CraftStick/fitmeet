@@ -30,6 +30,8 @@ const K = {
   geo_failed: ['Не удалось найти адрес. Попробуйте позже', 'Could not look up the address. Try again later', 'Adresse konnte nicht gesucht werden. Später erneut versuchen'], change: ['Изменить', 'Change', 'Ändern'],
   loc_unnamed: ['Укажите, где искать', 'Set where to search', 'Suchort festlegen'],
   where_search: ['Где искать', 'Search around', 'Suchen in der Nähe von'], where_train: ['Где вы работаете', 'Where you work', 'Wo Sie arbeiten'], apply: ['Готово', 'Done', 'Fertig'],
+  any_place: ['Любое место', 'Anywhere', 'Überall'], indoor: ['В зале', 'Indoor', 'In der Halle'], outdoor: ['На улице', 'Outdoor', 'Draußen'],
+  any_price: ['Любая цена', 'Any price', 'Jeder Preis'], free_only: ['Бесплатные', 'Free', 'Kostenlos'], paid_only: ['Платные', 'Paid', 'Kostenpflichtig'], is_indoor: ['Площадка в помещении', 'Venue is indoors', 'Anlage ist in der Halle'],
   // вход
   tagline: ['Тренер и площадка в одном приложении', 'Trainer and venue in one app', 'Trainer und Sportstätte in einer App'],
   phone: ['Телефон', 'Phone', 'Telefon'], phone_hint: ['Международный формат, например +491512345678', 'International format, e.g. +491512345678', 'Internationales Format, z. B. +491512345678'],

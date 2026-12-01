@@ -38,6 +38,7 @@ for phone, name, sports, price, lat, lon, bio in trainers:
 
 owner, _ = login("+491510000021", "Tennis Club Mitte")
 venues = [(owner, {"name": "Tennis Club Mitte", "type": "paid", "address": "Invalidenstr. 10, Berlin", "lat": 52.53, "lon": 13.38, "price_cents": 1800, "hours": "07:00–23:00", "tz": "Europe/Berlin", "sports": ["tennis", "padel"]}),
+          (owner, {"name": "Fit Studio Berlin", "type": "fitness_center", "address": "Torstr. 55, Berlin", "lat": 52.529, "lon": 13.402, "price_cents": 1200, "hours": "06:00–23:00", "tz": "Europe/Berlin", "sports": ["fitness", "yoga", "boxing"]}),
           (owner, {"name": "Tiergarten, Spielwiese", "type": "free_outdoor", "address": "Tiergarten, Berlin", "lat": 52.514, "lon": 13.35, "price_cents": 0, "sports": ["running", "yoga", "fitness"]})]
 for who, body in venues:
     v = call("POST", "/venues", who, json=body)

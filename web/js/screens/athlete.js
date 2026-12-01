@@ -58,7 +58,7 @@ export function onboarding() {
 }
 
 // ---------- поиск ----------
-const filters = { sport: '', radius: 10, verified: false, free: false };
+const filters = { sport: '', radius: 10, verified: false, place: '', price: '' };
 const sportLabel = (s) => t('sport_' + s);
 
 export function search(tab = 'trainers') {
@@ -80,7 +80,9 @@ export function search(tab = 'trainers') {
     [3, 5, 10, 25, 50].map((r) => h('option', { value: r, selected: filters.radius === r }, `${r} ${t('km')}`)));
   const flag = tab === 'trainers'
     ? h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: filters.verified, onChange: (e) => { filters.verified = e.target.checked; draw(); } }), t('only_verified'))
-    : h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: filters.free, onChange: (e) => { filters.free = e.target.checked; draw(); } }), t('only_free'));
+    : h('div', null,
+      chips([['', t('any_place')], ['indoor', t('indoor')], ['outdoor', t('outdoor')]], filters.place, (v) => { filters.place = v; rerender(); }),
+      chips([['', t('any_price')], ['free', t('free_only')], ['paid', t('paid_only')]], filters.price, (v) => { filters.price = v; rerender(); }));
 
   head.append(
     h('h1', null, t('search_title')),
@@ -88,7 +90,7 @@ export function search(tab = 'trainers') {
     picker,
     seg([['trainers', t('trainers')], ['venues', t('venues')], ['map', t('map')]], tab, (k) => (location.hash = '#/search/' + k)),
     h('div', { class: 'row' }, h('div', { class: 'grow' }, sportSel), h('div', { style: 'width:120px' }, radiusSel)),
-    h('div', { style: 'margin-top:12px' }, tab === 'map' ? null : flag),
+    h('div', { style: 'margin-top:12px' }, flag),
   );
   root.append(head, list);
 
@@ -99,7 +101,7 @@ export function search(tab = 'trainers') {
       const rows = await get('/trainers', { ...base, verified: filters.verified || undefined });
       list.replaceChildren(...(rows.length ? rows.map(trainerRow) : [empty(t('no_trainers'), t('no_results_hint'))]));
     } else {
-      const rows = await get('/venues', { ...base, free: filters.free || undefined });
+      const rows = await get('/venues', { ...base, indoor: filters.place ? filters.place === 'indoor' : undefined, free: filters.price ? filters.price === 'free' : undefined });
       if (tab === 'venues') {
         list.replaceChildren(
           h('button', { class: 'btn dark', style: 'margin-bottom:12px', onClick: () => (location.hash = '#/add-street-venue') }, '+ ' + t('add_street')),
@@ -140,7 +142,7 @@ function trainerRow(x) {
 function venueRow(v) {
   return h('a', { class: 'card', href: '#/venue/' + v.id },
     h('div', { class: 'row' }, h('div', { class: 'avatar v' }, v.type === 'free_outdoor' ? '🌳' : '🏟'),
-      h('div', { class: 'grow' }, h('div', { class: 'title' }, v.name), h('div', { class: 'muted small' }, v.address || t('vt_' + v.type)), v.verified_personally && h('span', { class: 'badge lime', style: 'margin-top:6px' }, '✓ ' + t('verified'))),
+      h('div', { class: 'grow' }, h('div', { class: 'title' }, v.name), h('div', { class: 'muted small' }, [t('vt_' + v.type), v.address].filter(Boolean).join(' · ')), v.verified_personally && h('span', { class: 'badge lime', style: 'margin-top:6px' }, '✓ ' + t('verified'))),
       h('div', { style: 'text-align:right' }, h('div', { class: 'price' }, v.price_cents ? money(v.price_cents, v.currency) : t('free')), h('div', { class: 'muted small' }, dist(v.distance_km)))));
 }
 
@@ -168,7 +170,7 @@ export async function trainerCard(id) {
 export async function venueCard(id) {
   const [v, slots] = await Promise.all([get('/venues/' + id), get('/availability', { owner_type: 'venue', owner_id: id })]);
   return h('div', null, topbar(v.name, '#/search/venues'),
-    h('div', { class: 'hero' }, h('div', { class: 'price', style: 'color:#fff' }, v.price_cents ? money(v.price_cents, v.currency) + ' / ' + t('hour') : t('free')), h('div', { class: 'muted' }, t('vt_' + v.type)),
+    h('div', { class: 'hero' }, h('div', { class: 'price', style: 'color:#fff' }, v.price_cents ? money(v.price_cents, v.currency) + ' / ' + t('hour') : t('free')), h('div', { class: 'muted' }, t('vt_' + v.type) + ' · ' + (v.indoor ? t('indoor') : t('outdoor'))),
       v.verified_personally && h('div', { style: 'margin-top:12px' }, h('span', { class: 'badge lime' }, '✓ ' + t('verified')))),
     h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' }, v.address && [h('dt', null, t('address')), h('dd', null, v.address)], v.hours && [h('dt', null, t('hours')), h('dd', null, v.hours)], h('dt', null, t('sports')), h('dd', null, v.sports.map(sportLabel).join(', ')))),
     v.type !== 'free_outdoor' && [h('h2', null, t('availability')), h('div', { class: 'card' }, slotsView(slots))],

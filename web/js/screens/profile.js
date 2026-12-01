@@ -112,6 +112,7 @@ async function venueFormImpl(id, streetOnly) {
   if (id && !v) throw new Error(t('not_found'));
   const slots = v && v.type !== 'free_outdoor' ? await get('/availability', { owner_type: 'venue', owner_id: v.id }) : [];
   const loc = getLoc();
+  let indoor = v?.indoor ?? false;
   let type = v?.type || (streetOnly ? 'free_outdoor' : 'paid');
   const name = h('input', { value: v?.name || '', placeholder: t('venue_name_ph') });
   const place = addressPicker({ value: v?.address || '', point: v ? { label: v.address, lat: v.lat, lon: v.lon } : null, placeholder: t('address_ph') });
@@ -124,13 +125,15 @@ async function venueFormImpl(id, streetOnly) {
   const typeEl = h('div'), priceBox = h('div');
   const drawType = () => {
     if (!streetOnly && !v) typeEl.replaceChildren(chips([['paid', t('vt_paid')], ['fitness_center', t('vt_fitness_center')], ['free_outdoor', t('vt_free_outdoor')]], type, (k) => { type = k; drawType(); }));
-    priceBox.replaceChildren(...(type === 'free_outdoor' ? [h('p', { class: 'muted small' }, t('street_hint'))] : [field(t('price_hour'), price), field(t('hours'), hours)]));
+    priceBox.replaceChildren(...(type === 'free_outdoor' ? [h('p', { class: 'muted small' }, t('street_hint'))] : [
+      type === 'paid' && h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: indoor, onChange: (e) => (indoor = e.target.checked) }), t('is_indoor')),
+      field(t('price_hour'), price), field(t('hours'), hours)].filter(Boolean)));
   };
   drawType();
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!sports.size) throw new Error(t('pick_sport'));
     const spot = await place.get();
-    const body = { name: name.value.trim(), type, address: spot.label, lat: spot.lat, lon: spot.lon, price_cents: type === 'free_outdoor' ? 0 : Math.round(+price.value * 100), currency: 'EUR', hours: type === 'free_outdoor' ? '' : hours.value, tz: v?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin', sports: [...sports] };
+    const body = { name: name.value.trim(), type, address: spot.label, indoor: type === 'fitness_center' || (type === 'paid' && indoor), lat: spot.lat, lon: spot.lon, price_cents: type === 'free_outdoor' ? 0 : Math.round(+price.value * 100), currency: 'EUR', hours: type === 'free_outdoor' ? '' : hours.value, tz: v?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin', sports: [...sports] };
     if (v) await patch('/venues/' + v.id, body); else await post('/venues', body);
     await loadMe(); toast(t('saved_moderation'));
     location.hash = streetOnly ? '#/search/venues' : '#/my-venues';

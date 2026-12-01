@@ -1,7 +1,7 @@
 """Модель данных. Все даты хранятся как наивное UTC-время."""
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, false, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -64,6 +64,7 @@ class Venue(Base):
     name: Mapped[str] = mapped_column(String(160))
     type: Mapped[str] = mapped_column(String(20))  # paid|fitness_center|free_outdoor
     address: Mapped[str] = mapped_column(String(255), default="")
+    indoor: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # в помещении (зал) или на открытом воздухе
     lat: Mapped[float] = mapped_column(Float)
     lon: Mapped[float] = mapped_column(Float)
     price_cents: Mapped[int] = mapped_column(Integer, default=0)

@@ -299,3 +299,18 @@ def test_admin_lists_assigned_visits(env):
     assert w.athlete.get("/admin/visits").status_code == 403
     w.admin.post(f"/admin/visits/{v['id']}/result", {"result": "done"})
     assert w.admin.get("/admin/visits").json() == []
+
+
+def test_venue_filters_indoor_and_price(env):
+    w = setup_world(env)  # платная площадка (не в зале)
+    gym = w.owner.post("/venues", {"name": "Fit Studio", "type": "fitness_center", "lat": 52.52, "lon": 13.4, "price_cents": 1000, "sports": ["fitness"]}).json()
+    park = w.athlete.post("/venues", {"name": "Парк", "type": "free_outdoor", "indoor": True, "lat": 52.51, "lon": 13.35, "sports": ["running"]}).json()
+    assert gym["indoor"] is True and park["indoor"] is False  # тип сильнее флага
+    for v in (gym, park):
+        w.admin.post(f"/admin/moderation/venues/{v['id']}", {"action": "publish"})
+    names = lambda **p: sorted(v["name"] for v in w.athlete.get("/venues", params=p).json())
+    assert names(indoor="true") == ["Fit Studio"]
+    assert names(indoor="false") == ["Tennis Club Mitte", "Парк"]
+    assert names(free="true") == ["Парк"]
+    assert names(free="false") == ["Fit Studio", "Tennis Club Mitte"]
+    assert names(indoor="false", free="false") == ["Tennis Club Mitte"]
