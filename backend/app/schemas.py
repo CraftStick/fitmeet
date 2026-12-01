@@ -50,6 +50,7 @@ class MeOut(ORM):
     locale: str
     email: str | None = None
     notif_channels: list[str]
+    notif_mute: dict[str, list[str]] = {}
     is_admin: bool
     gender: str | None = None
     level: str | None = None
@@ -63,6 +64,7 @@ class MePatch(BaseModel):
     locale: Literal["ru", "en", "de"] | None = None
     email: str | None = Field(default=None, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=160)
     notif_channels: list[Literal["push", "email"]] | None = None
+    notif_mute: dict[Literal["push", "email"], list[Literal["requests", "sessions", "chat", "account"]]] | None = None
     gender: Literal["female", "male"] | None = None
     level: Literal["beginner", "intermediate", "advanced"] | None = None
 
@@ -328,6 +330,11 @@ class MessageOut(ORM):
     sender_id: int
     text: str
     created_at: datetime
+    deleted_all: bool = False
+
+
+class PinIn(BaseModel):
+    pinned: bool
 
 
 class ChatOut(BaseModel):
@@ -337,3 +344,8 @@ class ChatOut(BaseModel):
     last_text: str = ""
     last_at: datetime | None = None
     unread: int = 0
+    other_last_seen_at: datetime | None = None
+    other_online: bool = False
+    other_typing: bool = False
+    pinned: bool = False
+    last_deleted: bool = False

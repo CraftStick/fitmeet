@@ -40,6 +40,10 @@ class Settings:
     # Свой сервер Overpass (OpenStreetMap) для импорта площадок. Пусто: публичные зеркала (общие, могут тормозить).
     overpass_url: str = os.getenv("OVERPASS_URL", "")
 
+    # Условные курсы для показа цен в выбранной валюте (за 1 EUR). Платежи в приложении имитируются.
+    fx_usd: float = float(os.getenv("FX_USD", "1.1"))
+    fx_rub: float = float(os.getenv("FX_RUB", "100"))
+
     # Демо для заказчика: импортированные площадки получают условные цены и демо-владельца. На проде 0.
     demo_mode: bool = _bool("DEMO_MODE", "0")
     demo_owner_phone: str = os.getenv("DEMO_OWNER_PHONE", "+491510000021")

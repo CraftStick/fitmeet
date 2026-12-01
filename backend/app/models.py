@@ -24,10 +24,13 @@ class User(Base):
     locale: Mapped[str] = mapped_column(String(5), default="ru")
     email: Mapped[str | None] = mapped_column(String(160), nullable=True)
     notif_channels: Mapped[list] = mapped_column(JSON, default=lambda: ["push"])
+    # Какие группы сообщений отключены в каждом канале: {"push": ["chat"], "email": [...]}. В ленте приложения видно всё.
+    notif_mute: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     # Необязательные данные спортсмена: нужны, если тренер занимается только с определённым полом или уровнем.
     gender: Mapped[str | None] = mapped_column(String(10), nullable=True)  # female|male
     level: Mapped[str | None] = mapped_column(String(12), nullable=True)  # beginner|intermediate|advanced
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # для статуса «в сети» в чате
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -233,6 +236,15 @@ class Conversation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class ChatPref(Base):
+    """Личные настройки чата у одного участника: закрепление и «удалено у меня» (сообщения до cleared_upto скрыты)."""
+    __tablename__ = "chat_prefs"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"), primary_key=True)
+    pinned: Mapped[bool] = mapped_column(Boolean, default=False)
+    cleared_upto: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class Message(Base):
     __tablename__ = "messages"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -241,3 +253,5 @@ class Message(Base):
     text: Mapped[str] = mapped_column(String(1000))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    deleted_all: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")  # удалено у всех: текст стёрт
+    hidden_for: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")  # кто удалил у себя

@@ -290,7 +290,7 @@ def put_availability(
 # ---------- публичные настройки для фронтенда ----------
 @router.get("/config")
 def public_config():
-    return {"demo": settings.demo_mode}
+    return {"demo": settings.demo_mode, "rates": {"EUR": 1.0, "USD": settings.fx_usd, "RUB": settings.fx_rub}}
 
 
 # ---------- web push ----------

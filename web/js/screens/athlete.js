@@ -1,6 +1,6 @@
 import { auth, get, post, patch } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, single, expText } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, dropdown, expText } from '../ui.js';
 import { addressPicker, reverse } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
@@ -123,7 +123,7 @@ export function search(tab = 'trainers') {
         list.replaceChildren(
           ...((hasRole('venue') || state.me?.is_admin) ? [h('button', { class: 'btn dark', style: 'margin-bottom:12px', onClick: () => (location.hash = '#/add-street-venue') }, '+ ' + t('add_street'))] : []),
           ...(rows.length ? rows.map(venueRow) : [empty(t('no_venues'), t('no_results_hint'))]),
-          rows.length >= shown && h('button', { class: 'btn ghost', onClick: () => { shown += 50; draw(); } }, t('show_more')));
+          ...(rows.length >= shown ? [h('button', { class: 'btn ghost', onClick: () => { shown += 50; draw(); } }, t('show_more'))] : []));
       } else drawMap(list, rows, loc);
     }
   }
@@ -153,8 +153,8 @@ function drawMap(list, venues, loc) {
   if (!window.L) { list.replaceChildren(empty(t('map_unavailable'))); return; }
   const el = h('div', { class: 'map' });
   list.replaceChildren(el, venues.length ? h('div', { class: 'legend' }, h('span', null, h('i', { class: 'lg on' }), t('legend_ok')), h('span', null, h('i', { class: 'lg' }), t('legend_osm'))) : empty(t('no_venues'), t('no_results_hint')));
-  const map = L.map(el).setView([loc.lat, loc.lon], 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  const map = L.map(el, { attributionControl: false }).setView([loc.lat, loc.lon], 12);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
   L.circleMarker([loc.lat, loc.lon], { radius: 8, color: '#163300', fillColor: '#9FE870', fillOpacity: 1 }).addTo(map).bindTooltip(t('you_are_here'));
   if (venues.length) map.fitBounds(L.latLngBounds([[loc.lat, loc.lon], ...venues.map((v) => [v.lat, v.lon])]).pad(0.2), { maxZoom: 15 });
   for (const v of venues) {
@@ -256,7 +256,7 @@ export async function booking(trainerId, venueId) {
   const venue = h('select', null, h('option', { value: '' }, t('no_venue')), venues.filter((v) => v.sports.some((s) => x.sports.includes(s))).slice(0, 60).map((v) => h('option', { value: v.id, selected: chosen && v.id === chosen.id }, `${v.name} · ${priceText(v)}`)));
   const when = h('input', { type: 'datetime-local', value: local });
   const dur = h('select', null, [30, 45, 60, 90, 120].map((m) => h('option', { value: m, selected: m === 60 }, `${m} ${t('min')}`)));
-  const level = single([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], state.me?.level || 'beginner');
+  const level = dropdown([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], state.me?.level || 'beginner');
   const weeks = h('select', null, [1, 2, 4, 8, 12, 26].map((w) => h('option', { value: w }, w === 1 ? t('once') : `${t('weekly')} · ${w} ${t('weeks_n')}`)));
   const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {
     if (!when.value) throw new Error(t('pick_time'));

@@ -1,6 +1,6 @@
 import { auth, get, post, put, patch, del } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge, multi, single, expPicker, dropdown } from '../ui.js';
+import { CURRENCIES, getCurrency, setCurrency, curSymbol, toShown, fromShown, h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge, multi, single, expPicker, dropdown } from '../ui.js';
 import { addressPicker } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
@@ -13,20 +13,40 @@ export async function profile() {
   const name = h('input', { value: me.name, autocomplete: 'name' });
   const email = h('input', { type: 'email', value: me.email || '', placeholder: 'you@example.com', autocomplete: 'email' });
   let loc = me.locale; const channels = new Set(me.notif_channels);
-  const gender = single([['female', t('g_female')], ['male', t('g_male')]], me.gender || '');
-  const level = single([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], me.level || '');
-  const locEl = h('div');
-  const drawLoc = () => locEl.replaceChildren(chips(LOCALES.map((l) => [l, { ru: 'Русский', en: 'English', de: 'Deutsch' }[l]]), loc, (l) => { loc = l; drawLoc(); }));
-  drawLoc();
+  const gender = dropdown([['female', t('g_female')], ['male', t('g_male')]], me.gender || '', { placeholder: t('choose') });
+  const level = dropdown([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], me.level || '', { placeholder: t('choose') });
+  const currency = dropdown(CURRENCIES.map((c) => [c, t('cur_' + c)]), getCurrency());
+  const locEl = dropdown(LOCALES.map((l) => [l, { ru: 'Русский', en: 'English', de: 'Deutsch' }[l]]), loc);
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!email.value.trim()) channels.delete('email'); // без адреса письма слать некуда
-    await patch('/me', { name: name.value.trim(), locale: loc, email: email.value.trim() || null, notif_channels: [...channels], gender: gender.get() || null, level: level.get() || null });
+    setCurrency(currency.get());
+    await patch('/me', { name: name.value.trim(), locale: locEl.get(), email: email.value.trim() || null, notif_channels: [...channels], gender: gender.get() || null, level: level.get() || null });
     await loadMe(); toast(t('saved')); rerender();
   }) }, t('save'));
   const saveChannels = () => patch('/me', { notif_channels: [...channels] }).then(loadMe);
+  // Подпункты: какие группы сообщений приходят в канал. Хранится то, что ОТКЛЮЧЕНО; в ленте приложения видно всё.
+  const mute = { push: [...(me.notif_mute?.push || [])], email: [...(me.notif_mute?.email || [])] };
+  const subs = (ch) => {
+    const list = h('div', { class: 'subs', hidden: true }, NOTIF_GROUPS.map((g) => {
+      const input = h('input', { type: 'checkbox', role: 'switch', checked: !mute[ch].includes(g) });
+      input.addEventListener('change', async () => {
+        input.disabled = true;
+        const prev = [...mute[ch]];
+        mute[ch] = input.checked ? prev.filter((x) => x !== g) : [...prev, g];
+        try { await patch('/me', { notif_mute: { push: mute.push, email: mute.email } }); toast(t('saved')); }
+        catch (e) { mute[ch] = prev; input.checked = !input.checked; toast(e.message || String(e), true); }
+        finally { input.disabled = false; }
+      });
+      return h('label', { class: 'row between switchrow sub' }, h('span', null, t('ng_' + g)), h('span', { class: 'switch' }, input, h('span', { class: 'knob' })));
+    }));
+    const toggle = h('button', { type: 'button', class: 'subtoggle', 'aria-expanded': 'false', onClick: () => { list.hidden = !list.hidden; toggle.setAttribute('aria-expanded', String(!list.hidden)); } }, t('which_msgs'), h('span', { class: 'caret' }, '▾'));
+    return h('div', { hidden: !channels.has(ch) }, toggle, list);
+  };
+  const pushSubs = subs('push'), mailSubs = subs('email');
   const pushRow = switchRow(t('ch_push'), '', channels.has('push'), async (on) => {
     if (on) { await enablePush(); channels.add('push'); } else { await disablePush(); channels.delete('push'); }
     await saveChannels();
+    pushSubs.hidden = !channels.has('push');
   });
   const mailRow = switchRow(t('ch_email'), '', channels.has('email'), async (on) => {
     if (on) {
@@ -34,6 +54,7 @@ export async function profile() {
       channels.add('email');
       await patch('/me', { email: email.value.trim(), notif_channels: [...channels] }).then(loadMe).catch((e) => { channels.delete('email'); throw e; });
     } else { channels.delete('email'); await saveChannels(); }
+    mailSubs.hidden = !channels.has('email');
   });
 
   const link = (href, icon, title, sub) => h('a', { class: 'card', href }, h('div', { class: 'row' }, h('span', { style: 'font-size:24px' }, icon), h('div', { class: 'grow' }, h('div', { class: 'title' }, title), sub && h('div', { class: 'muted small' }, sub)), h('span', null, '›')));
@@ -44,8 +65,8 @@ export async function profile() {
     (hasRole('venue') || me.is_admin) && link('#/add-street-venue', '🌳', t('add_street')),
     me.is_admin && link('#/admin', '🛡', t('admin_title'), t('admin_sub')),
     h('h2', null, t('settings')),
-    h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('label', { class: 'f' }, t('language')), locEl, h('label', { class: 'f' }, t('gender_label')), gender, h('label', { class: 'f' }, t('level_label')), level, h('p', { class: 'muted small' }, t('prefs_hint')), h('div', { class: 'btns' }, save)),
-    h('h2', null, t('notif_channels')), h('div', { class: 'card' }, ...('serviceWorker' in navigator ? [pushRow, h('div', { class: 'sep' })] : []), mailRow),
+    h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('label', { class: 'f' }, t('language')), locEl, h('label', { class: 'f' }, t('currency_label')), currency, h('label', { class: 'f' }, t('gender_label')), gender, h('label', { class: 'f' }, t('level_label')), level, h('p', { class: 'muted small' }, t('prefs_hint')), h('div', { class: 'btns' }, save)),
+    h('h2', null, t('notif_channels')), h('div', { class: 'card' }, ...('serviceWorker' in navigator ? [pushRow, pushSubs, h('div', { class: 'sep' })] : []), mailRow, mailSubs),
     h('div', { class: 'btns' }, h('button', { class: 'btn danger', onClick: () => { auth.set(null); state.me = null; location.hash = '#/login'; } }, t('logout'))));
 }
 
@@ -65,6 +86,8 @@ function sportPicker(set) {
   drawChosen();
   return h('div', { class: 'sportpick' }, chosen, input, sugg);
 }
+
+const NOTIF_GROUPS = ['requests', 'sessions', 'chat', 'account'];
 
 function switchRow(title, sub, checked, onChange) {
   const input = h('input', { type: 'checkbox', role: 'switch', checked });
@@ -126,7 +149,7 @@ export async function trainerProfile() {
   const loc = getLoc();
   const bio = h('textarea', { maxlength: 1000, placeholder: t('bio_ph') }, tp?.bio || '');
   const exp = expPicker(tp?.experience_months ?? (tp?.experience_years || 0) * 12);
-  const price = h('input', { type: 'number', min: 0, step: 1, value: tp ? tp.price_cents / 100 : 40 });
+  const price = h('input', { type: 'number', min: 0, step: 1, value: Math.round(tp ? toShown(tp.price_cents, tp.currency) : toShown(4000)) });
   const radius = h('input', { type: 'number', min: 1, max: 100, value: tp?.radius_km ?? 5 });
   const sports = new Set(tp?.sports || []);
   const spEl = sportPicker(sports);
@@ -137,13 +160,13 @@ export async function trainerProfile() {
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!sports.size) throw new Error(t('pick_sport'));
     const bp = await base.get(); setLoc(bp);
-    await put('/trainer-profile', { bio: bio.value, experience_months: exp.get(), price_cents: Math.round(+price.value * 100), currency: 'EUR', radius_km: +radius.value, sports: [...sports], base_lat: bp.lat, base_lon: bp.lon, places: [...places], client_gender: gender.get(), levels: [...levels] });
+    await put('/trainer-profile', { bio: bio.value, experience_months: exp.get(), price_cents: fromShown(+price.value), currency: 'EUR', radius_km: +radius.value, sports: [...sports], base_lat: bp.lat, base_lon: bp.lon, places: [...places], client_gender: gender.get(), levels: [...levels] });
     await loadMe(); toast(t('saved_moderation')); rerender();
   }) }, t('save'));
   return h('div', null, topbar(t('trainer_cabinet'), '#/profile'),
     tp && h('div', { class: 'card row between' }, h('span', null, t('status')), h('span', null, tp.verified_personally && h('span', { class: 'badge lime', style: 'margin-right:6px' }, '✓ ' + t('verified')), statusBadge(tp.moderation_status))),
     !tp && h('p', { class: 'muted' }, t('trainer_intro')),
-    h('div', { class: 'card' }, h('label', { class: 'f' }, t('sports')), spEl, field(t('bio'), bio), h('label', { class: 'f' }, t('experience')), exp, h('div', { style: 'height:14px' }), field(t('price_hour'), price), field(t('radius_km'), radius), h('label', { class: 'f' }, t('where_train')), base.el, h('div', { style: 'height:14px' }),
+    h('div', { class: 'card' }, h('label', { class: 'f' }, t('sports')), spEl, field(t('bio'), bio), h('label', { class: 'f' }, t('experience')), exp, h('div', { style: 'height:14px' }), field(`${t('price_hour')}, ${curSymbol()}`, price), field(t('radius_km'), radius), h('label', { class: 'f' }, t('where_train')), base.el, h('div', { style: 'height:14px' }),
       h('label', { class: 'f' }, t('where_you_train')), dropdown([['indoor', t('indoor')], ['outdoor', t('outdoor')]], places, { multi: true, min: 1, anyLabel: t('no_matter') }),
       h('label', { class: 'f' }, t('whom_label')), gender,
       h('label', { class: 'f' }, t('levels_label')), dropdown([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], levels, { multi: true, min: 1, anyLabel: t('no_matter') }), h('div', { style: 'height:14px' }), h('div', { class: 'btns' }, save)),
@@ -170,7 +193,7 @@ async function venueFormImpl(id, streetOnly) {
   let type = v?.type || (streetOnly ? 'free_outdoor' : 'paid');
   const name = h('input', { value: v?.name || '', placeholder: t('venue_name_ph') });
   const place = addressPicker({ value: v?.address || '', point: v ? { label: v.address, lat: v.lat, lon: v.lon } : null, placeholder: t('address_ph') });
-  const price = h('input', { type: 'number', min: 0, step: 1, value: v ? v.price_cents / 100 : 15 });
+  const price = h('input', { type: 'number', min: 0, step: 1, value: Math.round(v ? toShown(v.price_cents, v.currency) : toShown(1500)) });
   const hours = h('input', { value: v?.hours || '', placeholder: '07:00–23:00' });
   const sports = new Set(v?.sports || []);
   const spEl = sportPicker(sports);
@@ -179,13 +202,13 @@ async function venueFormImpl(id, streetOnly) {
     if (!streetOnly && !v) typeEl.replaceChildren(chips([['paid', t('vt_paid')], ['fitness_center', t('vt_fitness_center')], ['free_outdoor', t('vt_free_outdoor')]], type, (k) => { type = k; drawType(); }));
     priceBox.replaceChildren(...(type === 'free_outdoor' ? [h('p', { class: 'muted small' }, t('street_hint'))] : [
       type === 'paid' && h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: indoor, onChange: (e) => (indoor = e.target.checked) }), t('is_indoor')),
-      field(t('price_hour'), price), field(t('hours'), hours)].filter(Boolean)));
+      field(`${t('price_hour')}, ${curSymbol()}`, price), field(t('hours'), hours)].filter(Boolean)));
   };
   drawType();
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!sports.size) throw new Error(t('pick_sport'));
     const spot = await place.get();
-    const body = { name: name.value.trim(), type, address: spot.label, indoor: type === 'fitness_center' || (type === 'paid' && indoor), lat: spot.lat, lon: spot.lon, price_cents: type === 'free_outdoor' ? 0 : Math.round(+price.value * 100), currency: 'EUR', hours: type === 'free_outdoor' ? '' : hours.value, tz: v?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin', sports: [...sports] };
+    const body = { name: name.value.trim(), type, address: spot.label, indoor: type === 'fitness_center' || (type === 'paid' && indoor), lat: spot.lat, lon: spot.lon, price_cents: type === 'free_outdoor' ? 0 : fromShown(+price.value), currency: 'EUR', hours: type === 'free_outdoor' ? '' : hours.value, tz: v?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin', sports: [...sports] };
     if (v) await patch('/venues/' + v.id, body); else await post('/venues', body);
     await loadMe(); toast(t('saved_moderation'));
     location.hash = streetOnly ? '#/search/venues' : '#/my-venues';

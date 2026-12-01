@@ -56,6 +56,9 @@ class Api:
     def post(self, url, json=None):
         return self.c.post("/api/v1" + url, json=json, headers=self.h)
 
+    def delete(self, url, **kw):
+        return self.c.delete("/api/v1" + url, headers=self.h, **kw)
+
     def put(self, url, json=None, **kw):
         return self.c.put("/api/v1" + url, json=json, headers=self.h, **kw)
 

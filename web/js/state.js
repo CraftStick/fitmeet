@@ -1,5 +1,6 @@
 import { get } from './api.js';
 import { setLocale } from './i18n.js';
+import { fx } from './ui.js';
 
 export const state = { me: null, unread: 0, chatUnread: 0, demo: false };
 
@@ -14,7 +15,7 @@ export async function loadUnread() {
   return state.unread;
 }
 export async function loadConfig() {
-  try { state.demo = !!(await get('/config')).demo; } catch { state.demo = false; }
+  try { const c = await get('/config'); state.demo = !!c.demo; if (c.rates) Object.assign(fx.rates, c.rates); } catch { state.demo = false; }
 }
 export const hasRole = (r) => !!state.me && state.me.roles.includes(r);
 

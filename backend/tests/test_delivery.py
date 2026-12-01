@@ -129,3 +129,23 @@ def test_admin_maintenance_runs_delivery(env):
     w = setup_world(env)
     r = w.admin.post("/admin/maintenance/run")
     assert r.status_code == 200 and {"expired", "done", "delivered", "failed"} <= set(r.json())
+
+
+def test_muted_group_is_not_sent_in_that_channel_but_stays_in_feed(env):
+    from app.delivery import GROUP_OF, TEXTS
+
+    assert set(TEXTS) <= set(GROUP_OF)  # у каждого типа сообщения есть группа
+    w = setup_world(env)
+    r = w.trainer.c.patch("/api/v1/me", json={"email": "anna@example.com", "notif_channels": ["push", "email"], "notif_mute": {"email": ["requests"]}}, headers=w.trainer.h)
+    assert r.status_code == 200 and r.json()["notif_mute"] == {"email": ["requests"]}
+    assert w.trainer.post("/me/push-subscription", SUB).status_code == 201
+    assert make_request(w).status_code == 201
+    pushes, mails = [], []
+    senders = Senders(email=lambda to, subj, body: mails.append(subj), push=lambda sub, title, body, data: pushes.append(data["type"]))
+    with env.Session() as db:
+        deliver_pending(db, senders)
+        db.commit()
+    assert "request_new" in pushes  # push по заявкам не отключали
+    assert "Новая заявка" not in mails and not any("заявк" in m.lower() for m in mails)  # письма о заявках отключены
+    assert any(n["type"] == "request_new" for n in w.trainer.get("/notifications").json())  # в ленте приложения осталось
+    assert w.trainer.c.patch("/api/v1/me", json={"notif_mute": {"sms": ["chat"]}}, headers=w.trainer.h).status_code == 422

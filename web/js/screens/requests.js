@@ -1,6 +1,6 @@
 import { get, post } from '../api.js';
 import { t, locale } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, money, initials, fmtDate, fmtTime, fmtDateTime, dayKey, parseDt, statusBadge, bellLink, back, icon } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, money, initials, fmtDate, fmtTime, fmtDateTime, dayKey, parseDt, statusBadge, STATUS_KIND, bellLink, back, icon } from '../ui.js';
 import { state, hasRole } from '../state.js';
 import { NOTIF } from '../notif_texts.js';
 
@@ -94,22 +94,80 @@ function instanceRow(i) {
   return h('li', null, h('span', { class: 'grow' }, fmtDateTime(i.starts_at)), i.late_cancel && h('span', { class: 'badge warn' }, t('late')), i.status !== 'confirmed' && statusBadge(i.status), btn);
 }
 
+// Расписание: календарь месяца, точки на днях с занятиями, по нажатию на день — подробности.
 export async function schedule() {
-  const rows = (await get('/schedule')).filter((s) => s.status !== 'cancelled' || parseDt(s.starts_at) > Date.now() - 7 * 864e5);
-  const upcoming = rows.filter((s) => parseDt(s.starts_at) >= Date.now() - 36e5 || s.status === 'confirmed');
-  const root = h('div', null, h('h1', null, t('schedule_title')));
-  if (!rows.length) { root.append(empty(t('no_sessions'), t('no_sessions_hint'))); return root; }
-  let last = '';
-  for (const s of rows) {
-    const k = dayKey(s.starts_at);
-    if (k !== last) { root.append(h('div', { class: 'day' }, fmtDate(s.starts_at))); last = k; }
-    const who = s.my_party === 'athlete' ? [s.trainer_name, s.venue_name].filter(Boolean).join(' · ') : s.my_party === 'trainer' ? s.athlete_name : `${s.athlete_name} · ${s.trainer_name}`;
-    root.append(h('div', { class: 'card' },
-      h('div', { class: 'row between' }, h('div', { class: 'title' }, fmtTime(s.starts_at) + ' · ' + t('sport_' + s.sport)), statusBadge(s.status)),
-      h('div', { class: 'muted small' }, `${who} · ${s.duration_min} ${t('min')}`),
-      h('div', { class: 'btns two' }, h('button', { class: 'btn ghost sm', onClick: () => (location.hash = '#/request/' + s.request_id) }, t('details')),
-        s.status === 'done' && s.my_party === 'athlete' ? h('button', { class: 'btn sm', onClick: () => (location.hash = '#/review/' + s.instance_id) }, t('leave_review')) : null)));
+  const now = new Date();
+  const dk = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  let view = new Date(now.getFullYear(), now.getMonth(), 1);
+  let selected = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const cache = new Map(); // 'год-месяц' -> занятия
+  const loadMonth = async (m) => {
+    const key = `${m.getFullYear()}-${m.getMonth()}`;
+    if (!cache.has(key)) {
+      const from = new Date(m.getFullYear(), m.getMonth(), -6), to = new Date(m.getFullYear(), m.getMonth() + 1, 8);
+      cache.set(key, await get('/schedule', { from: from.toISOString(), to: to.toISOString() }));
+    }
+    return cache.get(key);
+  };
+  const monthName = (d) => new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' }).format(d);
+  const weekdays = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(new Date(2024, 0, 1 + i)));
+
+  const grid = h('div', { class: 'calgrid' });
+  const title = h('div', { class: 'caltitle' });
+  const detail = h('div', { class: 'caldetail' });
+  const shift = (n) => { view = new Date(view.getFullYear(), view.getMonth() + n, 1); draw(); };
+  const head = h('div', { class: 'calhead' },
+    h('button', { type: 'button', class: 'calnav', 'aria-label': t('cal_prev'), onClick: () => shift(-1) }, icon('arrowleft')),
+    title,
+    h('button', { type: 'button', class: 'calnav next', 'aria-label': t('cal_next'), onClick: () => shift(1) }, icon('arrowleft')),
+    h('button', { type: 'button', class: 'caltoday', onClick: () => { view = new Date(now.getFullYear(), now.getMonth(), 1); selected = new Date(now.getFullYear(), now.getMonth(), now.getDate()); draw(); } }, t('cal_today')));
+
+  async function draw() {
+    title.textContent = monthName(view);
+    const items = await loadMonth(view);
+    const byDay = new Map();
+    for (const it of items) { const k = dk(parseDt(it.starts_at)); (byDay.get(k) || byDay.set(k, []).get(k)).push(it); }
+    const first = new Date(view.getFullYear(), view.getMonth(), 1);
+    const offset = (first.getDay() + 6) % 7; // неделя с понедельника
+    const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+    const cells = weekdays.map((w) => h('div', { class: 'calwd' }, w));
+    for (let i = 0; i < offset; i++) cells.push(h('div', { class: 'calcell empty' }));
+    for (let d = 1; d <= days; d++) {
+      const date = new Date(view.getFullYear(), view.getMonth(), d), list = byDay.get(dk(date)) || [];
+      const kinds = [...new Set(list.map((x) => STATUS_KIND[x.status] || ''))].slice(0, 3);
+      cells.push(h('button', { type: 'button', class: 'calcell' + (dk(date) === dk(now) ? ' today' : '') + (dk(date) === dk(selected) ? ' sel' : '') + (list.length ? ' has' : ''),
+        'aria-label': new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long' }).format(date) + (list.length ? `, ${list.length}` : ''),
+        onClick: () => { selected = date; draw(); } },
+      h('span', null, String(d)), list.length ? h('span', { class: 'dots' }, kinds.map((k) => h('i', { class: 'dot ' + k }))) : null));
+    }
+    grid.replaceChildren(...cells);
+    drawDetail(byDay.get(dk(selected)) || []);
   }
+
+  function drawDetail(list) {
+    const label = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(selected);
+    detail.replaceChildren(h('h2', { class: 'daylabel' }, label),
+      ...(list.length ? list.map(sessionCard) : [h('div', { class: 'card muted center' }, t('cal_no_day'))]));
+  }
+
+  function sessionCard(s) {
+    const start = parseDt(s.starts_at), end = new Date(start.getTime() + s.duration_min * 60000);
+    const hm = (d) => new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(d);
+    const rowsKv = [
+      [t('sc_time'), `${hm(start)}–${hm(end)} · ${s.duration_min} ${t('min')}`],
+      s.my_party !== 'athlete' && s.athlete_name ? [t('sc_athlete'), s.athlete_name] : null,
+      s.my_party !== 'trainer' && s.trainer_name ? [t('sc_trainer'), s.trainer_name] : null,
+      s.venue_name ? [t('sc_venue'), s.venue_name] : null,
+    ].filter(Boolean);
+    return h('div', { class: 'card' },
+      h('div', { class: 'row between' }, h('div', { class: 'title' }, t('sport_' + s.sport)), statusBadge(s.status)),
+      h('dl', { class: 'kv', style: 'margin:10px 0 0' }, rowsKv.flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
+      h('div', { class: 'btns two' }, h('button', { class: 'btn ghost sm', onClick: () => (location.hash = '#/request/' + s.request_id) }, t('details')),
+        s.status === 'done' && s.my_party === 'athlete' ? h('button', { class: 'btn sm', onClick: () => (location.hash = '#/review/' + s.instance_id) }, t('leave_review')) : null));
+  }
+
+  const root = h('div', null, h('h1', null, t('schedule_title')), h('div', { class: 'card cal' }, head, grid), detail);
+  await draw();
   return root;
 }
 

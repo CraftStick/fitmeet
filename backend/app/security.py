@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .config import settings
 from .db import get_db
-from .models import User
+from .models import User, utcnow
 
 PHONE_RE = re.compile(r"^\+[1-9]\d{7,14}$")  # E.164
 bearer = HTTPBearer(auto_error=False)
@@ -51,6 +51,10 @@ def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer), d
     user = db.get(User, decode_token(creds.credentials, "access"))
     if user is None:
         raise HTTPException(401, "Пользователь не найден")
+    now = utcnow()
+    if user.last_seen_at is None or now - user.last_seen_at > timedelta(seconds=30):  # не чаще раза в 30 с
+        user.last_seen_at = now
+        db.commit()
     return user
 
 

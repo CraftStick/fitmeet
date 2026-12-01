@@ -86,9 +86,7 @@ async function route() {
 }
 
 // Плашка демо-режима: цены и «подтверждённые» площадки на сервере условные.
-const demoBar = h('div', { id: 'demo', hidden: true }, t('demo_banner'));
-document.getElementById('app').prepend(demoBar);
-loadConfig().then(() => { demoBar.hidden = !state.demo; });
+loadConfig(); // курсы валют и флаг демо-режима с сервера
 
 window.addEventListener('hashchange', route);
 window.addEventListener('fm:relogin', () => { state.me = null; route(); });

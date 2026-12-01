@@ -4,6 +4,7 @@
 квадрат карты и сохраняем объекты как неподтверждённые площадки. Данные © OpenStreetMap contributors (ODbL).
 """
 import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import timedelta
 from math import floor
 
@@ -22,7 +23,11 @@ TILE = 0.1  # градусов, примерно 11 x 7 км
 MAX_TILES_PER_CALL = 12  # остальные подгрузятся при следующем обращении
 MAX_RADIUS_KM = 15
 REFRESH = timedelta(days=30)
-PUBLIC_ENDPOINTS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
+PUBLIC_ENDPOINTS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+)
 USER_AGENT = "FitMeet/0.1 (sports venue finder)"
 
 SPORT_MAP = {
@@ -47,15 +52,25 @@ def fetch_overpass(boxes: list[tuple[float, float, float, float]]) -> list[dict]
     parts = "".join(f'nwr["leisure"~"^({LEISURE})$"]["name"]({s:.5f},{w:.5f},{n:.5f},{e:.5f});' for s, w, n, e in boxes)
     query = f"[out:json][timeout:30];({parts});out center tags 8000;"
     endpoints = ([settings.overpass_url] if settings.overpass_url else []) + list(PUBLIC_ENDPOINTS)
+
+    def ask(url: str) -> list[dict]:
+        r = httpx.post(url, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=45)
+        r.raise_for_status()
+        return r.json()["elements"]
+
+    # Спрашиваем все зеркала одновременно и берём самый быстрый ответ: публичные серверы то тормозят, то отдают 504.
+    pool = ThreadPoolExecutor(max_workers=len(endpoints))
+    futures = {pool.submit(ask, u): u for u in endpoints}
     last: Exception | None = None
-    for url in endpoints:
-        try:
-            r = httpx.post(url, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=45)
-            r.raise_for_status()
-            return r.json().get("elements", [])
-        except Exception as e:  # noqa: BLE001 - пробуем следующее зеркало
-            last = e
-            log.warning("overpass %s failed: %s", url, e)
+    try:
+        for f in as_completed(futures):
+            try:
+                return f.result()
+            except Exception as e:  # noqa: BLE001 - ждём следующее зеркало
+                last = e
+                log.warning("overpass %s failed: %s", futures[f], e)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
     raise OsmError(str(last))
 
 

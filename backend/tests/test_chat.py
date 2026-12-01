@@ -82,3 +82,89 @@ def test_notification_only_for_first_unread_message(env):
     w.athlete.post(f"/chats/{cid}/messages", {"text": "ещё"})
     # собеседник прочитал переписку, поэтому следующее сообщение снова вызывает уведомление
     assert len([n for n in w.trainer.get("/notifications").json() if n["type"] == "chat_message"]) == 2
+
+
+def test_presence_and_typing_status(env):
+    w = setup_world(env)
+    cid = open_chat(w.athlete, w.trainer.me["id"]).json()["id"]
+    w.trainer.get("/me")  # любой запрос тренера отмечает его «в сети»
+    info = w.athlete.get(f"/chats/{cid}").json()
+    assert info["other_online"] is True and info["other_last_seen_at"] is not None and info["other_typing"] is False
+    assert w.trainer.post(f"/chats/{cid}/typing").status_code == 200
+    assert w.athlete.get(f"/chats/{cid}").json()["other_typing"] is True
+    assert w.trainer.get(f"/chats/{cid}").json()["other_typing"] is False  # о себе «печатает» не показываем
+    assert w.owner.post(f"/chats/{cid}/typing").status_code == 404  # чужой чат
+
+
+def _two_chats(w):
+    from .conftest import next_tuesday_utc
+
+    req = w.athlete.post("/requests", {"trainer_id": w.trainer.me["id"], "venue_id": w.venue["id"], "sport": "tennis", "start_at": next_tuesday_utc().isoformat()})
+    assert req.status_code == 201  # у спортсмена и владельца площадки теперь общая заявка
+    c1 = open_chat(w.athlete, w.trainer.me["id"]).json()["id"]
+    c2 = open_chat(w.athlete, w.owner.me["id"]).json()["id"]
+    w.athlete.post(f"/chats/{c1}/messages", {"text": "первый"})
+    w.athlete.post(f"/chats/{c2}/messages", {"text": "второй"})
+    return c1, c2
+
+
+def ids(u):
+    return [c["id"] for c in u.get("/chats").json()]
+
+
+def test_pin_chat_is_personal_and_goes_first(env):
+    w = setup_world(env)
+    c1, c2 = _two_chats(w)
+    assert ids(w.athlete) == [c2, c1]  # новее выше
+    pinned = w.athlete.post(f"/chats/{c1}/pin", {"pinned": True})
+    assert pinned.status_code == 200 and pinned.json()["pinned"] is True
+    assert ids(w.athlete) == [c1, c2]  # закреплённый сверху
+    assert w.trainer.get(f"/chats/{c1}").json()["pinned"] is False  # у собеседника своё
+    assert w.owner.post(f"/chats/{c1}/pin", {"pinned": True}).status_code == 404  # чужой чат
+    assert w.athlete.post(f"/chats/{c1}/pin", {"pinned": False}).json()["pinned"] is False
+
+
+def test_delete_chat_for_me_keeps_it_for_the_other_side(env):
+    w = setup_world(env)
+    c1, c2 = _two_chats(w)
+    w.athlete.post(f"/chats/{c1}/pin", {"pinned": True})
+    assert w.athlete.delete(f"/chats/{c1}").status_code == 200
+    assert ids(w.athlete) == [c2]
+    assert w.athlete.get(f"/chats/{c1}/messages").json() == []
+    assert [m["text"] for m in w.trainer.get(f"/chats/{c1}/messages").json()] == ["первый"]  # у тренера осталось
+    w.trainer.post(f"/chats/{c1}/messages", {"text": "ответ"})
+    back = w.athlete.get("/chats").json()
+    assert {c["id"] for c in back} == {c1, c2}  # новое сообщение вернуло чат
+    assert [m["text"] for m in w.athlete.get(f"/chats/{c1}/messages").json()] == ["ответ"]  # старого не видно
+    assert next(c for c in back if c["id"] == c1)["pinned"] is False  # закрепление сбросилось
+    assert w.owner.delete(f"/chats/{c1}").status_code == 404
+
+
+def test_delete_chat_for_everyone(env):
+    w = setup_world(env)
+    c1, c2 = _two_chats(w)
+    assert w.athlete.delete(f"/chats/{c1}", params={"for_all": "true"}).status_code == 200
+    assert ids(w.athlete) == [c2] and w.trainer.get("/chats").json() == []
+    assert w.trainer.get(f"/chats/{c1}/messages").json() == []
+    assert w.trainer.get("/chats/unread").json() == {"count": 0}
+
+
+def test_delete_message_for_me_and_for_everyone(env):
+    w = setup_world(env)
+    cid = open_chat(w.athlete, w.trainer.me["id"]).json()["id"]
+    m1 = w.athlete.post(f"/chats/{cid}/messages", {"text": "одно"}).json()["id"]
+    m2 = w.athlete.post(f"/chats/{cid}/messages", {"text": "два"}).json()["id"]
+    # у себя: у собеседника остаётся
+    assert w.trainer.delete(f"/chats/{cid}/messages/{m1}").status_code == 200
+    assert [m["id"] for m in w.trainer.get(f"/chats/{cid}/messages").json()] == [m2]
+    assert [m["id"] for m in w.athlete.get(f"/chats/{cid}/messages").json()] == [m1, m2]
+    # у всех: только своё; текст стирается у обоих, остаётся пометка
+    assert w.trainer.delete(f"/chats/{cid}/messages/{m2}", params={"for_all": "true"}).status_code == 403
+    assert w.athlete.delete(f"/chats/{cid}/messages/{m2}", params={"for_all": "true"}).status_code == 200
+    for u in (w.athlete, w.trainer):
+        got = {m["id"]: m for m in u.get(f"/chats/{cid}/messages").json()}
+        assert got[m2]["deleted_all"] is True and got[m2]["text"] == ""
+    inbox = w.trainer.get("/chats").json()
+    assert inbox == [] or inbox[0]["last_deleted"] is True  # последнее сообщение — «удалено»
+    assert w.trainer.get("/chats/unread").json() == {"count": 0}  # удалённое не считается непрочитанным
+    assert w.owner.delete(f"/chats/{cid}/messages/{m1}").status_code == 404  # чужой чат

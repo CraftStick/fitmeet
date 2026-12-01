@@ -110,6 +110,23 @@ def send_push(sub: PushSubscription, title: str, body: str, data: dict) -> None:
         raise DeliveryError(str(e)) from e
 
 
+# Группы сообщений, которые пользователь включает и выключает отдельно в каждом канале (push, e-mail).
+GROUPS = {
+    "requests": ["request_new", "trainer_agreed", "request_for_venue", "venue_agreed", "need_final_confirm", "counter_offer", "request_declined", "request_cancelled", "request_expired"],
+    "sessions": ["session_confirmed", "session_cancelled", "session_done"],
+    "chat": ["chat_message"],
+    "account": ["moderation_published", "moderation_rejected", "claim_approved", "claim_rejected", "verified_personally", "verification_rejected"],
+}
+GROUP_OF = {t: g for g, types in GROUPS.items() for t in types}
+
+
+def wants(user: User, channel: str, ntype: str) -> bool:
+    """Канал включён и группа этого сообщения в нём не отключена."""
+    if channel not in (user.notif_channels or []):
+        return False
+    return GROUP_OF.get(ntype) not in ((user.notif_mute or {}).get(channel) or [])
+
+
 @dataclass
 class Senders:
     email: Callable = send_email
@@ -124,7 +141,7 @@ def deliver_pending(db: Session, senders: Senders | None = None, limit: int = 20
         user = db.get(User, n.user_id)
         title, body = render(n.type, user.locale)
         attempted = errors = 0
-        if "push" in (user.notif_channels or []):
+        if wants(user, "push", n.type):
             for sub in db.scalars(select(PushSubscription).where(PushSubscription.user_id == user.id)).all():
                 attempted += 1
                 try:
@@ -134,7 +151,7 @@ def deliver_pending(db: Session, senders: Senders | None = None, limit: int = 20
                 except Exception as e:  # noqa: BLE001: сбой одного канала не должен ронять остальные
                     errors += 1
                     log.warning("push failed for notification %s: %s", n.id, e)
-        if "email" in (user.notif_channels or []) and user.email:
+        if wants(user, "email", n.type) and user.email:
             attempted += 1
             try:
                 senders.email(user.email, title, body)

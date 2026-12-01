@@ -46,7 +46,20 @@ export const fmtDate = (s) => new Intl.DateTimeFormat(locale(), { weekday: 'shor
 export const fmtTime = (s) => new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(parseDt(s));
 export const fmtDateTime = (s) => `${fmtDate(s)}, ${fmtTime(s)}`;
 export const dayKey = (s) => { const d = parseDt(s); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
-export const money = (cents, cur = 'EUR') => (cents === 0 ? t('free') : new Intl.NumberFormat(locale(), { style: 'currency', currency: cur, maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100));
+// Валюта показа: выбирается в профиле (хранится на устройстве). Цены в базе в EUR, курсы условные (с сервера).
+export const CURRENCIES = ['EUR', 'USD', 'RUB'];
+export const fx = { rates: { EUR: 1, USD: 1.1, RUB: 100 } };
+export const getCurrency = () => (CURRENCIES.includes(localStorage.getItem('fm_currency')) ? localStorage.getItem('fm_currency') : 'EUR');
+export const setCurrency = (c) => localStorage.setItem('fm_currency', c);
+export const curSymbol = (c = getCurrency()) => ({ EUR: '€', USD: '$', RUB: '₽' }[c] || c);
+// «цена в базе (центы, валюта cur)» <-> «сумма в выбранной валюте»
+export const toShown = (cents, cur = 'EUR') => (cents / 100 / (fx.rates[cur] || 1)) * fx.rates[getCurrency()];
+export const fromShown = (amount) => Math.round((amount / fx.rates[getCurrency()]) * 100);
+export const money = (cents, cur = 'EUR') => {
+  if (cents === 0) return t('free');
+  const pref = getCurrency(), v = toShown(cents, cur);
+  return new Intl.NumberFormat(locale(), { style: 'currency', currency: pref, maximumFractionDigits: v >= 10 || pref === 'RUB' ? 0 : 2 }).format(v);
+};
 export const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 export const toMin = (s) => { const [a, b] = s.split(':').map(Number); return a * 60 + b; };
 export const initials = (n) => (n || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -56,7 +69,7 @@ export const statusBadge = (s) => h('span', { class: 'badge ' + (STATUS_KIND[s] 
 
 export const field = (label, input) => h('label', { class: 'f' }, label, input);
 export const empty = (title, text) => h('div', { class: 'empty' }, h('b', null, title), text || '');
-export const back = (href) => h('button', { class: 'back', 'aria-label': t('back'), onClick: () => (href ? (location.hash = href) : history.back()) }, '←');
+export const back = (href) => h('button', { class: 'back', 'aria-label': t('back'), onClick: () => (href ? (location.hash = href) : history.back()) }, icon('arrowleft'));
 export const topbar = (title, backHref, extra) => h('div', { class: 'topbar' }, backHref !== false && back(backHref), h('h1', null, title), extra);
 
 export function chips(options, current, onPick) {
@@ -79,6 +92,9 @@ const ICONS = {
   send: '<path d="M5 12l14-7-5 14-2.5-5.5z"/>',
   bell: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/>',
   chat: '<path d="M4 5h16v11H8l-4 4z"/>',
+  arrowleft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  dots: '<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>',
+  pushpin: '<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/>',
   pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/>',
 };
 export function icon(name) {
@@ -110,16 +126,17 @@ export function single(options, value) {
 
 // Выпадающий список-«карусель»: одно поле, внутри вертикальный список.
 // multi: value — Set (меняется на месте), min — минимум выбранных. single: value — строка. get() — текущее значение.
-export function dropdown(options, value, { multi = false, min = 0, anyLabel = '' } = {}) {
+export function dropdown(options, value, { multi = false, min = 0, anyLabel = '', placeholder = '' } = {}) {
   let cur = value;
   const full = () => multi && anyLabel && options.every(([v]) => cur.has(v));
   const text = () => (multi ? (full() ? anyLabel : options.filter(([v]) => cur.has(v)).map(([, l]) => l).join(', ')) : (options.find(([v]) => v === cur) || ['', ''])[1]);
-  const label = h('span', { class: 'ddtext' }, text());
+  const label = h('span', { class: 'ddtext' }, text() || placeholder);
   const btn = h('button', { type: 'button', class: 'dd' }, label, h('span', { class: 'caret' }, '▾'));
   const list = h('div', { class: 'combolist', hidden: true });
   const row = (key, l, on, fn) => h('button', { type: 'button', class: 'opt' + (on ? ' on' : ''), onMousedown: (e) => { e.preventDefault(); fn(); } }, multi && on ? '✓  ' + l : l);
   const draw = () => {
-    label.textContent = text();
+    label.textContent = text() || placeholder;
+    label.classList.toggle('ph', !text());
     const rows = [];
     if (multi && anyLabel) rows.push(row('*', anyLabel, full(), () => { options.forEach(([v]) => cur.add(v)); draw(); }));
     options.forEach(([v, l]) => {
@@ -177,6 +194,17 @@ export function expPicker(months) {
   input.addEventListener('blur', () => { list.hidden = true; input.value = expText(cur); });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } });
   return Object.assign(h('div', { class: 'combo' }, input, list), { get: () => cur });
+}
+
+// Окно выбора снизу: actions = [{label, danger, run}]. Закрывается по фону, по «Отмена» и после выбора.
+export function sheet(title, actions) {
+  const close = () => back.remove();
+  const back = h('div', { class: 'sheetback', onClick: (e) => { if (e.target === back) close(); } },
+    h('div', { class: 'sheet', role: 'dialog' },
+      title && h('div', { class: 'sheettitle' }, title),
+      actions.map((a) => h('button', { type: 'button', class: 'sheetbtn' + (a.danger ? ' danger' : ''), onClick: async () => { close(); await a.run(); } }, a.label)),
+      h('button', { type: 'button', class: 'sheetbtn cancel', onClick: close }, t('cancel'))));
+  document.body.append(back);
 }
 
 // Колокольчик уведомлений в шапке экрана, со счётчиком непрочитанных.
