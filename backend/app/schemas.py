@@ -51,6 +51,8 @@ class MeOut(ORM):
     email: str | None = None
     notif_channels: list[str]
     is_admin: bool
+    gender: str | None = None
+    level: str | None = None
 
 
 class MePatch(BaseModel):
@@ -61,6 +63,8 @@ class MePatch(BaseModel):
     locale: Literal["ru", "en", "de"] | None = None
     email: str | None = Field(default=None, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=160)
     notif_channels: list[Literal["push", "email"]] | None = None
+    gender: Literal["female", "male"] | None = None
+    level: Literal["beginner", "intermediate", "advanced"] | None = None
 
 
 class RoleIn(BaseModel):
@@ -77,6 +81,9 @@ class TrainerIn(BaseModel):
     sports: list[str] = Field(min_length=1, max_length=10)
     base_lat: float = Field(ge=-90, le=90)
     base_lon: float = Field(ge=-180, le=180)
+    places: list[Literal["indoor", "outdoor"]] = Field(default=["indoor", "outdoor"], min_length=1)
+    client_gender: Literal["any", "female", "male"] = "any"
+    levels: list[Literal["beginner", "intermediate", "advanced"]] = Field(default=["beginner", "intermediate", "advanced"], min_length=1)
 
 
 class TrainerOut(BaseModel):
@@ -90,6 +97,9 @@ class TrainerOut(BaseModel):
     experience_years: int
     verified_personally: bool
     moderation_status: str = "published"
+    places: list[str] = ["indoor", "outdoor"]
+    client_gender: str = "any"
+    levels: list[str] = ["beginner", "intermediate", "advanced"]
     distance_km: float | None = None
 
 
@@ -170,6 +180,7 @@ class RequestIn(BaseModel):
     start_at: datetime
     duration_min: int = Field(default=60, ge=30, le=240)
     weeks: int = Field(default=1, ge=1, le=26)  # 1 = разовое занятие, >1 = серия раз в неделю
+    level: Literal["beginner", "intermediate", "advanced"] | None = None  # уровень спортсмена; по умолчанию из профиля
 
 
 class DecisionIn(BaseModel):
@@ -292,3 +303,36 @@ class PushSubscriptionIn(BaseModel):
 
 class ClaimIn(BaseModel):
     note: str = Field(default="", max_length=300)
+
+
+# ---------- chat ----------
+class ChatOpen(BaseModel):
+    user_id: int
+
+
+class MessageIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("text")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Пустое сообщение")
+        return v
+
+
+class MessageOut(ORM):
+    id: int
+    sender_id: int
+    text: str
+    created_at: datetime
+
+
+class ChatOut(BaseModel):
+    id: int
+    other_id: int
+    other_name: str
+    last_text: str = ""
+    last_at: datetime | None = None
+    unread: int = 0

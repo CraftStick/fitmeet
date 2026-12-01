@@ -1,7 +1,7 @@
 import { get } from './api.js';
 import { setLocale } from './i18n.js';
 
-export const state = { me: null, unread: 0 };
+export const state = { me: null, unread: 0, chatUnread: 0, demo: false };
 
 export async function loadMe() {
   state.me = await get('/me');
@@ -9,8 +9,12 @@ export async function loadMe() {
   return state.me;
 }
 export async function loadUnread() {
-  try { state.unread = (await get('/notifications', { unread: true })).length; } catch { state.unread = 0; }
+  const [n, c] = await Promise.all([get('/notifications', { unread: true }).catch(() => []), get('/chats/unread').catch(() => ({ count: 0 }))]);
+  state.unread = n.length; state.chatUnread = c.count;
   return state.unread;
+}
+export async function loadConfig() {
+  try { state.demo = !!(await get('/config')).demo; } catch { state.demo = false; }
 }
 export const hasRole = (r) => !!state.me && state.me.roles.includes(r);
 

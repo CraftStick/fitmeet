@@ -40,6 +40,10 @@ class Settings:
     # Свой сервер Overpass (OpenStreetMap) для импорта площадок. Пусто: публичные зеркала (общие, могут тормозить).
     overpass_url: str = os.getenv("OVERPASS_URL", "")
 
+    # Демо для заказчика: импортированные площадки получают условные цены и демо-владельца. На проде 0.
+    demo_mode: bool = _bool("DEMO_MODE", "0")
+    demo_owner_phone: str = os.getenv("DEMO_OWNER_PHONE", "+491510000021")
+
     # Бизнес-правила из ТЗ
     response_timeout_h: int = 24   # ответ на заявку
     free_cancel_h: int = 24        # отмена без последствий

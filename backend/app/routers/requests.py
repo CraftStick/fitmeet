@@ -56,7 +56,7 @@ def _load(db: Session, req_id: int, user: User, lock: bool = False) -> SessionRe
 
 @router.post("/requests", response_model=RequestOut, status_code=201)
 def post_request(body: RequestIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    req = _wf(create_request, db, user, body.trainer_id, body.venue_id, body.sport, to_utc_naive(body.start_at), body.duration_min, body.weeks)
+    req = _wf(create_request, db, user, body.trainer_id, body.venue_id, body.sport, to_utc_naive(body.start_at), body.duration_min, body.weeks, body.level)
     db.commit()
     return _out(db, req)
 

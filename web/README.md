@@ -22,6 +22,7 @@ OTP_DEV_MODE=1 ADMIN_PHONES=+490000000001 .venv/bin/uvicorn app.main:app --reloa
 | `js/notif_texts.js` | тексты уведомлений, сгенерированы из `backend/app/delivery.py` |
 | `js/screens/athlete.js` | вход, поиск (список, карта), карточки, заявка, отзыв |
 | `js/screens/requests.js` | заявки с трёхсторонним согласованием, расписание, уведомления |
+| `js/screens/chat.js` | список чатов и переписка (опрос раз в 4 с) |
 | `js/screens/profile.js` | профиль, кабинет тренера, площадки, редактор расписания |
 | `js/screens/admin.js` | модерация, визиты курьеров |
 | `sw.js` | кэш оболочки и Web Push |

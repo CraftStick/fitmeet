@@ -11,6 +11,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import demo
 from .config import settings
 from .geo import box, guess_tz, haversine_km
 from .models import OsmTile, Venue, utcnow
@@ -107,6 +108,8 @@ def sync_area(db: Session, lat: float, lon: float, radius_km: float) -> dict:
     have = {t.key: t for t in db.scalars(select(OsmTile).where(OsmTile.key.in_([f"{i}:{j}" for i, j in keys])))}
     stale = [(i, j) for i, j in keys if f"{i}:{j}" not in have or now - have[f"{i}:{j}"].fetched_at > REFRESH]
     if not stale:
+        if settings.demo_mode:
+            demo.upgrade_osm_venues(db)
         return {"imported": 0, "tiles": 0}
     stale.sort(key=lambda t: haversine_km(lat, lon, (t[0] + 0.5) * TILE, (t[1] + 0.5) * TILE))  # сначала ближайшие к пользователю
     stale = stale[:MAX_TILES_PER_CALL]
@@ -134,4 +137,6 @@ def sync_area(db: Session, lat: float, lon: float, radius_km: float) -> dict:
         t.fetched_at, t.count = now, imported
         db.add(t)
     db.commit()
+    if settings.demo_mode:
+        demo.upgrade_osm_venues(db)
     return {"imported": imported, "tiles": len(stale)}

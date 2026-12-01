@@ -25,6 +25,9 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(String(160), nullable=True)
     notif_channels: Mapped[list] = mapped_column(JSON, default=lambda: ["push"])
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Необязательные данные спортсмена: нужны, если тренер занимается только с определённым полом или уровнем.
+    gender: Mapped[str | None] = mapped_column(String(10), nullable=True)  # female|male
+    level: Mapped[str | None] = mapped_column(String(12), nullable=True)  # beginner|intermediate|advanced
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -53,6 +56,10 @@ class TrainerProfile(Base):
     base_lon: Mapped[float | None] = mapped_column(Float, nullable=True)
     moderation_status: Mapped[str] = mapped_column(String(12), default="pending", index=True)  # pending|published|rejected
     verified_personally: Mapped[bool] = mapped_column(Boolean, default=False)
+    # С кем и где тренер занимается.
+    places: Mapped[list] = mapped_column(JSON, default=lambda: ["indoor", "outdoor"])  # indoor (зал) | outdoor (улица)
+    client_gender: Mapped[str] = mapped_column(String(8), default="any", server_default="any")  # any|female|male
+    levels: Mapped[list] = mapped_column(JSON, default=lambda: ["beginner", "intermediate", "advanced"])  # с нуля | продолжающий | опытный
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
@@ -213,3 +220,23 @@ class VenueClaim(Base):
     status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # pending|approved|rejected
     reject_reason: Mapped[str] = mapped_column(String(160), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Conversation(Base):
+    """Личная переписка двух пользователей (user_lo < user_hi)."""
+    __tablename__ = "conversations"
+    __table_args__ = (UniqueConstraint("user_lo", "user_hi"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_lo: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    user_hi: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"), index=True)
+    sender_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    text: Mapped[str] = mapped_column(String(1000))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

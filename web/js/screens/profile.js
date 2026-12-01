@@ -1,6 +1,6 @@
 import { auth, get, post, put, patch, del } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge, multi, single } from '../ui.js';
 import { addressPicker } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
@@ -13,12 +13,14 @@ export async function profile() {
   const name = h('input', { value: me.name, autocomplete: 'name' });
   const email = h('input', { type: 'email', value: me.email || '', placeholder: 'you@example.com', autocomplete: 'email' });
   let loc = me.locale; const channels = new Set(me.notif_channels);
+  const gender = single([['', t('g_none')], ['female', t('g_female')], ['male', t('g_male')]], me.gender || '');
+  const level = single([['', t('g_none')], ['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], me.level || '');
   const locEl = h('div');
   const drawLoc = () => locEl.replaceChildren(chips(LOCALES.map((l) => [l, { ru: 'Русский', en: 'English', de: 'Deutsch' }[l]]), loc, (l) => { loc = l; drawLoc(); }));
   drawLoc();
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!email.value.trim()) channels.delete('email'); // без адреса письма слать некуда
-    await patch('/me', { name: name.value.trim(), locale: loc, email: email.value.trim() || null, notif_channels: [...channels] });
+    await patch('/me', { name: name.value.trim(), locale: loc, email: email.value.trim() || null, notif_channels: [...channels], gender: gender.get() || null, level: level.get() || null });
     await loadMe(); toast(t('saved')); rerender();
   }) }, t('save'));
   const saveChannels = () => patch('/me', { notif_channels: [...channels] }).then(loadMe);
@@ -42,7 +44,7 @@ export async function profile() {
     link('#/add-street-venue', '🌳', t('add_street')),
     me.is_admin && link('#/admin', '🛡', t('admin_title'), t('admin_sub')),
     h('h2', null, t('settings')),
-    h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('label', { class: 'f' }, t('language')), locEl, h('div', { class: 'btns' }, save)),
+    h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('label', { class: 'f' }, t('language')), locEl, h('label', { class: 'f' }, t('gender_label')), gender, h('label', { class: 'f' }, t('level_label')), level, h('p', { class: 'muted small' }, t('prefs_hint')), h('div', { class: 'btns' }, save)),
     h('h2', null, t('notif_channels')), h('div', { class: 'card' }, ...('serviceWorker' in navigator ? [pushRow, h('div', { class: 'sep' })] : []), mailRow),
     h('div', { class: 'btns' }, h('button', { class: 'btn danger', onClick: () => { auth.set(null); state.me = null; location.hash = '#/login'; } }, t('logout'))));
 }
@@ -113,17 +115,23 @@ export async function trainerProfile() {
   const spEl = h('div', { class: 'chips' });
   const drawSp = () => spEl.replaceChildren(...SPORTS.map((s) => h('button', { class: 'chip' + (sports.has(s) ? ' on' : ''), onClick: () => { sports.has(s) ? sports.delete(s) : sports.add(s); drawSp(); } }, sportLabel(s))));
   drawSp();
+  const places = new Set(tp?.places || ['indoor', 'outdoor']);
+  const levels = new Set(tp?.levels || ['beginner', 'intermediate', 'advanced']);
+  const gender = single([['any', t('cg_any')], ['female', t('cg_female')], ['male', t('cg_male')]], tp?.client_gender || 'any');
   const base = addressPicker({ value: loc.label || '', point: loc.label ? loc : null, placeholder: t('address_search_ph') });
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!sports.size) throw new Error(t('pick_sport'));
     const bp = await base.get(); setLoc(bp);
-    await put('/trainer-profile', { bio: bio.value, experience_years: +exp.value, price_cents: Math.round(+price.value * 100), currency: 'EUR', radius_km: +radius.value, sports: [...sports], base_lat: bp.lat, base_lon: bp.lon });
+    await put('/trainer-profile', { bio: bio.value, experience_years: +exp.value, price_cents: Math.round(+price.value * 100), currency: 'EUR', radius_km: +radius.value, sports: [...sports], base_lat: bp.lat, base_lon: bp.lon, places: [...places], client_gender: gender.get(), levels: [...levels] });
     await loadMe(); toast(t('saved_moderation')); rerender();
   }) }, t('save'));
   return h('div', null, topbar(t('trainer_cabinet'), '#/profile'),
     tp && h('div', { class: 'card row between' }, h('span', null, t('status')), h('span', null, tp.verified_personally && h('span', { class: 'badge lime', style: 'margin-right:6px' }, '✓ ' + t('verified')), statusBadge(tp.moderation_status))),
     !tp && h('p', { class: 'muted' }, t('trainer_intro')),
-    h('div', { class: 'card' }, h('label', { class: 'f' }, t('sports')), spEl, field(t('bio'), bio), field(t('experience'), exp), field(t('price_hour'), price), field(t('radius_km'), radius), h('label', { class: 'f' }, t('where_train')), base.el, h('div', { style: 'height:14px' }), h('div', { class: 'btns' }, save)),
+    h('div', { class: 'card' }, h('label', { class: 'f' }, t('sports')), spEl, field(t('bio'), bio), field(t('experience'), exp), field(t('price_hour'), price), field(t('radius_km'), radius), h('label', { class: 'f' }, t('where_train')), base.el, h('div', { style: 'height:14px' }),
+      h('label', { class: 'f' }, t('where_you_train')), multi([['indoor', t('indoor')], ['outdoor', t('outdoor')]], places, 1),
+      h('label', { class: 'f' }, t('whom_label')), gender,
+      h('label', { class: 'f' }, t('levels_label')), multi([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], levels, 1), h('div', { style: 'height:14px' }), h('div', { class: 'btns' }, save)),
     tp && availabilityEditor('trainer', state.me.id, slots, t('slots_note')),
     tp && !tp.verified_personally && h('div', { class: 'card', style: 'margin-top:14px' }, h('b', null, t('verify_title')), h('p', { class: 'muted', style: 'margin:6px 0 0' }, t('verify_text'))));
 }

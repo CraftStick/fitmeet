@@ -17,7 +17,7 @@ export function t(key) {
 
 const K = {
   // навигация
-  nav_search: ['Поиск', 'Search', 'Suche'], nav_requests: ['Заявки', 'Requests', 'Anfragen'], nav_schedule: ['Расписание', 'Schedule', 'Kalender'],
+  nav_search: ['Поиск', 'Search', 'Suche'], nav_requests: ['Заявки', 'Requests', 'Anfragen'], nav_chats: ['Чаты', 'Chats', 'Chats'], nav_schedule: ['Расписание', 'Schedule', 'Kalender'],
   nav_notifications: ['События', 'Alerts', 'Hinweise'], nav_profile: ['Профиль', 'Profile', 'Profil'],
   // общее
   back: ['Назад', 'Back', 'Zurück'], error: ['Что-то пошло не так', 'Something went wrong', 'Etwas ist schiefgelaufen'], retry: ['Повторить', 'Retry', 'Erneut versuchen'],
@@ -29,7 +29,7 @@ const K = {
   address_not_found: ['Адрес не найден. Уточните название', 'Address not found. Try being more specific', 'Adresse nicht gefunden. Bitte genauer angeben'], address_required: ['Укажите адрес', 'Enter an address', 'Adresse angeben'],
   geo_failed: ['Не удалось найти адрес. Попробуйте позже', 'Could not look up the address. Try again later', 'Adresse konnte nicht gesucht werden. Später erneut versuchen'], change: ['Изменить', 'Change', 'Ändern'],
   loc_unnamed: ['Укажите, где искать', 'Set where to search', 'Suchort festlegen'],
-  where_search: ['Где искать', 'Search around', 'Suchen in der Nähe von'], where_train: ['Где вы работаете', 'Where you work', 'Wo Sie arbeiten'], apply: ['Готово', 'Done', 'Fertig'],
+  where_search: ['Где искать', 'Search around', 'Suchen in der Nähe von'], where_train: ['Район работы (адрес)', 'Your area (address)', 'Ihr Einsatzgebiet (Adresse)'], apply: ['Готово', 'Done', 'Fertig'],
   push_sub: ['Уведомления на этом устройстве', 'Notifications on this device', 'Benachrichtigungen auf diesem Gerät'], email_sub: ['Письма о заявках и занятиях', 'Emails about requests and sessions', 'E-Mails zu Anfragen und Terminen'],
   notif_on: ['Включено', 'Turned on', 'Eingeschaltet'], notif_off: ['Выключено', 'Turned off', 'Ausgeschaltet'],
   osm_loading: ['Подгружаем залы и площадки из OpenStreetMap…', 'Loading gyms and venues from OpenStreetMap…', 'Lade Studios und Anlagen von OpenStreetMap …'], osm_failed: ['Не удалось загрузить площадки из OpenStreetMap. Показываем то, что есть', 'Could not load venues from OpenStreetMap. Showing what we have', 'Anlagen von OpenStreetMap konnten nicht geladen werden. Zeige vorhandene'],
@@ -40,6 +40,16 @@ const K = {
   claim_sent: ['Заявка отправлена модератору', 'Request sent to a moderator', 'Anfrage an einen Moderator gesendet'], claim_pending: ['Заявка на проверке', 'Claim under review', 'Anfrage in Prüfung'], claim_rejected: ['Заявку отклонили', 'Your claim was rejected', 'Ihre Anfrage wurde abgelehnt'],
   q_claims: ['Владельцы', 'Owners', 'Betreiber'], claim_approve: ['Подтвердить владельца', 'Confirm owner', 'Betreiber bestätigen'],
   legend_ok: ['можно записаться', 'bookable', 'buchbar'], legend_osm: ['из OpenStreetMap, без владельца', 'from OpenStreetMap, no owner', 'von OpenStreetMap, ohne Betreiber'],
+  where_you_train: ['Место занятий', 'Where you train', 'Trainingsort'], whom_label: ['С кем занимаетесь', 'Who you train', 'Mit wem Sie trainieren'], levels_label: ['Уровень клиентов', 'Client level', 'Niveau der Kunden'],
+  cg_any: ['Со всеми', 'Everyone', 'Mit allen'], cg_female: ['Только с женщинами', 'Women only', 'Nur mit Frauen'], cg_male: ['Только с мужчинами', 'Men only', 'Nur mit Männern'],
+  lv_beginner: ['С нуля', 'Beginners', 'Anfänger'], lv_intermediate: ['Продолжающие', 'Intermediate', 'Fortgeschrittene'], lv_advanced: ['Опытные', 'Advanced', 'Profis'], any_level: ['Любой уровень', 'Any level', 'Jedes Niveau'],
+  gender_label: ['Ваш пол', 'Your gender', 'Ihr Geschlecht'], level_label: ['Ваш уровень', 'Your level', 'Ihr Niveau'], g_none: ['Не указывать', 'Prefer not to say', 'Keine Angabe'], g_female: ['Женский', 'Female', 'Weiblich'], g_male: ['Мужской', 'Male', 'Männlich'],
+  prefs_hint: ['Нужны, если тренер занимается только с определённым полом или уровнем. Другим пользователям не показываются.', 'Needed if a trainer only works with a certain gender or level. Not shown to other users.', 'Nötig, wenn ein Trainer nur mit bestimmtem Geschlecht oder Niveau arbeitet. Wird anderen nicht angezeigt.'],
+  trainer_rules: ['Условия тренера', 'Trainer’s terms', 'Bedingungen des Trainers'], trains_at: ['Где занимается', 'Trains', 'Trainiert'], trains_whom: ['С кем', 'Works with', 'Arbeitet mit'], write_trainer: ['Написать тренеру', 'Message the trainer', 'Trainer schreiben'],
+  chats_title: ['Чаты', 'Chats', 'Chats'], no_chats: ['Чатов пока нет', 'No chats yet', 'Noch keine Chats'], no_chats_hint: ['Напишите тренеру из его карточки', 'Message a trainer from their profile', 'Schreiben Sie einem Trainer über sein Profil'],
+  chat_ph: ['Сообщение', 'Message', 'Nachricht'], chat_empty: ['Напишите первое сообщение. Здесь можно уточнить время, место и уровень.', 'Write the first message. You can ask about time, place and level.', 'Schreiben Sie die erste Nachricht. Fragen Sie nach Zeit, Ort und Niveau.'], send: ['Отправить', 'Send', 'Senden'],
+  chat_with: ['Написать', 'Message', 'Schreiben'],
+  demo_banner: ['ДЕМО: цены и подтверждение площадок условные', 'DEMO: prices and venue confirmations are illustrative', 'DEMO: Preise und Bestätigungen der Anlagen sind beispielhaft'],
   filters: ['Фильтры', 'Filters', 'Filter'],
   any_place: ['Любое место', 'Anywhere', 'Überall'], indoor: ['В зале', 'Indoor', 'In der Halle'], outdoor: ['На улице', 'Outdoor', 'Draußen'],
   any_price: ['Любая цена', 'Any price', 'Jeder Preis'], free_only: ['Бесплатные', 'Free', 'Kostenlos'], paid_only: ['Платные', 'Paid', 'Kostenpflichtig'], is_indoor: ['Площадка в помещении', 'Venue is indoors', 'Anlage ist in der Halle'],

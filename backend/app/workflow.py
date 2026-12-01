@@ -109,7 +109,7 @@ def _ensure_trainer_free(db: Session, trainer_id: int, when: datetime, duration:
             raise WorkflowError("slot_taken", f"Время {when:%d.%m %H:%M} UTC у тренера уже занято")
 
 
-def create_request(db: Session, athlete: User, trainer_id: int, venue_id: int | None, sport: str, start_at: datetime, duration_min: int, weeks: int) -> SessionRequest:
+def create_request(db: Session, athlete: User, trainer_id: int, venue_id: int | None, sport: str, start_at: datetime, duration_min: int, weeks: int, level: str | None = None) -> SessionRequest:
     if trainer_id == athlete.id:
         raise WorkflowError("self_booking", "Нельзя записаться к самому себе", 422)
     profile = db.get(TrainerProfile, trainer_id)
@@ -117,6 +117,15 @@ def create_request(db: Session, athlete: User, trainer_id: int, venue_id: int | 
         raise WorkflowError("trainer_not_found", "Тренер не найден", 404)
     if sport not in (profile.sports or []):
         raise WorkflowError("sport_mismatch", "Тренер не ведёт этот вид спорта", 422)
+    if profile.client_gender != "any":
+        who = "женщинами" if profile.client_gender == "female" else "мужчинами"
+        if athlete.gender is None:
+            raise WorkflowError("gender_required", f"Тренер занимается только с {who}. Укажите пол в профиле", 422)
+        if athlete.gender != profile.client_gender:
+            raise WorkflowError("gender_mismatch", f"Тренер занимается только с {who}", 422)
+    level = level or athlete.level
+    if level and level not in (profile.levels or []):
+        raise WorkflowError("level_mismatch", "Тренер не работает с вашим уровнем подготовки", 422)
     venue = None
     if venue_id is not None:
         venue = db.get(Venue, venue_id)
@@ -124,6 +133,10 @@ def create_request(db: Session, athlete: User, trainer_id: int, venue_id: int | 
             raise WorkflowError("venue_not_found", "Площадка не найдена", 404)
         if venue.source == "osm" and venue.owner_id is None and venue.type != "free_outdoor":
             raise WorkflowError("venue_unclaimed", "Площадка ещё не подтверждена владельцем. Выберите другую или запишитесь без площадки", 422)
+    if venue is not None:
+        place = "indoor" if venue.indoor else "outdoor"
+        if place not in (profile.places or []):
+            raise WorkflowError("place_mismatch", "Тренер занимается только " + ("в зале" if place == "outdoor" else "на улице"), 422)
     check_slot(db, trainer_id, venue, start_at, duration_min, weeks)
 
     req = SessionRequest(

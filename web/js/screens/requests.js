@@ -1,6 +1,6 @@
 import { get, post } from '../api.js';
 import { t, locale } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, money, initials, fmtDate, fmtTime, fmtDateTime, dayKey, parseDt, statusBadge } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, money, initials, fmtDate, fmtTime, fmtDateTime, dayKey, parseDt, statusBadge, bellLink, back, icon } from '../ui.js';
 import { state, hasRole } from '../state.js';
 import { NOTIF } from '../notif_texts.js';
 
@@ -26,7 +26,7 @@ export async function list() {
   if (!roles.includes(listRole)) listRole = 'athlete';
   const rows = await get('/requests', { role: listRole });
   const wait = rows.filter((r) => needsMe(r, listRole)).length;
-  return h('div', null, h('h1', null, t('requests_title')),
+  return h('div', null, h('div', { class: 'row between' }, h('h1', null, t('requests_title')), bellLink(state.unread)),
     roles.length > 1 && chips(roles.map((r) => [r, t('as_' + r)]), listRole, (r) => { listRole = r; rerender(); }),
     wait > 0 && h('div', { class: 'card', style: 'background:var(--lime);color:var(--forest);font-weight:700' }, t('waiting_you').replace('{n}', wait)),
     rows.length ? rows.map((r) => {
@@ -61,6 +61,11 @@ export async function detail(id) {
     actions.append(mk('ghost', t('cancel_request'), async () => { if (confirm(t('cancel_confirm'))) { await post(`/requests/${id}/cancel`); toast(t('cancelled_toast')); rerender(); } }));
   }
 
+  const names = { athlete: r.athlete_name, trainer: r.trainer_name, venue: r.venue_name };
+  const talk = r.participations.filter((p) => p.user_id && p.user_id !== state.me.id).map((p) => {
+    const b = h('button', { class: 'btn ghost', onClick: () => run(b, async () => { const c = await post('/chats', { user_id: p.user_id }); location.hash = '#/chat/' + c.id; }) }, icon('chat'), `${t('chat_with')}: ${names[p.party] || t('as_' + p.party)}`);
+    return b;
+  });
   const label = (p) => t('as_' + p);
   const partsFor = r.participations.map((p) => h('li', null, h('span', { class: 'dot ' + p.decision }), h('span', { class: 'grow' }, label(p.party)), h('span', { class: 'muted small' }, t('d_' + p.decision))));
   const future = r.instances;
@@ -76,7 +81,7 @@ export async function detail(id) {
       h('dt', null, t('price')), h('dd', null, [money(r.trainer_price_cents, r.currency), r.venue_price_cents ? ' + ' + money(r.venue_price_cents, r.currency) : ''].join('')))),
     h('h2', null, t('approvals')), h('div', { class: 'card' }, h('ul', { class: 'tl' }, partsFor)),
     future.length > 1 || (future.length === 1 && r.weeks > 1) ? [h('h2', null, t('dates')), h('div', { class: 'card' }, h('ul', { class: 'tl' }, future.map((i) => instanceRow(i))))] : null,
-    h('p', { class: 'muted small' }, t('payment_stub')), actions);
+    h('p', { class: 'muted small' }, t('payment_stub')), h('div', { class: 'btns', style: 'margin:0 0 10px' }, talk), actions);
 }
 
 function instanceRow(i) {
@@ -116,12 +121,13 @@ export async function notifications() {
     if (!v) return [n.type, ''];
     return v[locale()] || v.ru;
   };
-  return h('div', null, h('div', { class: 'row between' }, h('h1', null, t('notifications_title')), rows.some((n) => !n.read_at) && markAll),
+  return h('div', null, h('div', { class: 'topbar' }, back('#/requests'), h('h1', null, t('notifications_title')), rows.some((n) => !n.read_at) && markAll),
     rows.length ? rows.map((n) => {
       const [title, body] = text(n);
       const el = h('div', { class: 'card tap', style: n.read_at ? '' : 'box-shadow:inset 4px 0 0 var(--lime)', onClick: async () => {
         if (!n.read_at) post('/notifications/read', { ids: [n.id] }).catch(() => {});
         if (n.payload && n.payload.request_id) location.hash = '#/request/' + n.payload.request_id;
+        else if (n.payload && n.payload.chat_id) location.hash = '#/chat/' + n.payload.chat_id;
         else if (n.type === 'session_done') location.hash = '#/schedule';
       } }, h('div', { class: 'row between' }, h('div', { class: 'title' }, title), h('span', { class: 'muted small' }, fmtDateTime(n.created_at))), h('div', { class: 'muted' }, body),
         n.payload && n.payload.reason && h('div', { class: 'small', style: 'margin-top:6px' }, t('reason') + ': ' + n.payload.reason));

@@ -68,6 +68,9 @@ export function seg(options, current, onPick) {
 
 const ICONS = {
   sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  send: '<path d="M5 12l14-7-5 14-2.5-5.5z"/>',
+  bell: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/>',
+  chat: '<path d="M4 5h16v11H8l-4 4z"/>',
   pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/>',
 };
 export function icon(name) {
@@ -76,4 +79,28 @@ export function icon(name) {
   s.setAttribute('class', 'ico');
   s.innerHTML = ICONS[name];
   return s;
+}
+
+// Выбор нескольких значений (set меняется на месте), min — сколько значений нужно оставить.
+export function multi(options, set, min = 0) {
+  const box = h('div', { class: 'chips' });
+  const draw = () => box.replaceChildren(...options.map(([v, label]) => h('button', { type: 'button', class: 'chip' + (set.has(v) ? ' on' : ''), onClick: () => {
+    if (set.has(v)) { if (set.size > min) set.delete(v); } else set.add(v);
+    draw();
+  } }, label)));
+  draw();
+  return box;
+}
+// Выбор одного значения; get() возвращает текущее.
+export function single(options, value) {
+  let cur = value;
+  const box = h('div', { class: 'chips' });
+  const draw = () => box.replaceChildren(...options.map(([v, label]) => h('button', { type: 'button', class: 'chip' + (v === cur ? ' on' : ''), onClick: () => { cur = v; draw(); } }, label)));
+  draw();
+  return Object.assign(box, { get: () => cur });
+}
+
+// Колокольчик уведомлений в шапке экрана, со счётчиком непрочитанных.
+export function bellLink(count) {
+  return h('a', { class: 'bell', href: '#/notifications', 'aria-label': t('notifications_title') }, icon('bell'), count > 0 && h('span', { class: 'dotn' }, count > 9 ? '9+' : count));
 }

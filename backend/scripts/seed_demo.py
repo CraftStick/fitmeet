@@ -25,10 +25,16 @@ def call(method, path, h, **kw):
 
 
 admin, _ = login("+490000000001", "Админ")
-trainers = [("+491510000011", "Анна Мюллер", ["tennis", "padel"], 4500, 52.52, 13.40, "Тренер по теннису, 8 лет опыта."), ("+491510000012", "Marco Rossi", ["running", "fitness"], 3000, 52.50, 13.35, "Беговые и функциональные тренировки в парке."), ("+491510000013", "Лена Краузе", ["yoga"], 3500, 52.54, 13.42, "Йога для начинающих и продолжающих.")]
-for phone, name, sports, price, lat, lon, bio in trainers:
+# (телефон, имя, виды спорта, цена, lat, lon, о себе, где занимается, с кем, уровни)
+ALL = ["beginner", "intermediate", "advanced"]
+trainers = [
+    ("+491510000011", "Анна Мюллер", ["tennis", "padel"], 4500, 52.52, 13.40, "Тренер по теннису, 8 лет опыта.", ["indoor", "outdoor"], "any", ALL),
+    ("+491510000012", "Marco Rossi", ["running", "fitness"], 3000, 52.50, 13.35, "Беговые и функциональные тренировки в парке.", ["outdoor"], "any", ["intermediate", "advanced"]),
+    ("+491510000013", "Лена Краузе", ["yoga", "fitness"], 3500, 52.54, 13.42, "Йога с нуля, только для женщин, в зале.", ["indoor"], "female", ["beginner", "intermediate"]),
+]
+for phone, name, sports, price, lat, lon, bio, places, cgender, levels in trainers:
     h, me = login(phone, name)
-    call("PUT", "/trainer-profile", h, json={"bio": bio, "experience_years": 6, "price_cents": price, "radius_km": 10, "sports": sports, "base_lat": lat, "base_lon": lon})
+    call("PUT", "/trainer-profile", h, json={"bio": bio, "experience_years": 6, "price_cents": price, "radius_km": 10, "sports": sports, "base_lat": lat, "base_lon": lon, "places": places, "client_gender": cgender, "levels": levels})
     call("PUT", "/availability", h, params={"owner_type": "trainer", "owner_id": me["id"]}, json=[{"weekday": d, "start_min": 8 * 60, "end_min": 22 * 60} for d in range(7)])
     call("POST", f"/admin/moderation/trainers/{me['id']}", admin, json={"action": "publish"})
     if name == "Анна Мюллер":

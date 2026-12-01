@@ -51,7 +51,8 @@ def _trainer_out(profile: TrainerProfile, user: User, lat: float | None, lon: fl
     return TrainerOut(
         id=user.id, name=user.name, sports=profile.sports, price_cents=profile.price_cents, currency=profile.currency,
         radius_km=profile.radius_km, bio=profile.bio, experience_years=profile.experience_years,
-        verified_personally=profile.verified_personally, moderation_status=profile.moderation_status, distance_km=dist,
+        verified_personally=profile.verified_personally, moderation_status=profile.moderation_status,
+        places=profile.places or ["indoor", "outdoor"], client_gender=profile.client_gender or "any", levels=profile.levels or ["beginner", "intermediate", "advanced"], distance_km=dist,
     )
 
 
@@ -63,6 +64,9 @@ def list_trainers(
     radius_km: float = Query(default=10, gt=0, le=200),
     max_price_cents: int | None = None,
     verified: bool | None = None,
+    place: str | None = Query(default=None, pattern="^(indoor|outdoor)$"),  # где тренер готов заниматься
+    level: str | None = Query(default=None, pattern="^(beginner|intermediate|advanced)$"),  # с кем: с нуля, продолжающие, опытные
+    for_gender: str | None = Query(default=None, pattern="^(female|male)$"),  # скрыть тренеров, которые не занимаются с этим полом
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -75,7 +79,13 @@ def list_trainers(
     if lat is not None and lon is not None:
         la0, la1, lo0, lo1 = box(lat, lon, radius_km)
         q = q.where(TrainerProfile.base_lat.between(la0, la1), TrainerProfile.base_lon.between(lo0, lo1))
-    rows = [(p, u) for p, u in db.execute(q) if sport is None or sport in (p.sports or [])]
+    rows = [
+        (p, u) for p, u in db.execute(q)
+        if (sport is None or sport in (p.sports or []))
+        and (place is None or place in (p.places or []))
+        and (level is None or level in (p.levels or []))
+        and (for_gender is None or p.client_gender in ("any", for_gender))
+    ]
     out = [_trainer_out(p, u, lat, lon) for p, u in rows]
     if lat is not None and lon is not None:
         out = [t for t in out if t.distance_km is not None and t.distance_km <= radius_km]
@@ -274,6 +284,12 @@ def put_availability(
     db.add_all(Availability(owner_type=owner_type, owner_id=owner_id, **s.model_dump()) for s in slots)
     db.commit()
     return get_availability(owner_type, owner_id, db)
+
+
+# ---------- публичные настройки для фронтенда ----------
+@router.get("/config")
+def public_config():
+    return {"demo": settings.demo_mode}
 
 
 # ---------- web push ----------

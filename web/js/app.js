@@ -1,11 +1,12 @@
 import { auth } from './api.js';
 import { t, setLocale, locale } from './i18n.js';
 import { h } from './ui.js';
-import { state, loadMe, loadUnread } from './state.js';
+import { state, loadMe, loadUnread, loadConfig } from './state.js';
 import * as A from './screens/athlete.js';
 import * as R from './screens/requests.js';
 import * as P from './screens/profile.js';
 import * as M from './screens/admin.js';
+import * as C from './screens/chat.js';
 
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
@@ -21,8 +22,10 @@ const routes = [
   [/^\/review\/(\d+)$/, A.review, false],
   [/^\/requests$/, R.list, true],
   [/^\/request\/(\d+)$/, R.detail, false],
+  [/^\/chats$/, C.list, true],
+  [/^\/chat\/(\d+)$/, C.chat, false],
   [/^\/schedule$/, R.schedule, true],
-  [/^\/notifications$/, R.notifications, true],
+  [/^\/notifications$/, R.notifications, false],
   [/^\/profile$/, P.profile, true],
   [/^\/trainer-profile$/, P.trainerProfile, false],
   [/^\/my-venues$/, P.myVenues, false],
@@ -33,19 +36,20 @@ const routes = [
 
 const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-  requests: '<path d="M4 5h16v11H8l-4 4z"/>',
+  requests: '<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+  chats: '<path d="M4 5h16v11H8l-4 4z"/>',
   schedule: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
-  notifications: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/>',
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
 };
-const TABS = ['search', 'requests', 'schedule', 'notifications', 'profile'];
+const TABS = ['search', 'requests', 'chats', 'schedule', 'profile'];
 
 function renderNav(active) {
   nav.replaceChildren(...TABS.map((k) => {
     const a = h('a', { href: '#/' + k, class: active === k ? 'on' : '' });
     a.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[k]}</svg>`;
     a.append(t('nav_' + k));
-    if (k === 'notifications' && state.unread) a.append(h('span', { class: 'dotn' }, state.unread > 9 ? '9+' : state.unread));
+    const n = k === 'chats' ? state.chatUnread : k === 'requests' ? state.unread : 0;
+    if (n) a.append(h('span', { class: 'dotn' }, n > 9 ? '9+' : n));
     return a;
   }));
 }
@@ -80,6 +84,11 @@ async function route() {
   }
   location.hash = '#/search';
 }
+
+// Плашка демо-режима: цены и «подтверждённые» площадки на сервере условные.
+const demoBar = h('div', { id: 'demo', hidden: true }, t('demo_banner'));
+document.getElementById('app').prepend(demoBar);
+loadConfig().then(() => { demoBar.hidden = !state.demo; });
 
 window.addEventListener('hashchange', route);
 window.addEventListener('fm:relogin', () => { state.me = null; route(); });
