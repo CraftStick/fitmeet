@@ -1,6 +1,6 @@
 import { auth, get, post, patch } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, dropdown, expText } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, dropdown, expText, searchSelect } from '../ui.js';
 import { addressPicker, reverse } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
@@ -76,8 +76,7 @@ export function search(tab = 'trainers') {
   } }, t('change'));
   if (!loc.label && loc.lat !== 52.52) reverse(loc.lat, loc.lon).then((r) => { if (r.label) { setLoc({ ...loc, label: r.label }); rerender(); } });
 
-  const sportSel = h('select', { class: 'sportsel', onChange: (e) => { filters.sport = e.target.value; draw(); } },
-    h('option', { value: '' }, t('all_sports')), SPORTS.map((s) => h('option', { value: s, selected: filters.sport === s }, sportLabel(s))));
+  const sportSel = searchSelect(SPORTS.map((k) => [k, sportLabel(k)]), filters.sport, { allLabel: t('all_sports'), onPick: (v) => { filters.sport = v; draw(); } });
   // Панель фильтров: расстояние + остальное; кнопка-иконка стоит в одной строке с видом спорта
   const filterBlock = (groups) => {
     const active = groups.filter(([k]) => filters[k]).length;

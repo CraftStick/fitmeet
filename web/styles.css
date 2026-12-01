@@ -234,3 +234,6 @@ select{appearance:none;-webkit-appearance:none;padding-right:44px;background:#ff
 .calcell .dot.warn{background:#E0A100}.calcell .dot.bad{background:#C0392B}.calcell .dot.ok{background:#3E9B0A}
 .calcell.sel .dot{box-shadow:0 0 0 1px #fff}
 .daylabel{margin:16px 4px 10px}
+
+.combo .sportsel{margin:0;font-size:15px;font-weight:600;padding:13px 34px 13px 16px;text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9' fill='none' stroke='%23163300' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;border-radius:999px}
+.filterrow .combo{min-width:0}

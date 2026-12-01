@@ -60,7 +60,7 @@ export async function profile() {
   const link = (href, icon, title, sub) => h('a', { class: 'card', href }, h('div', { class: 'row' }, h('span', { style: 'font-size:24px' }, icon), h('div', { class: 'grow' }, h('div', { class: 'title' }, title), sub && h('div', { class: 'muted small' }, sub)), h('span', null, '›')));
   return h('div', null, h('h1', null, t('profile_title')),
     h('div', { class: 'hero' }, h('div', { class: 'row' }, h('div', { class: 'avatar', style: 'background:var(--lime);color:var(--forest)' }, (me.name || '?')[0].toUpperCase()), h('div', null, h('div', { class: 'title', style: 'color:#fff' }, me.name), h('div', { class: 'muted small' }, me.phone)))),
-    link('#/trainer-profile', '🏋️', t('trainer_cabinet'), hasRole('trainer') ? t('trainer_on') : t('trainer_off')),
+    link('#/trainer-profile', '🏋️', hasRole('trainer') ? t('trainer_cabinet') : t('become_trainer')),
     (hasRole('venue') || me.is_admin) && link('#/my-venues', '🏟', t('venue_cabinet'), t('venue_on')),
     (hasRole('venue') || me.is_admin) && link('#/add-street-venue', '🌳', t('add_street')),
     me.is_admin && link('#/admin', '🛡', t('admin_title'), t('admin_sub')),

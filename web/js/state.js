@@ -30,4 +30,4 @@ export function locate() {
       reject, { timeout: 8000 });
   });
 }
-export const SPORTS = ['tennis', 'padel', 'running', 'yoga', 'fitness', 'swimming', 'football', 'basketball', 'boxing', 'crossfit'];
+export { SPORT_KEYS as SPORTS } from './sports.js';

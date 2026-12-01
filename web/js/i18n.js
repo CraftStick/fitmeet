@@ -15,7 +15,9 @@ export function t(key) {
   return v[LOCALES.indexOf(cur)] || v[0];
 }
 
+import { SPORT_K } from './sports.js';
 const K = {
+  ...SPORT_K,
   // навигация
   nav_search: ['Поиск', 'Search', 'Suche'], nav_requests: ['Заявки', 'Requests', 'Anfragen'], nav_chats: ['Чаты', 'Chats', 'Chats'], nav_schedule: ['Расписание', 'Schedule', 'Kalender'],
   nav_notifications: ['События', 'Alerts', 'Hinweise'], nav_profile: ['Профиль', 'Profile', 'Profil'],
@@ -40,6 +42,7 @@ const K = {
   cancel: ['Отмена', 'Cancel', 'Abbrechen'],
   cal_prev: ['Предыдущий месяц', 'Previous month', 'Vorheriger Monat'], cal_next: ['Следующий месяц', 'Next month', 'Nächster Monat'], cal_today: ['Сегодня', 'Today', 'Heute'], cal_no_day: ['В этот день занятий нет', 'No sessions on this day', 'An diesem Tag keine Termine'],
   sc_time: ['Время', 'Time', 'Zeit'], sc_trainer: ['Тренер', 'Trainer', 'Trainer'], sc_athlete: ['Спортсмен', 'Athlete', 'Sportler'], sc_venue: ['Площадка', 'Venue', 'Anlage'],
+  become_trainer: ['Стать тренером', 'Become a trainer', 'Trainer werden'],
   no_matter: ['Не важно', 'Doesn\'t matter', 'Egal'],
   exp_lt3: ['Менее 3 мес', 'Under 3 months', 'Unter 3 Monaten'], exp_3_6: ['3–6 мес', '3–6 months', '3–6 Monate'], exp_6_12: ['Менее года', 'Under 1 year', 'Unter 1 Jahr'], exp_ph: ['Опыт: выберите или введите годы', 'Pick or type years', 'Wählen oder Jahre eingeben'], exp_max: ['Введите годы', 'Type years', 'Jahre eingeben'], exp_gt10: ['Более 10 лет', 'Over 10 years', 'Über 10 Jahre'],
   sport_type_ph: ['Начните вводить вид спорта', 'Start typing a sport', 'Sportart eintippen'], sport_none: ['Такого вида нет в списке', 'Not in the list', 'Nicht in der Liste'], push_sub: ['Уведомления на этом устройстве', 'Notifications on this device', 'Benachrichtigungen auf diesem Gerät'], email_sub: ['Письма о заявках и занятиях', 'Emails about requests and sessions', 'E-Mails zu Anfragen und Terminen'],
@@ -144,6 +147,4 @@ const K = {
   visit_pass: ['Проверка пройдена', 'Passed', 'Bestanden'], visit_fail: ['Не пройдена', 'Failed', 'Nicht bestanden'], visit_done: ['Значок выдан', 'Badge issued', 'Abzeichen vergeben'],
   run_maintenance: ['Запустить служебные задачи', 'Run maintenance jobs', 'Wartungsjobs starten'], maint_done: ['Просрочено заявок: {a}, проведено занятий: {b}', 'Expired requests: {a}, completed sessions: {b}', 'Abgelaufene Anfragen: {a}, abgeschlossene Einheiten: {b}'],
   // виды спорта
-  sport_tennis: ['Теннис', 'Tennis', 'Tennis'], sport_padel: ['Падел', 'Padel', 'Padel'], sport_running: ['Бег', 'Running', 'Laufen'], sport_yoga: ['Йога', 'Yoga', 'Yoga'], sport_fitness: ['Фитнес', 'Fitness', 'Fitness'],
-  sport_swimming: ['Плавание', 'Swimming', 'Schwimmen'], sport_football: ['Футбол', 'Football', 'Fußball'], sport_basketball: ['Баскетбол', 'Basketball', 'Basketball'], sport_boxing: ['Бокс', 'Boxing', 'Boxen'], sport_crossfit: ['Кроссфит', 'CrossFit', 'CrossFit'],
 };

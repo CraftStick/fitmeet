@@ -156,6 +156,32 @@ export function dropdown(options, value, { multi = false, min = 0, anyLabel = ''
   return Object.assign(h('div', { class: 'combo' }, btn, list), { get: () => cur });
 }
 
+// Поле с вводом и подсказками для выбора одного значения (вид спорта в поиске).
+// options: [[ключ, подпись]]; '' — «все». Печатаете — список сужается; get() — текущий ключ.
+export function searchSelect(options, value, { allLabel, onPick }) {
+  let cur = value || '';
+  const labelOf = (k) => (k ? (options.find(([v]) => v === k) || ['', ''])[1] : allLabel);
+  const input = h('input', { type: 'text', autocomplete: 'off', class: 'sportsel', 'aria-label': allLabel });
+  const list = h('div', { class: 'combolist', hidden: true });
+  const show = (q) => {
+    const f = (q || '').trim().toLowerCase();
+    const rows = [['', allLabel], ...options].filter(([v, l]) => !f || (v !== '' && l.toLowerCase().includes(f)));
+    list.replaceChildren(...(rows.length ? rows.map(([v, l]) => h('button', { type: 'button', class: 'opt' + (v === cur ? ' on' : ''), onMousedown: (e) => { e.preventDefault(); pick(v); } }, l)) : [h('div', { class: 'muted small', style: 'padding:10px 14px' }, t('sport_none'))]));
+    list.hidden = false;
+    const on = list.querySelector('.on');
+    if (on && !f) list.scrollTop = Math.max(0, on.offsetTop - 60);
+  };
+  const pick = (v) => { cur = v; input.value = labelOf(v); list.hidden = true; input.blur(); onPick(v); };
+  input.value = labelOf(cur);
+  input.addEventListener('focus', () => { input.placeholder = labelOf(cur); input.value = ''; show(''); });
+  input.addEventListener('input', () => show(input.value));
+  input.addEventListener('blur', () => { list.hidden = true; input.value = labelOf(cur); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); const first = list.querySelector('.opt'); const f = input.value.trim(); if (f && first) first.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); else input.blur(); }
+  });
+  return Object.assign(h('div', { class: 'combo', style: 'margin-bottom:0' }, input, list), { get: () => cur });
+}
+
 // Опыт тренера: months -> текст. 0 = менее 3 мес.
 export function expText(m) {
   m = m || 0;

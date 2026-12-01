@@ -34,6 +34,14 @@ SPORT_MAP = {
     "tennis": "tennis", "padel": "padel", "running": "running", "athletics": "running", "yoga": "yoga",
     "fitness": "fitness", "gym": "fitness", "multi": "fitness", "swimming": "swimming", "soccer": "football", "football": "football",
     "basketball": "basketball", "boxing": "boxing", "crossfit": "crossfit",
+    "table_tennis": "table_tennis", "badminton": "badminton", "squash": "squash", "volleyball": "volleyball", "beachvolleyball": "beach_volleyball",
+    "handball": "handball", "rugby_union": "rugby", "rugby_league": "rugby", "rugby": "rugby", "field_hockey": "hockey", "hockey": "hockey", "ice_hockey": "ice_hockey",
+    "baseball": "baseball", "cricket": "cricket", "futsal": "futsal", "kickboxing": "kickboxing", "wrestling": "wrestling", "judo": "judo", "karate": "karate",
+    "taekwondo": "taekwondo", "fencing": "fencing", "aikido": "aikido", "climbing": "climbing", "bouldering": "bouldering", "skiing": "skiing", "ice_skating": "ice_skating",
+    "skateboard": "skateboarding", "roller_skating": "roller", "golf": "golf", "archery": "archery", "shooting": "shooting", "bowls": "bowling", "10pin": "bowling",
+    "billiards": "billiards", "pool": "billiards", "equestrian": "horse_riding", "cycling": "cycling", "diving": "diving", "rowing": "rowing", "canoe": "kayak",
+    "sailing": "sailing", "surfing": "surfing", "dance": "dance", "gymnastics": "gymnastics", "pilates": "pilates", "weightlifting": "weightlifting",
+    "powerlifting": "powerlifting", "bodybuilding": "bodybuilding", "parkour": "parkour", "water_polo": "water_polo", "triathlon": "triathlon",
 }
 LEISURE = "fitness_centre|sports_centre|swimming_pool|pitch|track"
 
