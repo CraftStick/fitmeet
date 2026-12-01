@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Тренер</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#F3F3EF;color:#0E0F0C;font-family:'Onest',system-ui,sans-serif;font-size:15px;line-height:1.4;overflow:hidden">
+
+<div style="flex:1;overflow-y:auto">
+
+<sc-if value="{{ isInbox }}" hint-placeholder-val="{{ true }}">
+<div style="padding:24px 20px 16px;display:flex;flex-direction:column;gap:14px;flex:1">
+<div style="margin:-24px -20px 4px;padding:48px 20px 24px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:10px">
+<span style="font-size:14px;font-weight:600;color:#0E0F0C">Анна Мюллер · тренер</span>
+<h1 style="margin:0;font-size:40px;line-height:1;font-weight:800;color:#163300">Заявки</h1>
+<p style="margin:0;color:#0E0F0C;font-size:14px">Ответьте за 24 часа, иначе заявка отменится сама.</p>
+</div>
+<sc-for list="{{ reqs }}" as="r" hint-placeholder-count="2">
+<div style="border:0;border-radius:28px;background:#fff;padding:16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;font-weight:700;color:{{ r.stFg }}">{{ r.stText }}</span><span style="font-size:12px;color:#454745">{{ r.ago }}</span></div>
+<div style="display:flex;flex-direction:column;gap:2px">
+<span style="font-size:17px;font-weight:600">{{ r.who }} · {{ r.sport }}</span>
+<span style="color:#454745;font-size:14px">{{ r.when }}</span>
+<span style="color:#454745;font-size:14px">{{ r.place }}</span>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:#454745">Ваша часть</span><span style="font-weight:700">{{ r.price }}</span></div>
+<button onClick="{{ r.openDetail }}" style="align-self:flex-start;min-height:44px;padding:0 4px;border:0;background:transparent;color:#0E0F0C;font-weight:600;text-decoration:underline">Подробнее</button>
+<sc-if value="{{ r.isNew }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:8px">
+<button onClick="{{ r.accept }}" style="flex:1;height:46px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-weight:600">Принять</button>
+<button onClick="{{ r.counter }}" style="flex: 1; height: 46px; border: 2px solid #0E0F0C; border-radius: 999px; background: #fff; color: #0E0F0C; font-weight: 600">Другое время</button>
+</div>
+<button onClick="{{ r.decline }}" style="height:44px;border:0;background:transparent;color:#A12B2B;font-weight:600">Отклонить</button>
+</sc-if>
+<sc-if value="{{ r.isDone }}" hint-placeholder-val="{{ false }}">
+<div style="padding:14px;border-radius:20px;background:#F1F3EF;font-size:14px;color:#0E0F0C">{{ r.result }}</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSlots }}" hint-placeholder-val="{{ false }}">
+<div style="padding:24px 20px 16px;display:flex;flex-direction:column;gap:14px;flex:1">
+<div style="margin:-24px -20px 4px;padding:48px 20px 24px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font-size:40px;line-height:1;font-weight:800;color:#163300">Мои слоты</h1>
+<p style="margin:0;color:#0E0F0C;font-size:14px">Нажмите на время, чтобы открыть или закрыть его для записи. Повторяется каждую неделю.</p>
+</div>
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+<div style="display:flex;align-items:center;gap:10px">
+<span style="width:28px;font-weight:600">{{ d.name }}</span>
+<div style="display:flex;gap:6px;flex:1">
+<sc-for list="{{ d.ranges }}" as="g" hint-placeholder-count="3">
+<button onClick="{{ g.toggle }}" aria-pressed="{{ g.on }}" style="{{ g.style }}">{{ g.label }}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="display:flex;gap:16px;font-size:13px;color:#454745;margin-top:4px"><span>Утро 8–12</span><span>День 12–17</span><span>Вечер 17–21</span></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isProfile }}" hint-placeholder-val="{{ false }}">
+<div style="padding:24px 20px 16px;display:flex;flex-direction:column;gap:14px;flex:1">
+<div style="margin:-24px -20px 4px;padding:48px 20px 28px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;gap:16px;align-items:center">
+<div style="width:72px;height:72px;border-radius:50%;background:#0E0F0C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:24px;border:3px solid #fff">{{ prof.initials }}</div>
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:28px;line-height:1.1;font-weight:700;color:#0E0F0C">{{ prof.name }}</span><span style="align-self:flex-start;padding:3px 10px;border-radius:999px;background:#0E0F0C;color:#fff;font-size:12px;font-weight:600">Проверен лично</span></div>
+</div>
+</div>
+<sc-if value="{{ viewMode }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;border-radius:28px;background:#fff">
+<div style="padding:14px 16px;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #EDEDE8"><span>Виды спорта</span><span style="color:#454745;text-align:right">{{ prof.sportsText }}</span></div>
+<div style="padding:14px 16px;display:flex;justify-content:space-between;border-bottom:1px solid #EDEDE8"><span>Цена за час</span><span style="color:#454745">{{ prof.price }} €</span></div>
+<div style="padding:14px 16px;display:flex;justify-content:space-between;border-bottom:1px solid #EDEDE8"><span>Радиус работы</span><span style="color:#454745">до {{ prof.radius }} км от Митте</span></div>
+<div style="padding:14px 16px;display:flex;justify-content:space-between"><span>Опыт</span><span style="color:#454745">{{ prof.exp }} лет</span></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;border-radius:28px;background:#fff;padding:16px"><span style="font-size:13px;font-weight:600;color:#454745">О себе</span><span>{{ prof.bio }}</span></div>
+<div style="display:flex;flex-direction:column;gap:6px;border-radius:28px;background:#fff;padding:16px"><span style="font-size:13px;font-weight:600;color:#454745">Мои площадки</span><span>{{ prof.venuesText }}</span></div>
+<div style="border-radius:28px;background:#E8F7DC;padding:16px;color:#0E0F0C"><span style="font-weight:700">Проверка пройдена.</span> Визит курьера 12 ноября, документы и диплом подтверждены. После правки имени или документов потребуется повторная проверка.</div>
+<sc-if value="{{ justSaved }}" hint-placeholder-val="{{ false }}"><div role="status" style="border-radius:20px;background:#0E0F0C;color:#fff;padding:14px 16px;font-weight:600">Профиль сохранён</div></sc-if>
+<button onClick="{{ openEdit }}" style="height:52px;border:0;border-radius:999px;background:#0E0F0C;color:#fff;font-size:16px;font-weight:600">Редактировать профиль</button>
+</sc-if>
+<sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:16px;border-radius:28px;background:#fff;padding:18px">
+<div style="display:flex;flex-direction:column;gap:6px"><label for="tn" style="font-size:13px;font-weight:600;color:#454745">Имя и фамилия</label><input id="tn" value="{{ dr.name }}" onChange="{{ onName }}" style="height:48px;border:0;border-radius:20px;padding:0 16px;font-size:16px;font-family:inherit;background:#F3F3EF;color:#0E0F0C;width:100%;box-sizing:border-box"></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Виды спорта</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ sportChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.tap }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<div style="display:flex;gap:12px"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><label for="tp" style="font-size:13px;font-weight:600;color:#454745">Цена за час, €</label><input id="tp" type="number" value="{{ dr.price }}" onChange="{{ onPrice }}" style="height:48px;border:0;border-radius:20px;padding:0 16px;font-size:16px;font-family:inherit;background:#F3F3EF;color:#0E0F0C;width:100%;box-sizing:border-box"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><label for="te" style="font-size:13px;font-weight:600;color:#454745">Опыт, лет</label><input id="te" type="number" value="{{ dr.exp }}" onChange="{{ onExp }}" style="height:48px;border:0;border-radius:20px;padding:0 16px;font-size:16px;font-family:inherit;background:#F3F3EF;color:#0E0F0C;width:100%;box-sizing:border-box"></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Радиус работы, км</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ radiusChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.tap }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="tb" style="font-size:13px;font-weight:600;color:#454745">О себе</label><textarea id="tb" onChange="{{ onBio }}" style="height:48px;border:0;border-radius:20px;padding:0 16px;font-size:16px;font-family:inherit;background:#F3F3EF;color:#0E0F0C;width:100%;box-sizing:border-box;height:110px;padding:12px 16px;resize:none;line-height:1.4">{{ dr.bio }}</textarea></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Где вы работаете</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ venueChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.tap }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+</div>
+<div style="display:flex;gap:10px"><button onClick="{{ saveEdit }}" style="height:52px;flex:1;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">Сохранить</button><button onClick="{{ cancelEdit }}" style="height:52px;flex:1;border:2px solid #0E0F0C;border-radius:999px;background:#fff;color:#0E0F0C;font-size:16px;font-weight:600">Отмена</button></div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+<div style="padding:12px 20px 16px;display:flex;flex-direction:column;gap:14px;flex:1">
+<div style="margin:-12px -20px 4px;padding:12px 20px 28px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:8px">
+<button onClick="{{ closeDetail }}" aria-label="Назад" style="width:44px;height:44px;border:0;border-radius:50%;background:#0E0F0C;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<span style="align-self:flex-start;padding:4px 12px;border-radius:999px;background:#0E0F0C;color:#fff;font-size:13px;font-weight:700">{{ det.chip }}</span>
+<h1 style="margin:0;font-size:30px;line-height:1.1;font-weight:800;color:#163300">{{ det.title }}</h1>
+<span style="color:#163300">{{ det.when }}</span><span style="color:#163300">{{ det.venue }}</span>
+</div>
+<span style="font-size:13px;font-weight:600;color:#454745">Кто что подтвердил</span>
+<sc-for list="{{ parties }}" as="p" hint-placeholder-count="3">
+<div style="display:flex;gap:12px;align-items:center;padding:14px;border-radius:24px;background:#fff">
+<div style="width:12px;height:12px;border-radius:50%;background:{{ p.dot }};flex-shrink:0"></div>
+<div style="flex:1;display:flex;flex-direction:column"><span style="font-weight:600">{{ p.role }}: {{ p.name }}</span><span style="font-size:14px;color:{{ p.fg }};font-weight:500">{{ p.text }}</span></div>
+</div>
+</sc-for>
+<sc-if value="{{ det.hasDates }}" hint-placeholder-val="{{ true }}">
+<span style="font-size:13px;font-weight:600;color:#454745">Даты серии: можно отменить одну, не ломая остальные</span>
+<sc-for list="{{ dates }}" as="d" hint-placeholder-count="4">
+<div style="display:flex;justify-content:space-between;align-items:center;border-radius:20px;background:#fff;padding:8px 8px 8px 16px">
+<div style="display:flex;flex-direction:column"><span style="font-weight:600">{{ d.label }}</span><span style="font-size:13px;color:{{ d.fg }};font-weight:600">{{ d.status }}</span></div>
+<button onClick="{{ d.toggle }}" style="min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #0E0F0C;background:#fff;color:#0E0F0C;font-weight:600;font-size:14px">{{ d.btn }}</button>
+</div>
+</sc-for>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isNotif }}" hint-placeholder-val="{{ false }}">
+<div style="padding:24px 20px 16px;display:flex;flex-direction:column;gap:12px;flex:1">
+<div style="margin:-24px -20px 4px;padding:48px 20px 24px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:10px"><h1 style="margin:0;font-size:40px;line-height:1;font-weight:800;color:#163300">Уведомления</h1><p style="margin:0;color:#163300;font-size:14px">Всё, что требует вашего ответа, и напоминания о занятиях.</p></div>
+<sc-for list="{{ notifs }}" as="n" hint-placeholder-count="4">
+<div style="display:flex;gap:12px;border-radius:24px;background:#fff;padding:14px 16px">
+<div style="width:12px;height:12px;margin-top:6px;border-radius:50%;background:{{ n.dot }};flex-shrink:0"></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-weight:600">{{ n.title }}</span><span style="font-size:12px;color:#454745;white-space:nowrap">{{ n.time }}</span></div><span style="font-size:14px;color:#454745">{{ n.text }}</span></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+</div>
+
+<nav style="display:flex;gap:4px;border-radius:28px 28px 0 0;background:#fff;padding:8px 8px 14px;box-shadow:0 -4px 16px rgba(0,0,0,.05)">
+<button onClick="{{ toInbox }}" style="{{ navInbox }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4z"></path><path d="M4 13h5l1 2h4l1-2h5"></path></svg><span style="font-size:12px;font-weight:600">Заявки</span></button>
+<button onClick="{{ toSlots }}" style="{{ navSlots }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg><span style="font-size:12px;font-weight:600">Слоты</span></button>
+<button onClick="{{ toNotif }}" style="{{ navNotif }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg><span style="font-size:12px;font-weight:600">Новости</span></button>
+<button onClick="{{ toProfile }}" style="{{ navProfile }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg><span style="font-size:12px;font-weight:600">Профиль</span></button>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { detail: null, cx: {}, edit: false, saved: false, prof: { name: 'Анна Мюллер', sports: ['Теннис'], price: '40', exp: '9', radius: 5, bio: 'Бывшая участница региональных турниров. Работаю со взрослыми новичками и теми, кто возвращается в спорт после перерыва.', venues: ['Tennis Club Mitte', 'Парк Тиргартен'] }, dr: null, tab: 'inbox', r1: 'new', r2: 'new', on: { '1-2': true, '2-2': true, '5-0': true } };
+}
+renderVals() {
+const s = this.state;
+const navStyle = (on) => 'flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:52px;border-radius:20px;background:' + (on ? '#9FE870' : 'transparent') + ';color:' + (on ? '#163300' : '#454745');
+const defs = [
+{ key: 'r1', who: 'Иван Крафт', sport: 'Теннис', when: 'Каждый вторник, 18:00 · 8 занятий', place: 'Tennis Club Mitte (нужно согласие площадки)', price: '40 €', ago: '2 ч назад', next: 'Вт 8 дек, 18:00. Запрос ушёл на площадку.' , free: false },
+{ key: 'r2', who: 'Лена Фишер', sport: 'Теннис', when: 'Сб 12 дек, 10:00 · один раз', place: 'Парк Тиргартен (бесплатная площадка)', price: '40 €', ago: '5 ч назад', next: 'Площадка бесплатная, ждём подтверждения спортсменки.', free: true }
+];
+const reqs = defs.map((d) => {
+const st = s[d.key];
+const m = {
+new: ['Новая заявка', '#6B3A00', ''],
+accepted: ['Вы согласились', '#0E0F0C', d.next],
+declined: ['Отклонена', '#A12B2B', 'Спортсмен получил уведомление.'],
+counter: ['Предложено другое время', '#1E4E82', 'Предложено: Ср 9 дек, 19:00. Ждём ответа спортсмена.']
+}[st];
+return {
+who: d.who, sport: d.sport, when: d.when, place: d.place, price: d.price, ago: d.ago,
+stText: m[0], stFg: m[1], result: m[2],
+isNew: st === 'new', isDone: st !== 'new',
+openDetail: () => this.setState({ detail: d.key }),
+accept: () => this.setState({ [d.key]: 'accepted' }),
+decline: () => this.setState({ [d.key]: 'declined' }),
+counter: () => this.setState({ [d.key]: 'counter' })
+};
+});
+
+const prof0 = s.prof;
+const dr = s.dr || prof0;
+const chipStyle = (on) => 'min-height:44px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;border:0;background:' + (on ? '#9FE870' : '#EDEDE8') + ';color:' + (on ? '#0E0F0C' : '#454745');
+const toggleIn = (arr, v) => arr.indexOf(v) >= 0 ? arr.filter((x) => x !== v) : arr.concat([v]);
+const mk = (opts, key) => opts.map((o) => { const on = dr[key].indexOf(o) >= 0; return { label: o, on: on, style: chipStyle(on), tap: () => this.setState({ dr: { ...dr, [key]: toggleIn(dr[key], o) } }) }; });
+const radiusChips = [2, 5, 10, 20].map((r) => ({ label: r + ' км', on: dr.radius === r, style: chipStyle(dr.radius === r), tap: () => this.setState({ dr: { ...dr, radius: r } }) }));
+const sportChips = mk(['Теннис', 'Бег', 'Йога', 'ОФП', 'Плавание'], 'sports');
+const venueChips = mk(['Tennis Club Mitte', 'Парк Тиргартен', 'FitHouse Центр'], 'venues');
+const initials = prof0.name.split(' ').map((w) => w.charAt(0)).join('').slice(0, 2).toUpperCase();
+const profView = { name: prof0.name, initials, sportsText: prof0.sports.join(', ') || 'Не выбрано', price: prof0.price, exp: prof0.exp, radius: prof0.radius, bio: prof0.bio, venuesText: prof0.venues.join(' · ') || 'Не выбрано' };
+const setF = (k) => (e) => this.setState({ dr: { ...dr, [k]: e.target.value } });
+const pp = (role, name, text, kind) => { const m = { ok: ['#0B6E5A', '#0B4F40'], wait: ['#C47A12', '#6B3A00'], idle: ['#8A948C', '#454745'], you: ['#2B6CB0', '#1E4E82'] }[kind]; return { role, name, text, dot: m[0], fg: m[1] }; };
+const dKey = s.detail || 'r1';
+const DD = { r1: { title: 'Теннис с Иваном Крафтом', when: 'Каждый вторник, 18:00 · 8 занятий', venue: 'Tennis Club Mitte · корт 2', free: false, ath: 'Иван Крафт', dates: ['Вт 8 дек', 'Вт 15 дек', 'Вт 22 дек', 'Вт 29 дек', 'Вт 5 янв', 'Вт 12 янв', 'Вт 19 янв', 'Вт 26 янв'] }, r2: { title: 'Теннис с Леной Фишер', when: 'Сб 12 дек, 10:00 · один раз', venue: 'Парк Тиргартен · бесплатно', free: true, ath: 'Лена Фишер', dates: [] } };
+const dd = DD[dKey];
+const st2 = s[dKey];
+const youText = { new: 'Нужен ваш ответ', accepted: 'Вы согласились', declined: 'Вы отклонили', counter: 'Вы предложили другое время' }[st2];
+const det = { title: dd.title, when: dd.when, venue: dd.venue, hasDates: dd.dates.length > 0, chip: { new: 'Новая заявка', accepted: 'Вы согласились', declined: 'Отклонена', counter: 'Другое время' }[st2] };
+const parties = [pp('Спортсмен', dd.ath, 'Отправил заявку', 'ok'), pp('Вы', 'Анна Мюллер', youText, st2 === 'new' ? 'you' : (st2 === 'accepted' ? 'ok' : 'idle')), dd.free ? pp('Площадка', dd.venue, 'Подтверждение не требуется', 'ok') : pp('Площадка', 'Tennis Club Mitte', st2 === 'accepted' ? 'Ожидает ответа' : 'Ждёт вашего ответа', st2 === 'accepted' ? 'wait' : 'idle')];
+const dates = dd.dates.map((l, i) => { const c = !!s.cx[dKey + i]; return { label: l + ', 18:00', status: c ? 'Отменено' : 'Состоится', fg: c ? '#A12B2B' : '#0B4F40', btn: c ? 'Вернуть' : 'Отменить', toggle: () => this.setState({ cx: { ...s.cx, [dKey + i]: !c } }) }; });
+const notifs = [
+{ title: 'Новая заявка', text: 'Иван Крафт: теннис, каждый вторник в 18:00', time: '2 ч', dot: '#2B6CB0' },
+{ title: 'Новая заявка', text: 'Лена Фишер: теннис, сб 12 дек в 10:00', time: '5 ч', dot: '#2B6CB0' },
+{ title: 'Напоминание', text: 'Завтра в 08:00 занятие с Марком Лехнером', time: 'вчера', dot: '#C47A12' },
+{ title: 'Профиль проверен', text: 'Курьер подтвердил документы, у вас значок «Проверен лично»', time: '12 нояб', dot: '#0B6E5A' }
+];
+const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const labels = ['Утро', 'День', 'Вечер'];
+const days = names.map((n, di) => ({
+name: n,
+ranges: labels.map((l, ri) => {
+const k = di + '-' + ri;
+const on = !!s.on[k];
+return {
+label: l, on: on,
+style: 'flex:1;min-height:44px;border-radius:999px;font-size:13px;font-weight:600;border:2px solid ' + (on ? '#0E0F0C' : '#DDE2DB') + ';background:' + (on ? '#0E0F0C' : '#fff') + ';color:' + (on ? '#fff' : '#454745'),
+toggle: () => this.setState({ on: { ...s.on, [k]: !s.on[k] } })
+};
+})
+}));
+return {
+prof: profView, dr, sportChips, radiusChips, venueChips,
+viewMode: !s.edit, editMode: s.edit, justSaved: s.saved,
+openEdit: () => this.setState({ edit: true, saved: false, dr: { ...s.prof, sports: s.prof.sports.slice(), venues: s.prof.venues.slice() } }),
+saveEdit: () => this.setState({ prof: dr, edit: false, saved: true, dr: null }),
+cancelEdit: () => this.setState({ edit: false, dr: null }),
+onName: setF('name'), onPrice: setF('price'), onExp: setF('exp'), onBio: setF('bio'),
+isInbox: s.tab === 'inbox' && !s.detail, isDetail: !!s.detail && s.tab === 'inbox', isNotif: s.tab === 'notif', det, parties, dates, notifs, closeDetail: () => this.setState({ detail: null }), toNotif: () => this.setState({ tab: 'notif', detail: null }), navNotif: navStyle(s.tab === 'notif'), isSlots: s.tab === 'slots', isProfile: s.tab === 'profile', navProfile: navStyle(s.tab === 'profile'), toProfile: () => this.setState({ tab: 'profile' }),
+navInbox: navStyle(s.tab === 'inbox'), navSlots: navStyle(s.tab === 'slots'),
+toInbox: () => this.setState({ tab: 'inbox' }), toSlots: () => this.setState({ tab: 'slots' }),
+reqs, days
+};
+}
+}
+</script>
+</body>
+</html>

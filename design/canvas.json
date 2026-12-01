@@ -1,0 +1,19 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Admin.dc.html": {"h": 760, "is_interactive": true, "title": "Админ-панель (S13)", "w": 1200, "x": 940, "y": 0},
+    "Main.dc.html": {"h": 844, "is_interactive": true, "title": "Спортсмен: карта, профили, заявка, расписание", "w": 390, "x": 0, "y": 0},
+    "Trainer.dc.html": {"h": 844, "is_interactive": true, "title": "Тренер: заявки, слоты, профиль", "w": 390, "x": 470, "y": 0},
+    "Venue.dc.html": {"h": 844, "is_interactive": true, "title": "Площадка: заявки и профиль", "w": 390, "x": 0, "y": 964}
+  },
+  "createdOnFiles": {"at": "2026-12-01T12:00:00Z", "v": 1},
+  "designSystems": [],
+  "launch": {"view": "canvas"},
+  "notes": {
+    "t1": {"kind": "title1", "maxW": 2140, "text": "FitMeet: кликабельный макет MVP", "w": 240, "x": 0, "y": -260}
+  },
+  "order": ["Main.dc.html", "Trainer.dc.html", "Admin.dc.html", "Venue.dc.html"],
+  "pages": [],
+  "title": "Макет: поиск тренера и площадки"
+}

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Админ-панель</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1200px;height:760px;box-sizing:border-box;display:flex;background:#F3F3EF;color:#0E0F0C;font-family:'Onest',system-ui,sans-serif;font-size:15px;line-height:1.4;overflow:hidden">
+
+<aside style="width:220px;background:#0E0F0C;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+<div style="font-weight:700;font-size:16px;padding:0 8px 16px">FitMeet · админ</div>
+<sc-for list="{{ navItems }}" as="n" hint-placeholder-count="3">
+<button onClick="{{ n.tap }}" style="{{ n.style }}"><span>{{ n.label }}</span><span style="min-width:24px;height:24px;border-radius:12px;background:{{ n.badgeBg }};color:#0E0F0C;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">{{ n.count }}</span></button>
+</sc-for>
+<div style="padding:10px 14px;color:#B8B8B8">Жалобы</div>
+<div style="padding:10px 14px;color:#B8B8B8">Курьеры-партнёры</div>
+<div style="padding:10px 14px;color:#B8B8B8">Виды спорта</div>
+</aside>
+
+<sc-if value="{{ secCheck }}" hint-placeholder-val="{{ true }}">
+<section style="width:440px;border-right:1px solid #DDE2DB;display:flex;flex-direction:column;flex-shrink:0">
+<div style="padding:24px 24px 12px"><h1 style="margin:0;font-size:24px;font-weight:800">Очередь проверки</h1><span style="color:#454745;font-size:14px">{{ openCount }} в работе</span></div>
+<div style="overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{ items }}" as="it" hint-placeholder-count="5">
+<button onClick="{{ it.pick }}" style="{{ it.style }}">
+<span style="display:flex;flex-direction:column;gap:2px;text-align:left"><span style="font-weight:600;font-size:15px">{{ it.name }}</span><span style="font-size:13px;color:#454745">{{ it.kind }} · {{ it.city }}</span></span>
+<span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:{{ it.bg }};color:{{ it.fg }};white-space:nowrap">{{ it.status }}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section style="flex:1;padding:32px;display:flex;flex-direction:column;gap:20px;overflow-y:auto">
+<div style="display:flex;flex-direction:column;gap:4px">
+<span style="font-size:13px;color:#454745">{{ cur.kind }} · {{ cur.city }}</span>
+<h2 style="margin:0;font-size:28px;font-weight:700">{{ cur.name }}</h2>
+<span style="color:#454745">{{ cur.note }}</span>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-size:13px;font-weight:600;color:#454745">Документы, которые проверяет курьер</span>
+<div style="padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #DDE2DB">{{ cur.docs }}</div>
+</div>
+
+<sc-if value="{{ cur.needsCourier }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-size:13px;font-weight:600;color:#454745">Партнёр-курьер</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-for list="{{ couriers }}" as="c" hint-placeholder-count="3">
+<button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.name }}</button>
+</sc-for>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="font-size:13px;font-weight:600;color:#454745">Статус визита</span>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<span style="{{ s1 }}">1. Назначен</span><span style="{{ s2 }}">2. Проведён</span>
+</div>
+</div>
+</sc-if>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
+<sc-if value="{{ canAssign }}" hint-placeholder-val="{{ true }}"><button onClick="{{ assign }}" style="height:46px;padding:0 20px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-weight:600">Назначить курьера</button></sc-if>
+<sc-if value="{{ canDone }}" hint-placeholder-val="{{ false }}"><button onClick="{{ done }}" style="height:46px;padding:0 20px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-weight:600">Визит проведён: выдать «Проверен лично»</button></sc-if>
+<sc-if value="{{ canPublish }}" hint-placeholder-val="{{ false }}"><button onClick="{{ done }}" style="height:46px;padding:0 20px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-weight:600">Опубликовать площадку</button></sc-if>
+<sc-if value="{{ canReject }}" hint-placeholder-val="{{ true }}"><button onClick="{{ reject }}" style="height:46px;padding:0 20px;border:0;border-radius:999px;background:#fff;color:#A12B2B;font-weight:600">Отклонить</button></sc-if>
+</div>
+<sc-if value="{{ resultShown }}" hint-placeholder-val="{{ false }}"><div style="padding:14px;border-radius:12px;background:{{ resBg }};color:{{ resFg }};font-weight:500">{{ resText }}</div></sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{ secMod }}" hint-placeholder-val="{{ false }}">
+<section style="width:440px;border-right:1px solid #DDE2DB;display:flex;flex-direction:column;flex-shrink:0">
+<div style="padding:24px 24px 12px"><h1 style="margin:0;font-size:24px;font-weight:800">{{ mod.title }}</h1><span style="color:#454745;font-size:14px">{{ mod.sub }}</span></div>
+<div style="overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{ modItems }}" as="it" hint-placeholder-count="3">
+<button onClick="{{ it.pick }}" style="{{ it.style }}">
+<span style="display:flex;flex-direction:column;gap:2px;text-align:left"><span style="font-weight:600;font-size:15px">{{ it.name }}</span><span style="font-size:13px;color:#454745">{{ it.kind }}</span></span>
+<span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:{{ it.bg }};color:{{ it.fg }};white-space:nowrap">{{ it.status }}</span>
+</button>
+</sc-for>
+</div>
+</section>
+<section style="flex:1;padding:32px;display:flex;flex-direction:column;gap:18px;overflow-y:auto">
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:#454745">{{ cur2.kind }}</span><h2 style="margin:0;font-size:28px;font-weight:800">{{ cur2.name }}</h2></div>
+<sc-if value="{{ mod.hasMedia }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:12px">
+<div style="flex:1;height:130px;border-radius:24px;background:#E4EAE1;display:flex;align-items:center;justify-content:center;color:#454745;font-size:14px">Фото от автора</div>
+<div style="flex:1;height:130px;border-radius:24px;background:#DCE6D8;display:flex;align-items:center;justify-content:center;color:#454745;font-size:14px">Метка на карте</div>
+</div>
+</sc-if>
+<div style="display:flex;flex-direction:column;border-radius:24px;background:#fff">
+<sc-for list="{{ cur2.rows }}" as="r" hint-placeholder-count="4">
+<div style="padding:12px 16px;display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #EDEDE8"><span style="color:#454745;white-space:nowrap">{{ r.k }}</span><span style="text-align:right">{{ r.v }}</span></div>
+</sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Автопроверка</span>
+<sc-for list="{{ cur2.autos }}" as="a" hint-placeholder-count="2">
+<div style="display:flex;gap:10px;align-items:center;border-radius:20px;background:{{ a.bg }};padding:10px 14px"><span style="font-weight:700;font-size:12px;color:{{ a.fg }};min-width:68px">{{ a.mark }}</span><span style="font-size:14px">{{ a.text }}</span></div>
+</sc-for></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Ваша проверка</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ checkChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.tap }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<sc-if value="{{ isOpen }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Причина отказа</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ reasonChips }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.tap }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<button onClick="{{ publish }}" aria-disabled="{{ notPub }}" style="{{ pubStyle }}">{{ mod.pubLabel }}</button>
+<button onClick="{{ rejectIt }}" aria-disabled="{{ notRej }}" style="{{ rejStyle }}">{{ mod.rejLabel }}</button>
+</div>
+<span style="font-size:13px;color:#454745">{{ hint }}</span>
+</sc-if>
+<sc-if value="{{ resultShown2 }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:14px 16px;border-radius:20px;background:{{ resBg2 }};font-weight:500">{{ resText2 }}</div></sc-if>
+</section>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { sec: 'check', msel: { venues: 0, reviews: 0 }, mst: { venues: ['new', 'new', 'new'], reviews: ['new', 'new', 'new'] }, mck: { venues: [[false, false, false], [false, false, false], [false, false, false]], reviews: [[false, false, false], [false, false, false], [false, false, false]] }, mrs: { venues: [null, null, null], reviews: [null, null, null] }, sel: 0, st: ['new', 'new', 'new', 'new', 'new'], courier: [0, 1, 0, 0, 2] };
+}
+renderVals() {
+const s = this.state;
+const DATA = [
+{ name: 'Анна Мюллер', kind: 'Тренер', city: 'Берлин, DE', docs: 'Паспорт или ID, диплом тренера (оригинал)', note: 'Теннис · 40 € в час · работает на двух площадках', courier: true },
+{ name: 'Марк Лехнер', kind: 'Тренер', city: 'Вена, AT', docs: 'Паспорт или ID, сертификат ОФП', note: 'Бег и ОФП · 25 € в час', courier: true },
+{ name: 'Tennis Club Mitte', kind: 'Площадка', city: 'Берлин, DE', docs: 'Регистрация компании, договор аренды', note: 'Платный корт · 12 € в час', courier: true },
+{ name: 'Парк Тиргартен', kind: 'Уличная площадка', city: 'Берлин, DE', docs: 'Документы не нужны: проверка фото и точки на карте', note: 'Добавлена пользователем · бесплатно', courier: false },
+{ name: 'Ольга Ковальчук', kind: 'Тренер', city: 'Варшава, PL', docs: 'Паспорт или ID, диплом тренера', note: 'Йога · 30 € в час', courier: true }
+];
+const CO = ['Berlin Verify GmbH', 'Wien Check OG', 'Warsaw Courier sp. z o.o.'];
+const label = { new: ['Новая', '#FFF1DC', '#6B3A00'], assigned: ['Курьер назначен', '#E3ECF7', '#1E4E82'], done: ['Проверен лично', '#E8F7DC', '#0E0F0C'], rejected: ['Отклонена', '#F7E3E3', '#A12B2B'] };
+const items = DATA.map((d, i) => {
+const l = label[s.st[i]];
+const on = s.sel === i;
+let text = l[0];
+if (!d.courier && s.st[i] === 'done') text = 'Опубликована';
+return {
+name: d.name, kind: d.kind, city: d.city, status: text, bg: l[1], fg: l[2],
+style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:24px;min-height:56px;color:#0E0F0C;background:' + (on ? '#E8F7DC' : '#fff') + ';border:2px solid ' + (on ? '#0E0F0C' : '#DDE2DB'),
+pick: () => this.setState({ sel: i })
+};
+});
+const i = s.sel;
+const cur = { ...DATA[i], needsCourier: DATA[i].courier };
+const st = s.st[i];
+const setSt = (v) => () => { const a = s.st.slice(); a[i] = v; this.setState({ st: a }); };
+const couriers = CO.map((n, k) => ({
+name: n,
+style: 'min-height:44px;padding:0 16px;border-radius:10px;font-weight:600;font-size:14px;color:' + (s.courier[i] === k ? '#fff' : '#0E0F0C') + ';background:' + (s.courier[i] === k ? '#0E0F0C' : '#fff') + ';border:1px solid ' + (s.courier[i] === k ? '#0E0F0C' : '#C9D0C8'),
+pick: () => { const c = s.courier.slice(); c[i] = k; this.setState({ courier: c }); }
+}));
+const stepStyle = (on) => 'padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;background:' + (on ? '#0E0F0C' : '#E7EBE5') + ';color:' + (on ? '#fff' : '#454745');
+const res = {
+done: DATA[i].courier ? ['Тренеру или площадке выдана отметка «Проверен лично». Она видна в поиске, карточка поднята выше.', '#E8F7DC', '#0E0F0C'] : ['Площадка опубликована и видна на карте.', '#E8F7DC', '#0E0F0C'],
+rejected: ['Заявка отклонена, пользователю ушло уведомление с причиной.', '#F7E3E3', '#A12B2B']
+}[st] || ['', '#fff', '#0E0F0C'];
+const open = s.st.filter((x) => x === 'new' || x === 'assigned').length;
+
+const chipStyle = (on) => 'min-height:44px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;border:0;background:' + (on ? '#9FE870' : '#EDEDE8') + ';color:' + (on ? '#163300' : '#454745');
+const MOD = {
+venues: { title: 'Новые площадки', sub: 'Бесплатные уличные площадки, которые добавили пользователи', hasMedia: true, checks: ['Адрес и точка верны', 'Фото подходит', 'Это не дубликат'], reasons: ['Дубликат', 'Плохое фото', 'Частная территория', 'Неверный адрес'], pubLabel: 'Опубликовать на карте', rejLabel: 'Отклонить', okText: 'Площадка опубликована и видна на карте. Автор получил уведомление.', noText: 'Отклонено. Автору ушла причина отказа.',
+items: [
+{ name: 'Площадка во дворе', kind: 'Воркаут · Берлин', rows: [['Адрес', 'Rosenthaler Str. 40, Берлин'], ['Отправил', 'Иван Крафт, 2 ч назад'], ['Виды спорта', 'Воркаут'], ['Точка на карте', '52.5297, 13.4010']], autos: [['Адрес найден геокодером', 'ok'], ['Рядом нет других площадок', 'ok']] },
+{ name: 'Футбольное поле у реки', kind: 'Футбол · Берлин', rows: [['Адрес', 'Spreeufer 5, Берлин'], ['Отправил', 'Лена Фишер, 5 ч назад'], ['Виды спорта', 'Футбол'], ['Точка на карте', '52.5170, 13.4290']], autos: [['Адрес найден геокодером', 'ok'], ['Рядом уже есть «Парк Тиргартен», 210 м', 'warn']] },
+{ name: 'Корт на крыше', kind: 'Теннис · Вена', rows: [['Адрес', 'Mariahilfer Str. 101, Вена'], ['Отправил', 'Марк Лехнер, вчера'], ['Виды спорта', 'Теннис'], ['Точка на карте', '48.1950, 16.3380']], autos: [['Адрес найден геокодером', 'ok'], ['Фото: возможно, частная территория', 'warn']] }
+] },
+reviews: { title: 'Отзывы', sub: 'Новые отзывы и отзывы, на которые пожаловались', hasMedia: false, checks: ['Отзыв по делу', 'Нет оскорблений и спама', 'Занятие было'], reasons: ['Оскорбления', 'Спам', 'Не по теме', 'Нет занятия'], pubLabel: 'Опубликовать отзыв', rejLabel: 'Скрыть отзыв', okText: 'Отзыв опубликован в профиле тренера.', noText: 'Отзыв скрыт. Автору ушла причина.',
+items: [
+{ name: 'Иван Крафт → Анна Мюллер', kind: '5 из 5 · теннис', rows: [['Тренер', 'Анна Мюллер'], ['Автор', 'Иван Крафт, 3 занятия'], ['Оценка', '5 из 5'], ['Текст', 'Всё понятно объясняет, площадка отличная. Рекомендую.']], autos: [['Занятие подтверждено всеми сторонами', 'ok'], ['Запрещённых слов нет', 'ok']] },
+{ name: 'Максим Л. → Марк Лехнер', kind: '1 из 5 · бег', rows: [['Тренер', 'Марк Лехнер'], ['Автор', 'Максим Л., 1 занятие'], ['Оценка', '1 из 5'], ['Текст', 'Обманщик, не приходите к нему!']], autos: [['Занятие подтверждено всеми сторонами', 'ok'], ['Жалоба тренера: оскорбления', 'warn']] },
+{ name: 'Лена Фишер → София Росси', kind: '4 из 5 · йога', rows: [['Тренер', 'София Росси'], ['Автор', 'Лена Фишер, 6 занятий'], ['Оценка', '4 из 5'], ['Текст', 'Спокойная практика, но хотелось бы больше растяжки.']], autos: [['Занятие подтверждено всеми сторонами', 'ok'], ['Запрещённых слов нет', 'ok']] }
+] }
+};
+const secKey = s.sec === 'reviews' ? 'reviews' : 'venues';
+const M = MOD[secKey];
+const mi = s.msel[secKey];
+const mst = s.mst[secKey];
+const ck = s.mck[secKey][mi];
+const rs = s.mrs[secKey][mi];
+const modLab = { new: ['На проверке', '#FFF1DC', '#6B3A00'], published: ['Опубликовано', '#E8F7DC', '#0B4F40'], rejected: ['Отклонено', '#F7E3E3', '#A12B2B'] };
+const modItems = M.items.map((it, i) => { const l = modLab[mst[i]]; const on = mi === i; return { name: it.name, kind: it.kind, status: l[0], bg: l[1], fg: l[2], style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:24px;min-height:56px;color:#0E0F0C;background:' + (on ? '#E8F7DC' : '#fff') + ';border:2px solid ' + (on ? '#163300' : '#DDE2DB'), pick: () => this.setState({ msel: { ...s.msel, [secKey]: i } }) }; });
+const curM = M.items[mi];
+const cur2 = { name: curM.name, kind: curM.kind, rows: curM.rows.map((r) => ({ k: r[0], v: r[1] })), autos: curM.autos.map((a) => ({ text: a[0], mark: a[1] === 'ok' ? 'ОК' : 'Проверьте', fg: a[1] === 'ok' ? '#0B4F40' : '#6B3A00', bg: a[1] === 'ok' ? '#E8F7DC' : '#FFF1DC' })) };
+const checkChips = M.checks.map((c, j) => ({ label: c, on: ck[j], style: chipStyle(ck[j]), tap: () => this.setState({ mck: { ...s.mck, [secKey]: s.mck[secKey].map((arr, x) => x === mi ? arr.map((v, y) => y === j ? !v : v) : arr) } }) }));
+const reasonChips = M.reasons.map((r) => ({ label: r, on: rs === r, style: chipStyle(rs === r), tap: () => this.setState({ mrs: { ...s.mrs, [secKey]: s.mrs[secKey].map((v, x) => x === mi ? r : v) } }) }));
+const isOpen = mst[mi] === 'new';
+const canPub = ck.every(Boolean);
+const canRej = !!rs;
+const setM = (v) => () => this.setState({ mst: { ...s.mst, [secKey]: s.mst[secKey].map((x, i) => i === mi ? v : x) } });
+const btn = (on, dark) => 'height:46px;padding:0 20px;border-radius:999px;font-weight:600;font-size:15px;border:' + (dark ? '2px solid ' + (on ? '#0E0F0C' : '#C9D0C8') : '0') + ';background:' + (dark ? '#fff' : (on ? '#9FE870' : '#E4E4DF')) + ';color:' + (dark ? (on ? '#0E0F0C' : '#8A8A8A') : (on ? '#163300' : '#8A8A8A'));
+const navItems = [['check', 'Проверка людей и мест', open], ['venues', 'Новые площадки', s.mst.venues.filter((x) => x === 'new').length], ['reviews', 'Отзывы', s.mst.reviews.filter((x) => x === 'new').length]].map((n) => { const on = s.sec === n[0]; return { label: n[1], count: n[2], badgeBg: on ? '#0E0F0C' : '#9FE870', style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;padding:0 14px;border-radius:999px;border:0;font-weight:600;font-size:14px;text-align:left;width:100%;background:' + (on ? '#9FE870' : 'transparent') + ';color:' + (on ? '#163300' : '#fff'), tap: () => this.setState({ sec: n[0] }) }; });
+return {
+navItems, secCheck: s.sec === 'check', secMod: s.sec !== 'check', mod: M, modItems, cur2, checkChips, reasonChips, isOpen, publish: canPub ? setM('published') : () => {}, rejectIt: canRej ? setM('rejected') : () => {}, notPub: !canPub, notRej: !canRej, pubStyle: btn(canPub, false), rejStyle: btn(canRej, true), hint: !canPub ? 'Чтобы опубликовать, отметьте все пункты проверки. Чтобы отклонить, выберите причину.' : 'Всё проверено, можно публиковать.', resultShown2: !isOpen, resText2: mst[mi] === 'published' ? M.okText : M.noText, resBg2: mst[mi] === 'published' ? '#E8F7DC' : '#F7E3E3',
+items, cur, couriers, openCount: open,
+s1: stepStyle(st === 'assigned' || st === 'done'), s2: stepStyle(st === 'done'),
+canAssign: DATA[i].courier && st === 'new',
+canDone: DATA[i].courier && st === 'assigned',
+canPublish: !DATA[i].courier && st === 'new',
+canReject: st === 'new' || st === 'assigned',
+assign: setSt('assigned'), done: setSt('done'), reject: setSt('rejected'),
+resultShown: st === 'done' || st === 'rejected',
+resText: res[0], resBg: res[1], resFg: res[2]
+};
+}
+}
+</script>
+</body>
+</html>

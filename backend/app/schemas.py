@@ -1,0 +1,269 @@
+from datetime import datetime, timezone
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+def to_utc_naive(dt: datetime) -> datetime:
+    """Клиент шлёт ISO-время с часовым поясом; в базе храним naive UTC."""
+    if dt.tzinfo is None:
+        return dt
+    return dt.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ---------- auth ----------
+class OtpRequest(BaseModel):
+    phone: str
+
+
+class OtpRequestOut(BaseModel):
+    sent: bool = True
+    dev_code: str | None = None  # только при OTP_DEV_MODE=1
+
+
+class OtpVerify(BaseModel):
+    phone: str
+    code: str = Field(min_length=4, max_length=4)
+
+
+class Tokens(BaseModel):
+    access_token: str
+    refresh_token: str
+    is_new_user: bool = False
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str
+
+
+# ---------- me ----------
+class MeOut(ORM):
+    id: int
+    phone: str
+    name: str
+    roles: list[str]
+    home_label: str
+    locale: str
+    email: str | None = None
+    notif_channels: list[str]
+    is_admin: bool
+
+
+class MePatch(BaseModel):
+    name: str | None = Field(default=None, max_length=120)
+    home_lat: float | None = Field(default=None, ge=-90, le=90)
+    home_lon: float | None = Field(default=None, ge=-180, le=180)
+    home_label: str | None = Field(default=None, max_length=160)
+    locale: Literal["ru", "en", "de"] | None = None
+    email: str | None = Field(default=None, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=160)
+    notif_channels: list[Literal["push", "email"]] | None = None
+
+
+class RoleIn(BaseModel):
+    role: Literal["trainer", "venue"]
+
+
+# ---------- trainers ----------
+class TrainerIn(BaseModel):
+    bio: str = Field(default="", max_length=1000)
+    experience_years: int = Field(default=0, ge=0, le=70)
+    price_cents: int = Field(ge=0, le=1_000_000)
+    currency: str = Field(default="EUR", pattern="^[A-Z]{3}$")
+    radius_km: int = Field(default=5, ge=1, le=100)
+    sports: list[str] = Field(min_length=1, max_length=10)
+    base_lat: float = Field(ge=-90, le=90)
+    base_lon: float = Field(ge=-180, le=180)
+
+
+class TrainerOut(BaseModel):
+    id: int
+    name: str
+    sports: list[str]
+    price_cents: int
+    currency: str
+    radius_km: int
+    bio: str
+    experience_years: int
+    verified_personally: bool
+    distance_km: float | None = None
+
+
+# ---------- venues ----------
+class VenueIn(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+    type: Literal["paid", "fitness_center", "free_outdoor"]
+    address: str = Field(default="", max_length=255)
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    price_cents: int = Field(default=0, ge=0, le=1_000_000)
+    currency: str = Field(default="EUR", pattern="^[A-Z]{3}$")
+    hours: str = Field(default="", max_length=80)
+    tz: str = Field(default="Europe/Berlin", max_length=40)
+    sports: list[str] = Field(min_length=1, max_length=10)
+
+    @field_validator("tz")
+    @classmethod
+    def _tz(cls, v: str) -> str:
+        from zoneinfo import ZoneInfo
+
+        try:
+            ZoneInfo(v)
+        except Exception:
+            raise ValueError("Неизвестный часовой пояс")
+        return v
+
+
+class VenueOut(ORM):
+    id: int
+    name: str
+    type: str
+    address: str
+    lat: float
+    lon: float
+    price_cents: int
+    currency: str
+    hours: str
+    tz: str
+    sports: list[str]
+    verified_personally: bool
+    moderation_status: str
+    distance_km: float | None = None
+
+
+# ---------- availability ----------
+class SlotIn(BaseModel):
+    weekday: int = Field(ge=0, le=6)
+    start_min: int = Field(ge=0, le=1439)
+    end_min: int = Field(ge=1, le=1440)
+
+
+class SlotOut(ORM):
+    weekday: int
+    start_min: int
+    end_min: int
+
+
+# ---------- requests ----------
+class RequestIn(BaseModel):
+    trainer_id: int
+    venue_id: int | None = None
+    sport: str
+    start_at: datetime
+    duration_min: int = Field(default=60, ge=30, le=240)
+    weeks: int = Field(default=1, ge=1, le=26)  # 1 = разовое занятие, >1 = серия раз в неделю
+
+
+class DecisionIn(BaseModel):
+    decision: Literal["agree", "decline", "counter"]
+    proposed_start_at: datetime | None = None
+    comment: str = Field(default="", max_length=300)
+
+
+class ParticipationOut(ORM):
+    party: str
+    user_id: int | None
+    decision: str
+    comment: str
+
+
+class InstanceOut(ORM):
+    id: int
+    starts_at: datetime
+    status: str
+    late_cancel: bool
+
+
+class RequestOut(ORM):
+    id: int
+    athlete_id: int
+    trainer_id: int
+    venue_id: int | None
+    sport: str
+    start_at: datetime
+    duration_min: int
+    weeks: int
+    status: str
+    proposed_start_at: datetime | None
+    trainer_price_cents: int
+    venue_price_cents: int
+    currency: str
+    participations: list[ParticipationOut] = []
+    instances: list[InstanceOut] = []
+
+
+class ScheduleItem(BaseModel):
+    instance_id: int
+    request_id: int
+    starts_at: datetime
+    duration_min: int
+    status: str
+    sport: str
+    trainer_id: int
+    venue_id: int | None
+    my_party: str
+
+
+# ---------- reviews, notifications ----------
+class ReviewIn(BaseModel):
+    instance_id: int
+    stars: int = Field(ge=1, le=5)
+    tags: list[str] = Field(default_factory=list, max_length=6)
+    text: str = Field(default="", max_length=1000)
+
+
+class ReviewOut(ORM):
+    id: int
+    stars: int
+    tags: list[str]
+    text: str
+    created_at: datetime
+
+
+class NotificationOut(ORM):
+    id: int
+    type: str
+    payload: dict
+    created_at: datetime
+    read_at: datetime | None
+
+
+class ReadIn(BaseModel):
+    ids: list[int] | None = None  # None = все
+
+
+# ---------- admin ----------
+class ModerationIn(BaseModel):
+    action: Literal["publish", "reject"]
+    reason: str = Field(default="", max_length=160)
+
+
+class VisitIn(BaseModel):
+    target_type: Literal["trainer", "venue"]
+    target_id: int
+    courier_partner: str = Field(min_length=2, max_length=120)
+
+
+class VisitResultIn(BaseModel):
+    result: Literal["done", "rejected"]
+
+
+class VisitOut(ORM):
+    id: int
+    target_type: str
+    target_id: int
+    courier_partner: str
+    status: str
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(max_length=200)
+    auth: str = Field(max_length=100)
+
+
+class PushSubscriptionIn(BaseModel):
+    endpoint: str = Field(max_length=600, pattern=r"^https://")
+    keys: PushKeys

@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Спортсмен</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#F3F3EF;color:#0E0F0C;font-family:'Onest',system-ui,sans-serif;font-size:15px;line-height:1.4;overflow:hidden">
+
+<div style="flex:1;overflow-y:auto;display:flex;flex-direction:column">
+
+<!-- S1 Вход -->
+<sc-if value="{{ isLogin }}" hint-placeholder-val="{{ true }}">
+<div style="padding:72px 24px 24px;display:flex;flex-direction:column;gap:20px;flex:1">
+<div style="margin:-72px -24px 4px;padding:72px 24px 32px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:14px">
+<div style="font-size:15px;font-weight:700;color:#0E0F0C;letter-spacing:.02em">FitMeet</div>
+<h1 style="margin:0;font-size:38px;line-height:1.05;font-weight:800;color:#163300">Найдите тренера и площадку рядом</h1>
+<p style="margin:0;color:#0E0F0C">Войдите по номеру телефона. Мы отправим код в SMS.</p>
+</div>
+<label for="ph" style="font-size:13px;font-weight:600;color:#454745">Телефон</label>
+<input id="ph" value="+49 151 234 5678" style="height:52px;border:0;border-radius:20px;padding:0 16px;font-size:17px;font-family:inherit;background:#fff;color:#0E0F0C">
+<button onClick="{{ toOtp }}" style="height:52px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">Получить код</button>
+<div style="flex:1"></div>
+<div style="display:flex;gap:8px;align-items:center">
+<span style="font-size:13px;color:#454745">Язык</span>
+<span style="padding:6px 12px;border-radius:999px;background:#0E0F0C;color:#fff;font-size:13px;font-weight:600">RU</span>
+<span style="padding:6px 12px;border-radius:999px;background:#E7EBE5;font-size:13px">EN</span>
+<span style="padding:6px 12px;border-radius:999px;background:#E7EBE5;font-size:13px">DE</span>
+</div>
+</div>
+</sc-if>
+
+<!-- S1б Код -->
+<sc-if value="{{ isOtp }}" hint-placeholder-val="{{ false }}">
+<div style="padding:72px 24px 24px;display:flex;flex-direction:column;gap:20px;flex:1">
+<div style="margin:-72px -24px 4px;padding:72px 24px 32px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:14px">
+<button onClick="{{ toLogin }}" aria-label="Назад" style="width:44px;height:44px;border:0;border-radius:50%;background:#0E0F0C;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="margin:0;font-size:38px;line-height:1.05;font-weight:800;color:#163300">Введите код</h1>
+<p style="margin:0;color:#0E0F0C">Мы отправили 4 цифры на +49 151 234 5678</p>
+</div>
+<div style="display:flex;gap:12px">
+<div style="width:56px;height:64px;border:0;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600">4</div>
+<div style="width:56px;height:64px;border:0;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600">8</div>
+<div style="width:56px;height:64px;border:0;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600">2</div>
+<div style="width:56px;height:64px;border:0;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600">1</div>
+</div>
+<button onClick="{{ toRole }}" style="height:52px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">Войти</button>
+<span style="font-size:13px;color:#454745">Отправить код повторно через 0:42</span>
+</div>
+</sc-if>
+
+<!-- S2 Роль -->
+<sc-if value="{{ isRole }}" hint-placeholder-val="{{ false }}">
+<div style="padding:72px 24px 24px;display:flex;flex-direction:column;gap:16px">
+<div style="margin:-72px -24px 4px;padding:72px 24px 32px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:14px">
+<h1 style="margin:0;font-size:38px;line-height:1.05;font-weight:800;color:#163300">Кто вы?</h1>
+<p style="margin:0;color:#0E0F0C">Роль можно добавить позже в профиле.</p>
+</div>
+<button onClick="{{ toSearch }}" style="text-align:left;padding:18px;border:2px solid #0E0F0C;border-radius:24px;background:#fff;display:flex;flex-direction:column;gap:4px;color:#0E0F0C"><span style="font-size:17px;font-weight:600">Спортсмен</span><span style="font-size:14px;color:#454745">Ищу тренера и место для занятий</span></button>
+<div style="padding:18px;border:0;border-radius:28px;background:#fff;display:flex;flex-direction:column;gap:4px"><span style="font-size:17px;font-weight:600">Тренер</span><span style="font-size:14px;color:#454745">Кабинет тренера: заявки, слоты, профиль (соседняя доска)</span></div>
+<div style="padding:18px;border:0;border-radius:28px;background:#fff;display:flex;flex-direction:column;gap:4px"><span style="font-size:17px;font-weight:600">Площадка</span><span style="font-size:14px;color:#454745">Кабинет площадки: заявки и профиль (доска ниже)</span></div>
+</div>
+</sc-if>
+
+<!-- S3 Поиск -->
+<sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}">
+<div style="padding:24px 20px 16px;display:flex;flex-direction:column;gap:14px;flex:1">
+<div style="margin:-24px -20px 4px;padding:48px 20px 24px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:14px;font-weight:600;color:#163300">Берлин, Митте</span><button onClick="{{ toNotif }}" aria-label="Уведомления, 3 новых" style="position:relative;width:44px;height:44px;border:0;border-radius:50%;background:#0E0F0C;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg><span style="position:absolute;right:-2px;top:-2px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:#0E0F0C;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">3</span></button></div>
+<h1 style="margin:0;font-size:36px;line-height:1.05;font-weight:800;color:#163300">Тренер рядом с вами</h1>
+<div style="display:flex;gap:8px;overflow-x:auto">
+<span style="white-space:nowrap;padding:10px 16px;border-radius:999px;background:#0E0F0C;color:#fff;font-size:14px;font-weight:600">Теннис</span>
+<span style="white-space:nowrap;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.6);color:#0E0F0C;font-size:14px;font-weight:500">до 5 км</span>
+<span style="white-space:nowrap;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.6);color:#0E0F0C;font-size:14px;font-weight:500">до 50 €</span>
+<span style="white-space:nowrap;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.6);color:#0E0F0C;font-size:14px;font-weight:500">Вт вечером</span>
+</div>
+</div>
+<div style="display:flex;background:#E7E7E1;border-radius:999px;padding:4px">
+<button onClick="{{ tabTrainers }}" style="{{ tabTrStyle }}">Тренеры</button>
+<button onClick="{{ tabVenues }}" style="{{ tabVeStyle }}">Площадки</button>
+</div>
+<sc-if value="{{ showTrainers }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{ trainers }}" as="t" hint-placeholder-count="3">
+<button onClick="{{ t.open }}" style="text-align:left;border:0;border-radius:28px;background:#fff;padding:14px;display:flex;gap:14px;align-items:center;color:#0E0F0C;width:100%">
+<div style="width:56px;height:56px;border-radius:50%;background:{{ t.color }};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0">{{ t.initials }}</div>
+<div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0">
+<span style="font-size:16px;font-weight:600">{{ t.name }}</span>
+<div style="display:flex;gap:6px;margin:4px 0"><span style="padding:4px 10px;border-radius:999px;background:#EDEDE8;font-size:13px">{{ t.sport }}</span><span style="padding:4px 10px;border-radius:999px;background:#EDEDE8;font-size:13px">{{ t.dist }}</span></div>
+<span style="font-size:13px;font-weight:600;color:{{ t.badgeColor }}">{{ t.badge }}</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px"><span style="font-size:18px;font-weight:700">{{ t.price }}<span style="font-size:12px;font-weight:500;color:#454745"> / час</span></span><span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:#0E0F0C;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"></path></svg></span></div>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ showVenues }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{ venues }}" as="v" hint-placeholder-count="3">
+<button onClick="{{ v.open }}" style="text-align:left;border:0;border-radius:28px;background:#fff;padding:14px;display:flex;gap:14px;align-items:center;width:100%;color:#0E0F0C">
+<div style="width:56px;height:56px;border-radius:12px;background:#E8F7DC;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0E0F0C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></div>
+<div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:0"><span style="font-size:16px;font-weight:600">{{ v.name }}</span><span style="font-size:14px;color:#454745">{{ v.type }} · {{ v.dist }}</span></div>
+<span style="padding:4px 10px;border-radius:999px;background:{{ v.bg }};color:{{ v.fg }};font-size:13px;font-weight:600;white-space:nowrap">{{ v.price }}</span>
+</button>
+</sc-for>
+<button onClick="{{ toAddVenue }}" style="min-height:52px;border:2px dashed #0E0F0C;border-radius:999px;background:transparent;color:#0E0F0C;font-size:15px;font-weight:600">+ Добавить уличную площадку</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- S4 Карта -->
+<sc-if value="{{ isMap }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;flex:1">
+<div style="position:relative;flex:1;background:#E4EAE1;overflow:hidden">
+<svg width="390" height="640" viewBox="0 0 390 640" style="position:absolute;left:0;top:0" aria-hidden="true">
+<rect x="0" y="0" width="390" height="640" fill="#E4EAE1"></rect>
+<rect x="40" y="60" width="150" height="130" rx="10" fill="#CFE3D2"></rect>
+<rect x="230" y="330" width="130" height="150" rx="10" fill="#CFE3D2"></rect>
+<path d="M-10 240 L400 200" stroke="#fff" stroke-width="14"></path>
+<path d="M120 -10 L160 650" stroke="#fff" stroke-width="12"></path>
+<path d="M300 -10 L260 650" stroke="#fff" stroke-width="10"></path>
+<path d="M-10 460 L400 500" stroke="#fff" stroke-width="10"></path>
+<circle cx="195" cy="300" r="9" fill="#2B6CB0" stroke="#fff" stroke-width="3"></circle>
+</svg>
+<sc-for list="{{ pins }}" as="p" hint-placeholder-count="3">
+<button onClick="{{ p.pick }}" aria-label="{{ p.label }}" style="position:absolute;left:{{ p.x }}px;top:{{ p.y }}px;width:44px;height:44px;border-radius:50%;border:3px solid #fff;background:{{ p.bg }};color:#fff;font-weight:700;font-size:14px;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.25)">{{ p.initials }}</button>
+</sc-for>
+<div style="position:absolute;left:16px;right:16px;top:16px;height:48px;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);display:flex;align-items:center;padding:0 16px;gap:10px;color:#454745"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#454745" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Теннис · до 5 км</div>
+</div>
+<div style="padding:18px 20px;background:#fff;border-radius:28px 28px 0 0;display:flex;gap:14px;align-items:center">
+<div style="width:48px;height:48px;border-radius:50%;background:{{ sel.color }};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">{{ sel.initials }}</div>
+<div style="flex:1;display:flex;flex-direction:column"><span style="font-weight:600">{{ sel.name }}</span><span style="font-size:14px;color:#454745">{{ sel.sport }} · {{ sel.dist }} · {{ sel.price }}</span></div>
+<button onClick="{{ openSel }}" style="height:44px;padding:0 18px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-weight:600">Открыть</button>
+</div>
+</div>
+</sc-if>
+
+<!-- S5 Карточка тренера -->
+<sc-if value="{{ isTrainer }}" hint-placeholder-val="{{ false }}">
+<div style="padding:12px 20px 24px;display:flex;flex-direction:column;gap:16px">
+<div style="margin:-12px -20px 4px;padding:12px 20px 28px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:18px">
+<button onClick="{{ toSearch }}" aria-label="Назад" style="width:44px;height:44px;border:0;border-radius:50%;background:#0E0F0C;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<div style="display:flex;gap:16px;align-items:center">
+<div style="width:80px;height:80px;border-radius:50%;background:{{ cur.color }};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px;border:3px solid #fff">{{ cur.initials }}</div>
+<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:28px;line-height:1.1;font-weight:700;color:#0E0F0C">{{ cur.name }}</span><span style="color:#0E0F0C">{{ cur.sport }}</span><span style="align-self:flex-start;margin-top:4px;padding:3px 10px;border-radius:999px;background:#0E0F0C;color:#fff;font-size:12px;font-weight:600">{{ cur.badge }}</span></div>
+</div>
+</div>
+<p style="margin:0;color:#0E0F0C">{{ cur.bio }}</p>
+<div style="display:flex;gap:12px">
+<div style="flex:1;padding:12px;border-radius:24px;background:#fff;border:0"><div style="font-size:12px;color:#454745">Цена</div><div style="font-size:18px;font-weight:700">{{ cur.price }} / час</div></div>
+<div style="flex:1;padding:12px;border-radius:24px;background:#fff;border:0"><div style="font-size:12px;color:#454745">Опыт</div><div style="font-size:18px;font-weight:700">{{ cur.exp }}</div></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Работает на площадках</span><span>Tennis Club Mitte · 1,9 км</span><span>Парк Тиргартен · бесплатно · 0,8 км</span></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Ближайшие свободные слоты</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span style="padding:10px 14px;border-radius:999px;background:#9FE870;color:#163300;font-weight:600;font-size:14px">Вт 8 дек · 18:00</span>
+<span style="padding:10px 14px;border-radius:999px;background:#9FE870;color:#163300;font-weight:600;font-size:14px">Ср 9 дек · 19:00</span>
+<span style="padding:10px 14px;border-radius:999px;background:#9FE870;color:#163300;font-weight:600;font-size:14px">Сб 12 дек · 10:00</span>
+</div></div>
+<button onClick="{{ toRequest }}" style="height:52px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">Записаться</button>
+</div>
+</sc-if>
+
+<!-- S6 Карточка площадки -->
+<sc-if value="{{ isVenue }}" hint-placeholder-val="{{ false }}">
+<div style="padding:12px 20px 24px;display:flex;flex-direction:column;gap:16px">
+<div style="margin:-12px -20px 4px;padding:12px 20px 28px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:12px">
+<button onClick="{{ backToVenues }}" aria-label="Назад" style="width:44px;height:44px;border:0;border-radius:50%;background:#0E0F0C;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="margin:0;font-size:34px;line-height:1.05;font-weight:800;color:#163300">{{ ven.name }}</h1>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><span style="padding:3px 10px;border-radius:999px;background:#0E0F0C;color:#fff;font-size:12px;font-weight:600">{{ ven.type }}</span><span style="padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.6);color:#0E0F0C;font-size:12px;font-weight:600">{{ ven.price }}</span></div>
+</div>
+<div style="height:120px;border-radius:28px;background:#E4EAE1;display:flex;align-items:center;justify-content:center;color:#454745;font-size:14px">Фото площадки</div>
+<div style="display:flex;flex-direction:column;border-radius:28px;background:#fff">
+<div style="padding:14px 16px;display:flex;justify-content:space-between;border-bottom:1px solid #EDEDE8"><span>Адрес</span><span style="color:#454745">{{ ven.addr }}</span></div>
+<div style="padding:14px 16px;display:flex;justify-content:space-between;border-bottom:1px solid #EDEDE8"><span>Часы работы</span><span style="color:#454745">{{ ven.hours }}</span></div>
+<div style="padding:14px 16px;display:flex;justify-content:space-between"><span>Виды спорта</span><span style="color:#454745">{{ ven.sports }}</span></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;border-radius:28px;background:#fff;padding:16px"><span style="font-size:13px;font-weight:600;color:#454745">Тренеры на площадке</span><span>Анна Мюллер · Теннис · 40 €</span><span>Лена Бауэр · Теннис · 35 €</span></div>
+<button onClick="{{ findHere }}" style="height:52px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">Найти тренера здесь</button>
+</div>
+</sc-if>
+
+<!-- Уведомления -->
+<sc-if value="{{ isNotif }}" hint-placeholder-val="{{ false }}">
+<div style="padding:24px 20px 16px;display:flex;flex-direction:column;gap:12px;flex:1">
+<div style="margin:-24px -20px 4px;padding:48px 20px 24px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:10px"><button onClick="{{ toSearch }}" aria-label="Назад" style="width:44px;height:44px;border:0;border-radius:50%;background:#0E0F0C;display:flex;align-items:center;justify-content:center;margin-bottom:6px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><h1 style="margin:0;font-size:40px;line-height:1;font-weight:800;color:#163300">Уведомления</h1><p style="margin:0;color:#163300;font-size:14px">Всё, что требует вашего ответа, и напоминания о занятиях.</p></div>
+<sc-for list="{{ notifs }}" as="n" hint-placeholder-count="4">
+<div style="display:flex;gap:12px;border-radius:24px;background:#fff;padding:14px 16px">
+<div style="width:12px;height:12px;margin-top:6px;border-radius:50%;background:{{ n.dot }};flex-shrink:0"></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-weight:600">{{ n.title }}</span><span style="font-size:12px;color:#454745;white-space:nowrap">{{ n.time }}</span></div><span style="font-size:14px;color:#454745">{{ n.text }}</span></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- Добавить уличную площадку -->
+<sc-if value="{{ isAddVenue }}" hint-placeholder-val="{{ false }}">
+<div style="padding:12px 20px 24px;display:flex;flex-direction:column;gap:16px">
+<div style="margin:-12px -20px 4px;padding:12px 20px 28px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:14px">
+<button onClick="{{ backToVenues }}" aria-label="Назад" style="width:44px;height:44px;border:0;border-radius:50%;background:#0E0F0C;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="margin:0;font-size:34px;line-height:1.05;font-weight:800;color:#163300">Новая площадка</h1>
+<p style="margin:0;color:#163300;font-size:14px">Бесплатная уличная площадка появится на карте после проверки модератором.</p>
+</div>
+<sc-if value="{{ avForm }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:16px;border-radius:28px;background:#fff;padding:18px">
+<div style="display:flex;flex-direction:column;gap:6px"><label for="avn" style="font-size:13px;font-weight:600;color:#454745">Название</label><input id="avn" value="{{ av.name }}" onChange="{{ onAvName }}" style="height:48px;border:0;border-radius:20px;padding:0 16px;font-size:16px;font-family:inherit;background:#F3F3EF;color:#0E0F0C;width:100%;box-sizing:border-box"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="ava" style="font-size:13px;font-weight:600;color:#454745">Адрес или ориентир</label><input id="ava" value="{{ av.addr }}" onChange="{{ onAvAddr }}" style="height:48px;border:0;border-radius:20px;padding:0 16px;font-size:16px;font-family:inherit;background:#F3F3EF;color:#0E0F0C;width:100%;box-sizing:border-box"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:600;color:#454745">Точка на карте</span><div style="height:90px;border-radius:20px;background:#E4EAE1;display:flex;align-items:center;justify-content:center;color:#454745;font-size:14px">Передвиньте метку на карте</div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:600;color:#454745">Фото</span><div style="height:70px;border-radius:20px;border:2px dashed #C9D0C8;display:flex;align-items:center;justify-content:center;color:#454745;font-size:14px">Добавить фото</div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Что здесь можно делать</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ avChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.tap }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+</div>
+<button onClick="{{ sendAv }}" style="height:52px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">Отправить на модерацию</button>
+</sc-if>
+<sc-if value="{{ avSent }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border-radius:28px;background:#DDF9E8;padding:20px;display:flex;flex-direction:column;gap:8px"><span style="font-size:20px;font-weight:800">Заявка отправлена</span><span>Модератор проверит «{{ av.name }}» и фото. Статус придёт в уведомления.</span></div>
+<button onClick="{{ backToVenues }}" style="height:52px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">К площадкам</button>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- Отзыв -->
+<sc-if value="{{ isReview }}" hint-placeholder-val="{{ false }}">
+<div style="padding:12px 20px 24px;display:flex;flex-direction:column;gap:16px">
+<div style="margin:-12px -20px 4px;padding:12px 20px 28px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:14px">
+<button onClick="{{ toSchedule }}" aria-label="Назад" style="width:44px;height:44px;border:0;border-radius:50%;background:#0E0F0C;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="margin:0;font-size:34px;line-height:1.05;font-weight:800;color:#163300">Как прошло занятие?</h1>
+<p style="margin:0;color:#163300">Бег с Марком Лехнером · Пн 23 ноя · Парк Тиргартен</p>
+</div>
+<sc-if value="{{ rvForm }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:16px;border-radius:28px;background:#fff;padding:18px">
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Оценка тренера</span><div style="display:flex;gap:4px"><sc-for list="{{ stars }}" as="st" hint-placeholder-count="5"><button onClick="{{ st.tap }}" aria-label="{{ st.label }}" aria-pressed="{{ st.on }}" style="width:48px;height:48px;border:0;background:transparent;padding:0"><svg width="36" height="36" viewBox="0 0 24 24" fill="{{ st.fill }}" stroke="#0E0F0C" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"></path></svg></button></sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Что понравилось</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ rvChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.tap }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="rvt" style="font-size:13px;font-weight:600;color:#454745">Комментарий</label><textarea id="rvt" onChange="{{ onRvText }}" style="height:48px;border:0;border-radius:20px;padding:0 16px;font-size:16px;font-family:inherit;background:#F3F3EF;color:#0E0F0C;width:100%;box-sizing:border-box;height:100px;padding:12px 16px;resize:none;line-height:1.4">{{ rv.text }}</textarea></div>
+</div>
+<button onClick="{{ sendRv }}" style="height:52px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">Отправить отзыв</button>
+</sc-if>
+<sc-if value="{{ rvSent }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="border-radius:28px;background:#DDF9E8;padding:20px;display:flex;flex-direction:column;gap:8px"><span style="font-size:20px;font-weight:800">Спасибо за отзыв</span><span>Оценка {{ rv.stars }} из 5. Отзыв появится в профиле тренера.</span></div>
+<button onClick="{{ toSchedule }}" style="height:52px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">К расписанию</button>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- S7 Заявка -->
+<sc-if value="{{ isRequest }}" hint-placeholder-val="{{ false }}">
+<div style="padding:12px 20px 24px;display:flex;flex-direction:column;gap:16px">
+<div style="margin:-12px -20px 4px;padding:12px 20px 28px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:18px">
+<button onClick="{{ backToTrainer }}" aria-label="Назад" style="width:44px;height:44px;border:0;border-radius:50%;background:#0E0F0C;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="margin:0;font-size:36px;line-height:1.05;font-weight:800;color:#163300">Заявка на занятие</h1>
+</div>
+<div style="padding:12px;border-radius:24px;background:#fff;border:0"><span style="font-weight:600">{{ cur.name }}</span><span style="color:#454745"> · {{ cur.sport }}</span></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Площадка</span>
+<sc-for list="{{ venueOpts }}" as="o" hint-placeholder-count="2">
+<button onClick="{{ o.pick }}" style="{{ o.style }}"><span style="font-weight:600">{{ o.name }}</span><span style="color:#454745;font-size:14px">{{ o.price }}</span></button>
+</sc-for></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Время</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-for list="{{ slotOpts }}" as="o" hint-placeholder-count="3">
+<button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button>
+</sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Как часто</span>
+<div style="display:flex;background:#E7E7E1;border-radius:999px;padding:4px">
+<button onClick="{{ repOnce }}" style="{{ repOnceStyle }}">Один раз</button>
+<button onClick="{{ repWeekly }}" style="{{ repWeeklyStyle }}">Каждую неделю</button>
+</div>
+<sc-if value="{{ repeat }}" hint-placeholder-val="{{ true }}"><span style="font-size:14px;color:#454745">Каждый вторник, 8 занятий, до 26 января. Одна заявка на всю серию.</span></sc-if>
+</div>
+<div style="padding:14px;border-radius:24px;background:#fff;border:0;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between"><span style="color:#454745">Тренер</span><span>{{ cur.price }}</span></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#454745">Площадка</span><span>{{ venuePriceText }}</span></div>
+<div style="display:flex;justify-content:space-between;font-weight:700;font-size:17px;border-top:1px solid #DDE2DB;padding-top:8px"><span>Итого за занятие</span><span>{{ totalText }}</span></div>
+</div>
+<button onClick="{{ sendReq }}" style="height:52px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">Отправить заявку</button>
+</div>
+</sc-if>
+
+<!-- S9 Детали заявки -->
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+<div style="padding:12px 20px 24px;display:flex;flex-direction:column;gap:16px">
+<div style="margin:-12px -20px 4px;padding:12px 20px 28px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:8px">
+<button onClick="{{ toSchedule }}" aria-label="Назад" style="width:44px;height:44px;border:0;border-radius:50%;background:#0E0F0C;display:flex;align-items:center;justify-content:center;margin-bottom:10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<span style="align-self:flex-start;padding:4px 12px;border-radius:999px;background:{{ chipBg }};color:{{ chipFg }};font-size:13px;font-weight:700">{{ chipText }}</span>
+<h1 style="margin:0;font-size:32px;line-height:1.05;font-weight:800;color:#163300">{{ cur.sport }} с {{ cur.name }}</h1>
+<span style="color:#0E0F0C">{{ whenText }}</span>
+<span style="color:#0E0F0C">{{ venueName }} · {{ totalText }} за занятие</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="font-size:13px;font-weight:600;color:#454745">Кто что подтвердил</span>
+<sc-for list="{{ parties }}" as="p" hint-placeholder-count="3">
+<div style="display:flex;gap:12px;align-items:center;padding:12px;border-radius:24px;background:#fff;border:0">
+<div style="width:12px;height:12px;border-radius:50%;background:{{ p.dot }};flex-shrink:0"></div>
+<div style="flex:1;display:flex;flex-direction:column"><span style="font-weight:600">{{ p.role }}: {{ p.name }}</span><span style="font-size:14px;color:{{ p.fg }};font-weight:500">{{ p.text }}</span></div>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ canConfirm }}" hint-placeholder-val="{{ false }}">
+<div style="padding:16px;border-radius:24px;background:#FFF1DC;color:#6B3A00;font-size:14px">Тренер и площадка согласны. Осталось ваше подтверждение: после него занятие появится у всех троих в расписании.</div>
+<button onClick="{{ confirm }}" style="height:52px;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">Подтверждаю</button>
+</sc-if>
+<sc-if value="{{ isConfirmed }}" hint-placeholder-val="{{ false }}">
+<div style="padding:16px;border-radius:24px;background:#E8F7DC;color:#0E0F0C;font-size:14px;font-weight:500">Занятие подтверждено и добавлено в расписание. Напоминания придут за 24 часа и за 2 часа.</div>
+<sc-if value="{{ notPaid }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ pay }}" style="height:52px;border:2px solid #0E0F0C;border-radius:999px;background:#fff;color:#0E0F0C;font-size:16px;font-weight:600">Оплатить {{ totalText }} (имитация)</button>
+</sc-if>
+<sc-if value="{{ isPaid }}" hint-placeholder-val="{{ false }}"><div style="padding:12px;border-radius:24px;background:#fff;border:0;font-weight:600">Оплачено (демо, списания нет)</div></sc-if>
+</sc-if>
+<sc-if value="{{ showDemo }}" hint-placeholder-val="{{ true }}">
+<div style="padding:16px;border-radius:24px;border:1px dashed #8A948C;display:flex;flex-direction:column;gap:8px">
+<span style="font-size:12px;font-weight:600;color:#454745;letter-spacing:.04em">ДЕМО</span>
+<span style="font-size:14px;color:#454745">В настоящем приложении ответ приходит от другого человека. Здесь нажмите, чтобы ответить за него.</span>
+<button onClick="{{ demoNext }}" style="height:44px;border:0;border-radius:999px;background:#0E0F0C;color:#fff;font-weight:600">{{ demoLabel }}</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<!-- S10 Расписание -->
+<sc-if value="{{ isSchedule }}" hint-placeholder-val="{{ false }}">
+<div style="padding:24px 20px 16px;display:flex;flex-direction:column;gap:14px;flex:1">
+<div style="margin:-24px -20px 4px;padding:48px 20px 20px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:18px">
+<h1 style="margin:0;font-size:40px;line-height:1;font-weight:800;color:#163300">Декабрь</h1>
+<div style="display:flex;justify-content:space-between">
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;color:#0E0F0C;font-size:13px"><span>Пн</span><span style="font-weight:700;font-size:16px">7</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;background:#0E0F0C;color:#fff;font-size:13px"><span>Вт</span><span style="font-weight:700;font-size:16px">8</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;color:#0E0F0C;font-size:13px"><span>Ср</span><span style="font-weight:700;font-size:16px">9</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;color:#0E0F0C;font-size:13px"><span>Чт</span><span style="font-weight:700;font-size:16px">10</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;color:#0E0F0C;font-size:13px"><span>Пт</span><span style="font-weight:700;font-size:16px">11</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;color:#0E0F0C;font-size:13px"><span>Сб</span><span style="font-weight:700;font-size:16px">12</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;color:#0E0F0C;font-size:13px"><span>Вс</span><span style="font-weight:700;font-size:16px">13</span></div>
+</div>
+</div>
+<sc-if value="{{ hasReq }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ toDetail }}" style="text-align:left;border:1px solid {{ reqBorder }};border-radius:24px;background:#fff;padding:14px;display:flex;flex-direction:column;gap:4px;color:#0E0F0C">
+<span style="font-size:13px;font-weight:700;color:{{ chipFg }}">{{ chipText }}</span>
+<span style="font-size:16px;font-weight:600">{{ cur.sport }} с {{ cur.name }}</span>
+<span style="font-size:14px;color:#454745">{{ whenText }}</span>
+<span style="font-size:14px;color:#454745">{{ venueName }}</span>
+</button>
+</sc-if>
+<div style="border:0;border-radius:28px;background:#fff;padding:14px;display:flex;flex-direction:column;gap:4px">
+<span style="font-size:13px;font-weight:700;color:#0E0F0C">Подтверждено</span>
+<span style="font-size:16px;font-weight:600">Йога с Софией Росси</span>
+<span style="font-size:14px;color:#454745">Чт 3 дек, 08:00 · FitHouse Центр</span>
+</div>
+<button onClick="{{ toReview }}" style="text-align:left;border:0;border-radius:28px;background:#fff;padding:14px;display:flex;flex-direction:column;gap:4px;color:#0E0F0C;width:100%">
+<span style="font-size:13px;font-weight:700;color:#454745">Проведено</span>
+<span style="font-size:16px;font-weight:600">Бег с Марком Лехнером</span>
+<span style="font-size:14px;color:#454745">Пн 23 ноя, 07:30 · Парк Тиргартен</span>
+<span style="margin-top:4px;font-size:14px;font-weight:700;text-decoration:underline">Оставить отзыв</span></button>
+</div>
+</sc-if>
+
+<!-- S12 Профиль -->
+<sc-if value="{{ isProfile }}" hint-placeholder-val="{{ false }}">
+<div style="padding:24px 20px 16px;display:flex;flex-direction:column;gap:16px">
+<div style="margin:-24px -20px 4px;padding:48px 20px 28px;border-radius:0 0 32px 32px;background:#9FE870;display:flex;flex-direction:column;gap:18px">
+<h1 style="margin:0;font-size:40px;line-height:1;font-weight:800;color:#163300">Профиль</h1>
+<div style="display:flex;gap:14px;align-items:center"><div style="width:64px;height:64px;border-radius:50%;background:#2B6CB0;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;border:3px solid #fff">ИК</div><div style="display:flex;flex-direction:column"><span style="font-size:20px;font-weight:700;color:#0E0F0C">{{ prof.name }}</span><span style="color:#0E0F0C">+49 151 234 5678</span></div></div>
+</div>
+<sc-if value="{{ viewMode }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;border:0;border-radius:28px;background:#fff">
+<div style="padding:14px 16px;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #EDEDE8"><span>Роли</span><span style="color:#454745;text-align:right">{{ prof.rolesText }}</span></div>
+<div style="padding:14px 16px;display:flex;justify-content:space-between;border-bottom:1px solid #EDEDE8"><span>Язык</span><span style="color:#454745">{{ prof.lang }}</span></div>
+<div style="padding:14px 16px;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #EDEDE8"><span>Домашняя точка поиска</span><span style="color:#454745;text-align:right">{{ prof.home }}</span></div>
+<div style="padding:14px 16px;display:flex;justify-content:space-between;gap:12px"><span>Уведомления</span><span style="color:#454745;text-align:right">{{ prof.notifText }}</span></div>
+</div>
+<sc-if value="{{ justSaved }}" hint-placeholder-val="{{ false }}"><div role="status" style="border-radius:20px;background:#0E0F0C;color:#fff;padding:14px 16px;font-weight:600">Профиль сохранён</div></sc-if>
+<button onClick="{{ openEdit }}" style="height:52px;border:0;border-radius:999px;background:#0E0F0C;color:#fff;font-size:16px;font-weight:600">Редактировать профиль</button>
+</sc-if>
+<sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:16px;border-radius:28px;background:#fff;padding:18px">
+<div style="display:flex;flex-direction:column;gap:6px"><label for="pn" style="font-size:13px;font-weight:600;color:#454745">Имя и фамилия</label><input id="pn" value="{{ dr.name }}" onChange="{{ onName }}" style="height:48px;border:0;border-radius:20px;padding:0 16px;font-size:16px;font-family:inherit;background:#F3F3EF;color:#0E0F0C;width:100%;box-sizing:border-box"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:600;color:#454745">Телефон</span><div style="height:48px;border-radius:20px;background:#F3F3EF;padding:0 16px;display:flex;align-items:center;color:#454745">+49 151 234 5678 · изменить можно через поддержку</div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="ph2" style="font-size:13px;font-weight:600;color:#454745">Домашняя точка поиска</label><input id="ph2" value="{{ dr.home }}" onChange="{{ onHome }}" style="height:48px;border:0;border-radius:20px;padding:0 16px;font-size:16px;font-family:inherit;background:#F3F3EF;color:#0E0F0C;width:100%;box-sizing:border-box"></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Язык</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ langChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.tap }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Дополнительные роли</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ roleChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.tap }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:600;color:#454745">Уведомления</span><div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ notifChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.tap }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+</div>
+<div style="display:flex;gap:10px"><button onClick="{{ saveEdit }}" style="height:52px;flex:1;border:0;border-radius:999px;background:#9FE870;color:#163300;font-size:16px;font-weight:600">Сохранить</button><button onClick="{{ cancelEdit }}" style="height:52px;flex:1;border:2px solid #0E0F0C;border-radius:999px;background:#fff;color:#0E0F0C;font-size:16px;font-weight:600">Отмена</button></div>
+</sc-if>
+<button onClick="{{ toLogin }}" style="height:48px;border:0;border-radius:999px;background:#fff;color:#0E0F0C;font-weight:600">Выйти</button>
+</div>
+</sc-if>
+
+</div>
+
+<sc-if value="{{ showNav }}" hint-placeholder-val="{{ true }}">
+<nav style="display:flex;gap:4px;border-radius:28px 28px 0 0;background:#fff;padding:8px 8px 14px;box-shadow:0 -4px 16px rgba(0,0,0,.05)">
+<button onClick="{{ toSearch }}" style="{{ navSearch }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><span style="font-size:12px;font-weight:600">Поиск</span></button>
+<button onClick="{{ toMap }}" style="{{ navMap }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg><span style="font-size:12px;font-weight:600">Карта</span></button>
+<button onClick="{{ toSchedule }}" style="{{ navSched }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg><span style="font-size:12px;font-weight:600">Расписание</span></button>
+<button onClick="{{ toProfile }}" style="{{ navProf }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg><span style="font-size:12px;font-weight:600">Профиль</span></button>
+</nav>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { av: { name: 'Площадка во дворе', addr: 'Rosenthaler Str. 40, Берлин', sports: ['Воркаут'] }, avSent: false, rv: { stars: 0, tags: [], text: '' }, rvSent: false, edit: false, saved: false, dr: null, prof: { name: 'Иван Крафт', home: 'Берлин, Митте', lang: 'Русский', roles: [], notif: ['Push'] }, vsel: 0, screen: 'login', tab: 'trainers', trainer: 0, pin: 0, venue: 0, slot: 0, repeat: true, step: -1, paid: false };
+}
+renderVals() {
+const s = this.state;
+const set = (o) => () => this.setState(o);
+
+const chipStyle = (on) => 'min-height:44px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;border:0;background:' + (on ? '#9FE870' : '#EDEDE8') + ';color:' + (on ? '#0E0F0C' : '#454745');
+const prof0 = s.prof;
+const dr = s.dr || prof0;
+const tg = (key, o) => { const cur2 = dr[key]; return cur2.indexOf(o) >= 0 ? cur2.filter((x) => x !== o) : cur2.concat([o]); };
+const langChips = ['Русский', 'English', 'Deutsch'].map((o) => ({ label: o, on: dr.lang === o, style: chipStyle(dr.lang === o), tap: () => this.setState({ dr: { ...dr, lang: o } }) }));
+const roleChips = ['Тренер', 'Площадка'].map((o) => ({ label: o, on: dr.roles.indexOf(o) >= 0, style: chipStyle(dr.roles.indexOf(o) >= 0), tap: () => this.setState({ dr: { ...dr, roles: tg('roles', o) } }) }));
+const notifChips = ['Push', 'E-mail'].map((o) => ({ label: o, on: dr.notif.indexOf(o) >= 0, style: chipStyle(dr.notif.indexOf(o) >= 0), tap: () => this.setState({ dr: { ...dr, notif: tg('notif', o) } }) }));
+const profile = { name: prof0.name, home: prof0.home, lang: prof0.lang, rolesText: ['Спортсмен'].concat(prof0.roles).join(' · '), notifText: prof0.notif.join(', ') || 'Выключены' };
+const setF = (k) => (e) => this.setState({ dr: { ...dr, [k]: e.target.value } });
+const TR = [
+{ name: 'Анна Мюллер', initials: 'АМ', sport: 'Теннис', dist: '1,2 км', price: '40 €', exp: '9 лет', color: '#0E0F0C', verified: true, bio: 'Бывшая участница региональных турниров. Работаю со взрослыми новичками и теми, кто возвращается в спорт после перерыва.' },
+{ name: 'Марк Лехнер', initials: 'МЛ', sport: 'Бег и ОФП', dist: '2,4 км', price: '25 €', exp: '4 года', color: '#8A4B00', verified: false, bio: 'Готовлю к полумарафону и помогаю выстроить регулярные тренировки в парке.' },
+{ name: 'София Росси', initials: 'СР', sport: 'Йога', dist: '3,1 км', price: '30 €', exp: '7 лет', color: '#5B3FA0', verified: true, bio: 'Мягкая практика для спины и осанки. Группы до 4 человек и индивидуальные занятия.' }
+];
+const decorate = (t, i) => ({
+...t,
+badge: t.verified ? 'Проверен лично' : 'На проверке',
+badgeColor: t.verified ? '#0E0F0C' : '#8A4B00',
+open: () => this.setState({ trainer: i, screen: 'trainer' })
+});
+const trainers = TR.map(decorate);
+const cur = trainers[s.trainer];
+const VE = [
+{ name: 'Tennis Club Mitte', type: 'Платный корт', dist: '1,9 км', pr: 12 },
+{ name: 'Парк Тиргартен', type: 'Уличная площадка', dist: '0,8 км', pr: 0 },
+{ name: 'FitHouse Центр', type: 'Фитнес-центр', dist: '2,7 км', pr: 18 }
+];
+const venues = VE.map((v, i) => ({
+open: () => this.setState({ vsel: i, screen: 'venue' }),
+name: v.name, type: v.type, dist: v.dist,
+price: v.pr === 0 ? 'Бесплатно' : v.pr + ' € / час',
+bg: v.pr === 0 ? '#E8F7DC' : '#EDEFEA',
+fg: v.pr === 0 ? '#0E0F0C' : '#0E0F0C'
+}));
+const VX = [
+{ addr: 'Torstraße 12, Берлин', hours: '07:00–22:00', sports: 'Теннис, сквош' },
+{ addr: 'Große Querallee, Берлин', hours: 'Круглосуточно', sports: 'Воркаут, бег' },
+{ addr: 'Friedrichstraße 88, Берлин', hours: '06:00–23:00', sports: 'Йога, ОФП, бассейн' }
+];
+const ven = { ...venues[s.vsel], ...VX[s.vsel] };
+const pinPos = [{ x: 150, y: 150 }, { x: 250, y: 360 }, { x: 80, y: 420 }];
+const pins = trainers.map((t, i) => ({
+x: pinPos[i].x, y: pinPos[i].y, initials: t.initials, label: t.name,
+bg: s.pin === i ? '#0E0F0C' : t.color,
+pick: () => this.setState({ pin: i })
+}));
+const sel = trainers[s.pin];
+const optStyle = (on) => 'text-align:left;padding:14px 16px;border-radius:20px;display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#0E0F0C;background:' + (on ? '#E8F7DC' : '#fff') + ';border:2px solid ' + (on ? '#0E0F0C' : '#DDE2DB');
+const venueOpts = [0, 1].map((k) => ({
+name: VE[k].name, price: VE[k].pr === 0 ? 'Бесплатно' : VE[k].pr + ' €',
+style: optStyle(s.venue === k), pick: () => this.setState({ venue: k })
+}));
+const SL = ['Вт 8 дек · 18:00', 'Ср 9 дек · 19:00', 'Сб 12 дек · 10:00'];
+const slotOpts = SL.map((l, k) => ({
+label: l,
+style: optStyle(s.slot === k) + ';font-weight:600;justify-content:center;font-size:14px',
+pick: () => this.setState({ slot: k })
+}));
+const segOn = 'flex:1;height:40px;border:0;border-radius:999px;background:#fff;color:#0E0F0C;font-weight:600;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,.12)';
+const segOff = 'flex:1;height:40px;border:0;border-radius:999px;background:transparent;color:#454745;font-weight:500;font-size:14px';
+const trPr = parseInt(cur.price, 10);
+const vePr = VE[s.venue].pr;
+const totalText = (trPr + vePr) + ' €';
+const venuePriceText = vePr === 0 ? 'Бесплатно' : vePr + ' €';
+const step = s.step;
+const whenText = s.repeat ? SL[s.slot].replace(/^(\S+) /, 'Каждый ').replace(' · ', ', ') + ' · 8 занятий' : SL[s.slot];
+const chips = [
+['Отправлена', '#EDEFEA', '#0E0F0C'],
+['Согласована тренером', '#FFF1DC', '#6B3A00'],
+['Согласована площадкой', '#FFF1DC', '#6B3A00'],
+['Подтверждена', '#E8F7DC', '#0E0F0C']
+];
+const ch = chips[Math.max(step, 0)];
+const venueIsFree = vePr === 0;
+const party = (role, name, text, kind) => {
+const map = { ok: ['#0E0F0C', '#0E0F0C'], wait: ['#C47A12', '#6B3A00'], idle: ['#8A948C', '#454745'], you: ['#2B6CB0', '#1E4E82'] };
+return { role, name, text, dot: map[kind][0], fg: map[kind][1] };
+};
+const parties = [
+step >= 1 ? party('Тренер', cur.name, 'Согласен', 'ok') : party('Тренер', cur.name, 'Ожидает ответа', 'wait'),
+venueIsFree ? party('Площадка', VE[s.venue].name, 'Подтверждение не требуется', 'ok') : (step >= 2 ? party('Площадка', VE[s.venue].name, 'Согласна', 'ok') : (step === 1 ? party('Площадка', VE[s.venue].name, 'Ожидает ответа', 'wait') : party('Площадка', VE[s.venue].name, 'Ждёт ответа тренера', 'idle'))),
+step >= 3 ? party('Вы', 'Иван Крафт', 'Подтвердили', 'ok') : (step === 2 ? party('Вы', 'Иван Крафт', 'Нужно ваше подтверждение', 'you') : party('Вы', 'Иван Крафт', 'Заявка отправлена', 'ok'))
+];
+const demoLabel = step === 0 ? 'Ответить за тренера: согласен' : 'Ответить за площадку: согласна';
+const demoNext = () => {
+const n = step + 1;
+if (n === 1 && venueIsFree) { this.setState({ step: 2 }); } else { this.setState({ step: n }); }
+};
+const navStyle = (on) => 'flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:52px;border-radius:20px;background:' + (on ? '#9FE870' : 'transparent') + ';color:' + (on ? '#163300' : '#454745');
+const scr = s.screen;
+const profExtra = {
+prof: profile, dr, langChips, roleChips, notifChips,
+viewMode: !s.edit, editMode: s.edit, justSaved: s.saved,
+openEdit: () => this.setState({ edit: true, saved: false, dr: { ...s.prof, roles: s.prof.roles.slice(), notif: s.prof.notif.slice() } }),
+saveEdit: () => this.setState({ prof: dr, edit: false, saved: true, dr: null }),
+cancelEdit: () => this.setState({ edit: false, dr: null }),
+onName: setF('name'), onHome: setF('home')
+};
+const av = s.av;
+const avChips = ['Воркаут', 'Бег', 'Футбол', 'Йога', 'Теннис'].map((o) => { const on = av.sports.indexOf(o) >= 0; return { label: o, on: on, style: chipStyle(on), tap: () => this.setState({ av: { ...av, sports: on ? av.sports.filter((x) => x !== o) : av.sports.concat([o]) } }) }; });
+const rv = s.rv;
+const stars = [1, 2, 3, 4, 5].map((n) => ({ label: n + ' из 5', on: rv.stars === n, fill: n <= rv.stars ? '#FFC53D' : 'none', tap: () => this.setState({ rv: { ...rv, stars: n } }) }));
+const rvChips = ['Вовремя', 'Понятно объясняет', 'Хорошая площадка', 'Рекомендую'].map((o) => { const on = rv.tags.indexOf(o) >= 0; return { label: o, on: on, style: chipStyle(on), tap: () => this.setState({ rv: { ...rv, tags: on ? rv.tags.filter((x) => x !== o) : rv.tags.concat([o]) } }) }; });
+const notifs = [
+{ title: 'Тренер ответил', text: 'Анна Мюллер согласна на вторник, 18:00', time: '12 мин', dot: '#2B6CB0' },
+{ title: 'Нужно ваше подтверждение', text: 'Площадка подтвердила корт. Осталось подтвердить вам', time: '1 ч', dot: '#C47A12' },
+{ title: 'Напоминание', text: 'Завтра в 08:00 йога с Софией Росси', time: '3 ч', dot: '#0B6E5A' },
+{ title: 'Площадка опубликована', text: 'Парк Тиргартен, воркаут: теперь на карте', time: 'вчера', dot: '#0B6E5A' }
+];
+const newExtra = {
+isNotif: scr === 'notif', isAddVenue: scr === 'addvenue', isReview: scr === 'review',
+toNotif: () => this.setState({ screen: 'notif' }), toAddVenue: () => this.setState({ screen: 'addvenue', avSent: false }), toReview: () => this.setState({ screen: 'review', rvSent: false }),
+av, avChips, avForm: !s.avSent, avSent: s.avSent, onAvName: (e) => this.setState({ av: { ...av, name: e.target.value } }), onAvAddr: (e) => this.setState({ av: { ...av, addr: e.target.value } }), sendAv: () => this.setState({ avSent: true }),
+rv, stars, rvChips, rvForm: !s.rvSent, rvSent: s.rvSent, onRvText: (e) => this.setState({ rv: { ...rv, text: e.target.value } }), sendRv: () => this.setState({ rvSent: true }),
+notifs
+};
+return {
+...profExtra, ...newExtra,
+isLogin: scr === 'login', isOtp: scr === 'otp', isRole: scr === 'role',
+isSearch: scr === 'search', isMap: scr === 'map', isTrainer: scr === 'trainer',
+isVenue: scr === 'venue', ven, backToVenues: () => this.setState({ screen: 'search', tab: 'venues' }), findHere: () => this.setState({ screen: 'search', tab: 'trainers' }), isRequest: scr === 'request', isDetail: scr === 'detail', isSchedule: scr === 'schedule', isProfile: scr === 'profile',
+showNav: ['search', 'map', 'schedule', 'profile', 'venue'].indexOf(scr) >= 0 && scr !== 'venue',
+navSearch: navStyle(scr === 'search'), navMap: navStyle(scr === 'map'), navSched: navStyle(scr === 'schedule'), navProf: navStyle(scr === 'profile'),
+toOtp: set({ screen: 'otp' }), toLogin: set({ screen: 'login' }), toRole: set({ screen: 'role' }),
+toSearch: set({ screen: 'search' }), toMap: set({ screen: 'map' }), toSchedule: set({ screen: 'schedule' }), toProfile: set({ screen: 'profile' }),
+toRequest: set({ screen: 'request' }), backToTrainer: set({ screen: 'trainer' }), toDetail: set({ screen: 'detail' }),
+tabTrainers: set({ tab: 'trainers' }), tabVenues: set({ tab: 'venues' }),
+tabTrStyle: s.tab === 'trainers' ? segOn : segOff, tabVeStyle: s.tab === 'venues' ? segOn : segOff,
+showTrainers: s.tab === 'trainers', showVenues: s.tab === 'venues',
+trainers, venues, pins, sel, cur,
+openSel: () => this.setState({ trainer: s.pin, screen: 'trainer' }),
+venueOpts, slotOpts, repeat: s.repeat,
+repOnce: set({ repeat: false }), repWeekly: set({ repeat: true }),
+repOnceStyle: s.repeat ? segOff : segOn, repWeeklyStyle: s.repeat ? segOn : segOff,
+totalText, venuePriceText,
+sendReq: set({ step: 0, paid: false, screen: 'detail' }),
+whenText, venueName: VE[s.venue].name,
+chipText: ch[0], chipBg: ch[1], chipFg: ch[2], reqBorder: step === 2 ? '#2B6CB0' : '#DDE2DB',
+parties,
+canConfirm: step === 2, isConfirmed: step >= 3,
+confirm: set({ step: 3 }),
+notPaid: !s.paid, isPaid: s.paid, pay: set({ paid: true }),
+showDemo: step >= 0 && step < 2, demoLabel, demoNext,
+hasReq: step >= 0
+};
+}
+}
+</script>
+</body>
+</html>

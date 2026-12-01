@@ -1,0 +1,58 @@
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://fitmeet:${POSTGRES_PASSWORD:-fitmeet}@db:5432/fitmeet
+  JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET в .env}
+  OTP_DEV_MODE: ${OTP_DEV_MODE:-0}
+  ADMIN_PHONES: ${ADMIN_PHONES:-}
+  TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+  TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+  TWILIO_FROM: ${TWILIO_FROM:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: fitmeet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fitmeet}
+      POSTGRES_DB: fitmeet
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fitmeet"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *app-env
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 5
+
+  # Просроченные заявки, проведённые занятия, рассылка push и e-mail.
+  worker:
+    build: .
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+      JOBS_INTERVAL_SEC: ${JOBS_INTERVAL_SEC:-60}
+    command: python -m app.jobs
+
+volumes:
+  pgdata:
