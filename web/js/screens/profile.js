@@ -1,6 +1,7 @@
 import { auth, get, post, put, patch, del } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
 import { h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge } from '../ui.js';
+import { addressPicker } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
 const rerender = () => window.dispatchEvent(new Event('fm:rerender'));
@@ -81,15 +82,17 @@ export async function trainerProfile() {
   const spEl = h('div', { class: 'chips' });
   const drawSp = () => spEl.replaceChildren(...SPORTS.map((s) => h('button', { class: 'chip' + (sports.has(s) ? ' on' : ''), onClick: () => { sports.has(s) ? sports.delete(s) : sports.add(s); drawSp(); } }, sportLabel(s))));
   drawSp();
+  const base = addressPicker({ value: loc.label || '', point: loc.label ? loc : null, placeholder: t('address_search_ph') });
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!sports.size) throw new Error(t('pick_sport'));
-    await put('/trainer-profile', { bio: bio.value, experience_years: +exp.value, price_cents: Math.round(+price.value * 100), currency: 'EUR', radius_km: +radius.value, sports: [...sports], base_lat: loc.lat, base_lon: loc.lon });
+    const bp = await base.get(); setLoc(bp);
+    await put('/trainer-profile', { bio: bio.value, experience_years: +exp.value, price_cents: Math.round(+price.value * 100), currency: 'EUR', radius_km: +radius.value, sports: [...sports], base_lat: bp.lat, base_lon: bp.lon });
     await loadMe(); toast(t('saved_moderation')); rerender();
   }) }, t('save'));
   return h('div', null, topbar(t('trainer_cabinet'), '#/profile'),
     tp && h('div', { class: 'card row between' }, h('span', null, t('status')), h('span', null, tp.verified_personally && h('span', { class: 'badge lime', style: 'margin-right:6px' }, '✓ ' + t('verified')), statusBadge(tp.moderation_status))),
     !tp && h('p', { class: 'muted' }, t('trainer_intro')),
-    h('div', { class: 'card' }, h('label', { class: 'f' }, t('sports')), spEl, field(t('bio'), bio), field(t('experience'), exp), field(t('price_hour'), price), field(t('radius_km'), radius), h('p', { class: 'muted small' }, t('base_point') + `: ${loc.lat.toFixed(3)}, ${loc.lon.toFixed(3)}`), h('div', { class: 'btns' }, save)),
+    h('div', { class: 'card' }, h('label', { class: 'f' }, t('sports')), spEl, field(t('bio'), bio), field(t('experience'), exp), field(t('price_hour'), price), field(t('radius_km'), radius), h('label', { class: 'f' }, t('where_train')), base.el, h('div', { style: 'height:14px' }), h('div', { class: 'btns' }, save)),
     tp && availabilityEditor('trainer', state.me.id, slots, t('slots_note')),
     tp && !tp.verified_personally && h('div', { class: 'card', style: 'margin-top:14px' }, h('b', null, t('verify_title')), h('p', { class: 'muted', style: 'margin:6px 0 0' }, t('verify_text'))));
 }
@@ -111,9 +114,7 @@ async function venueFormImpl(id, streetOnly) {
   const loc = getLoc();
   let type = v?.type || (streetOnly ? 'free_outdoor' : 'paid');
   const name = h('input', { value: v?.name || '', placeholder: t('venue_name_ph') });
-  const address = h('input', { value: v?.address || '', placeholder: t('address_ph') });
-  const lat = h('input', { type: 'number', step: 'any', value: v?.lat ?? loc.lat });
-  const lon = h('input', { type: 'number', step: 'any', value: v?.lon ?? loc.lon });
+  const place = addressPicker({ value: v?.address || '', point: v ? { label: v.address, lat: v.lat, lon: v.lon } : null, placeholder: t('address_ph') });
   const price = h('input', { type: 'number', min: 0, step: 1, value: v ? v.price_cents / 100 : 15 });
   const hours = h('input', { value: v?.hours || '', placeholder: '07:00–23:00' });
   const sports = new Set(v?.sports || []);
@@ -123,13 +124,13 @@ async function venueFormImpl(id, streetOnly) {
   const typeEl = h('div'), priceBox = h('div');
   const drawType = () => {
     if (!streetOnly && !v) typeEl.replaceChildren(chips([['paid', t('vt_paid')], ['fitness_center', t('vt_fitness_center')], ['free_outdoor', t('vt_free_outdoor')]], type, (k) => { type = k; drawType(); }));
-    priceBox.replaceChildren(type === 'free_outdoor' ? h('p', { class: 'muted small' }, t('street_hint')) : [field(t('price_hour'), price), field(t('hours'), hours)]);
+    priceBox.replaceChildren(...(type === 'free_outdoor' ? [h('p', { class: 'muted small' }, t('street_hint'))] : [field(t('price_hour'), price), field(t('hours'), hours)]));
   };
   drawType();
-  const geo = h('button', { class: 'btn ghost sm', onClick: () => run(geo, () => new Promise((res) => navigator.geolocation ? navigator.geolocation.getCurrentPosition((p) => { lat.value = p.coords.latitude.toFixed(5); lon.value = p.coords.longitude.toFixed(5); res(); }, () => { toast(t('loc_denied'), true); res(); }) : res())) }, '📍 ' + t('use_my_location'));
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!sports.size) throw new Error(t('pick_sport'));
-    const body = { name: name.value.trim(), type, address: address.value.trim(), lat: +lat.value, lon: +lon.value, price_cents: type === 'free_outdoor' ? 0 : Math.round(+price.value * 100), currency: 'EUR', hours: type === 'free_outdoor' ? '' : hours.value, tz: v?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin', sports: [...sports] };
+    const spot = await place.get();
+    const body = { name: name.value.trim(), type, address: spot.label, lat: spot.lat, lon: spot.lon, price_cents: type === 'free_outdoor' ? 0 : Math.round(+price.value * 100), currency: 'EUR', hours: type === 'free_outdoor' ? '' : hours.value, tz: v?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin', sports: [...sports] };
     if (v) await patch('/venues/' + v.id, body); else await post('/venues', body);
     await loadMe(); toast(t('saved_moderation'));
     location.hash = streetOnly ? '#/search/venues' : '#/my-venues';
@@ -138,7 +139,7 @@ async function venueFormImpl(id, streetOnly) {
     streetOnly && h('p', { class: 'muted' }, t('street_intro')),
     v && h('div', { class: 'card row between' }, h('span', null, t('status')), statusBadge(v.moderation_status)),
     v?.moderation_status === 'rejected' && v.reject_reason && h('div', { class: 'card', style: 'background:#FBDADB' }, t('reason') + ': ' + v.reject_reason),
-    h('div', { class: 'card' }, typeEl, field(t('name'), name), field(t('address'), address), h('div', { class: 'row' }, h('div', { class: 'grow' }, field('Lat', lat)), h('div', { class: 'grow' }, field('Lon', lon))), geo, h('div', { style: 'height:12px' }), priceBox, h('label', { class: 'f' }, t('sports')), spEl, h('div', { class: 'btns' }, save)),
+    h('div', { class: 'card' }, typeEl, field(t('name'), name), h('label', { class: 'f' }, t('address')), place.el, h('div', { style: 'height:14px' }), priceBox, h('label', { class: 'f' }, t('sports')), spEl, h('div', { class: 'btns' }, save)),
     v && v.type !== 'free_outdoor' && availabilityEditor('venue', v.id, slots, t('venue_slots_note').replace('{tz}', v.tz)));
 }
 export const venueForm = (id) => venueFormImpl(id, false);

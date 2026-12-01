@@ -1,7 +1,8 @@
 import { auth, get, post, patch } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge } from '../ui.js';
-import { state, loadMe, getLoc, setLoc, locate, SPORTS } from '../state.js';
+import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon } from '../ui.js';
+import { addressPicker, reverse } from '../geo.js';
+import { state, loadMe, getLoc, setLoc, SPORTS } from '../state.js';
 
 const rerender = () => window.dispatchEvent(new Event('fm:rerender'));
 
@@ -65,9 +66,13 @@ export function search(tab = 'trainers') {
   const loc = getLoc();
   const head = h('div');
   const list = h('div');
-  const locBtn = h('button', { class: 'chip', onClick: () => run(locBtn, async () => {
-    try { await locate(); toast(t('located')); rerender(); } catch { toast(t('loc_denied'), true); }
-  }) }, '📍 ' + t('locate'));
+  const picker = h('div', { hidden: true, class: 'card' });
+  const changeBtn = h('button', { class: 'chip', onClick: () => {
+    if (!picker.hidden) { picker.hidden = true; return; }
+    picker.replaceChildren(h('b', null, t('where_search')), h('div', { style: 'height:8px' }), addressPicker({ value: loc.label || '', point: loc, onPick: (p) => { setLoc(p); rerender(); } }).el);
+    picker.hidden = false;
+  } }, t('change'));
+  if (!loc.label && loc.lat !== 52.52) reverse(loc.lat, loc.lon).then((r) => { if (r.label) { setLoc({ ...loc, label: r.label }); rerender(); } });
 
   const sportSel = h('select', { onChange: (e) => { filters.sport = e.target.value; draw(); } },
     h('option', { value: '' }, t('all_sports')), SPORTS.map((s) => h('option', { value: s, selected: filters.sport === s }, sportLabel(s))));
@@ -79,7 +84,8 @@ export function search(tab = 'trainers') {
 
   head.append(
     h('h1', null, t('search_title')),
-    h('div', { class: 'row between wrap', style: 'margin-bottom:10px' }, h('span', { class: 'muted small' }, '📍 ' + (loc.label || `${loc.lat.toFixed(2)}, ${loc.lon.toFixed(2)}`)), locBtn),
+    h('div', { class: 'row between', style: 'margin-bottom:10px' }, h('span', { class: 'locline' }, icon('pin'), loc.label || t('loc_unnamed')), changeBtn),
+    picker,
     seg([['trainers', t('trainers')], ['venues', t('venues')], ['map', t('map')]], tab, (k) => (location.hash = '#/search/' + k)),
     h('div', { class: 'row' }, h('div', { class: 'grow' }, sportSel), h('div', { style: 'width:120px' }, radiusSel)),
     h('div', { style: 'margin-top:12px' }, tab === 'map' ? null : flag),
@@ -109,8 +115,9 @@ function drawMap(list, venues, loc) {
   if (!window.L) { list.replaceChildren(empty(t('map_unavailable'))); return; }
   const el = h('div', { class: 'map' });
   list.replaceChildren(el, ...(venues.length ? [] : [empty(t('no_venues'), t('no_results_hint'))]));
-  const map = L.map(el).setView([loc.lat, loc.lon], 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  const map = L.map(el, { attributionControl: false }).setView([loc.lat, loc.lon], 12);
+  L.control.attribution({ prefix: false }).addAttribution('© OpenStreetMap').addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
   L.circleMarker([loc.lat, loc.lon], { radius: 8, color: '#163300', fillColor: '#9FE870', fillOpacity: 1 }).addTo(map).bindTooltip(t('you_are_here'));
   if (venues.length) map.fitBounds(L.latLngBounds([[loc.lat, loc.lon], ...venues.map((v) => [v.lat, v.lon])]).pad(0.2), { maxZoom: 15 });
   for (const v of venues) {

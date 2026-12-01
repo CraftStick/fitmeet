@@ -65,3 +65,14 @@ export function chips(options, current, onPick) {
 export function seg(options, current, onPick) {
   return h('div', { class: 'seg' }, options.map(([val, label]) => h('button', { class: val === current ? 'on' : '', onClick: () => onPick(val) }, label)));
 }
+
+const ICONS = {
+  pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/>',
+};
+export function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('class', 'ico');
+  s.innerHTML = ICONS[name];
+  return s;
+}

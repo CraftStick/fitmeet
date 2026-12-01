@@ -25,6 +25,11 @@ const K = {
   continue: ['Продолжить', 'Continue', 'Weiter'], details: ['Подробнее', 'Details', 'Details'], free: ['Бесплатно', 'Free', 'Kostenlos'], hour: ['час', 'hour', 'Std.'], min: ['мин', 'min', 'Min.'], km: ['км', 'km', 'km'],
   years: ['лет', 'years', 'Jahre'], name: ['Имя', 'Name', 'Name'], status: ['Статус', 'Status', 'Status'], reason: ['Причина', 'Reason', 'Grund'], comment: ['Комментарий', 'Comment', 'Kommentar'],
   language: ['Язык', 'Language', 'Sprache'], settings: ['Настройки', 'Settings', 'Einstellungen'], logout: ['Выйти', 'Log out', 'Abmelden'], not_found: ['Не найдено', 'Not found', 'Nicht gefunden'],
+  detect_auto: ['Определить автоматически', 'Detect automatically', 'Automatisch ermitteln'], address_search_ph: ['Введите адрес или город', 'Enter an address or city', 'Adresse oder Stadt eingeben'],
+  address_not_found: ['Адрес не найден. Уточните название', 'Address not found. Try being more specific', 'Adresse nicht gefunden. Bitte genauer angeben'], address_required: ['Укажите адрес', 'Enter an address', 'Adresse angeben'],
+  geo_failed: ['Не удалось найти адрес. Попробуйте позже', 'Could not look up the address. Try again later', 'Adresse konnte nicht gesucht werden. Später erneut versuchen'], change: ['Изменить', 'Change', 'Ändern'],
+  loc_unnamed: ['Укажите, где искать', 'Set where to search', 'Suchort festlegen'],
+  where_search: ['Где искать', 'Search around', 'Suchen in der Nähe von'], where_train: ['Где вы работаете', 'Where you work', 'Wo Sie arbeiten'], apply: ['Готово', 'Done', 'Fertig'],
   // вход
   tagline: ['Тренер и площадка в одном приложении', 'Trainer and venue in one app', 'Trainer und Sportstätte in einer App'],
   phone: ['Телефон', 'Phone', 'Telefon'], phone_hint: ['Международный формат, например +491512345678', 'International format, e.g. +491512345678', 'Internationales Format, z. B. +491512345678'],
