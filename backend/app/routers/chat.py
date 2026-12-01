@@ -79,7 +79,7 @@ def _chat_out(db: Session, c: Conversation, user: User) -> ChatOut:
     return ChatOut(
         id=c.id, other_id=other.id, other_name=other.name or "—", last_text=last.text if last and not last.deleted_all else "", last_deleted=bool(last and last.deleted_all), last_at=last.created_at if last else None, unread=unread,
         other_last_seen_at=other.last_seen_at, other_online=bool(other.last_seen_at and now - other.last_seen_at < ONLINE_FOR),
-        other_typing=bool(typed and now - typed < TYPING_FOR), pinned=bool(pref and pref.pinned),
+        other_typing=bool(typed and now - typed < TYPING_FOR), pinned=bool(pref and pref.pinned), other_avatar_v=other.avatar_v or 0,
     )
 
 

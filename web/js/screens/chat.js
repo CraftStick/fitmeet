@@ -1,6 +1,6 @@
 import { get, post, del } from '../api.js';
 import { t } from '../i18n.js';
-import { h, run, toast, empty, back, initials, parseDt, fmtDate, fmtTime, dayKey, icon, bellLink, sheet } from '../ui.js';
+import { h, run, toast, empty, back, initials, parseDt, fmtDate, fmtTime, dayKey, icon, bellLink, sheet, avatarEl } from '../ui.js';
 import { state } from '../state.js';
 
 const POLL_MS = 2500;
@@ -36,7 +36,7 @@ export async function list() {
     ]);
   }
   const row = (c) => h('a', { class: 'card', href: '#/chat/' + c.id },
-    h('div', { class: 'row' }, h('div', { class: 'avatar' }, initials(c.other_name)),
+    h('div', { class: 'row' }, avatarEl(c.other_name, c.other_id, c.other_avatar_v),
       h('div', { class: 'grow' }, h('div', { class: 'row between' }, h('div', { class: 'title row', style: 'gap:6px' }, c.other_name, c.pinned && h('span', { class: 'pinned', 'aria-label': t('chat_pin') }, icon('pushpin'))), h('span', { class: 'muted small' }, short(c.last_at))),
         h('div', { class: 'row between' }, c.last_deleted ? h('div', { class: 'muted small clip', style: 'font-style:italic' }, t('msg_deleted')) : h('div', { class: 'muted small clip' }, c.last_text), c.unread > 0 && h('span', { class: 'cnt' }, c.unread))),
       h('button', { type: 'button', class: 'rowmenu', 'aria-label': t('chat_actions'), onClick: (e) => { e.preventDefault(); e.stopPropagation(); menu(c); } }, icon('dots'))));
@@ -112,7 +112,7 @@ export async function chat(id) {
   const statusEl = h('div', { class: 'chatstatus' });
   const paint = (i) => { const s = statusOf(i); statusEl.textContent = s.text; statusEl.className = 'chatstatus ' + s.cls; };
   paint(info);
-  const head = h('div', { class: 'chathead' }, back('#/chats'), h('div', { class: 'avatar sm' }, initials(info.other_name)),
+  const head = h('div', { class: 'chathead' }, back('#/chats'), avatarEl(info.other_name, info.other_id, info.other_avatar_v, 'sm'),
     h('div', { class: 'grow' }, h('div', { class: 'title' }, info.other_name), statusEl));
   let typedAt = 0;
   input.addEventListener('input', () => { const now = Date.now(); if (input.value && now - typedAt > 3000) { typedAt = now; post(`/chats/${id}/typing`).catch(() => {}); } });

@@ -69,7 +69,11 @@ export const statusBadge = (s) => h('span', { class: 'badge ' + (STATUS_KIND[s] 
 
 export const field = (label, input) => h('label', { class: 'f' }, label, input);
 export const empty = (title, text) => h('div', { class: 'empty' }, h('b', null, title), text || '');
-export const back = (href) => h('button', { class: 'back', 'aria-label': t('back'), onClick: () => (href ? (location.hash = href) : history.back()) }, icon('arrowleft'));
+// «Назад» возвращает туда, откуда пришли (по истории экранов приложения); если пришли по прямой ссылке — на запасной экран.
+const canGoBack = () => (window.__fmDepth ? window.__fmDepth() > 1 : history.length > 1);
+export const back = (href) => h('button', { class: 'back', 'aria-label': t('back'), onClick: () => (canGoBack() ? history.back() : (location.hash = href || '#/home')) }, icon('arrowleft'));
+// Переход без записи в историю: после сохранения формы «назад» не должен возвращать в эту же форму.
+export const goReplace = (hash) => { window.dispatchEvent(new Event('fm:replace')); location.replace(hash); };
 export const topbar = (title, backHref, extra) => h('div', { class: 'topbar' }, backHref !== false && back(backHref), h('h1', null, title), extra);
 
 export function chips(options, current, onPick) {
@@ -100,6 +104,8 @@ const ICONS = {
   tree: '<path d="M12 21v-6"/><path d="M12 15c-3.3 0-6-2.4-6-5.5C6 6.5 8.7 4 12 4s6 2.5 6 5.5c0 3.1-2.7 5.5-6 5.5z"/>',
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
   bolt: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5v.01"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   chevron: '<path d="M9 6l6 6-6 6"/>',
   pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/>',
 };
@@ -241,6 +247,40 @@ export function sheet(title, actions) {
 
 // Заглушки вместо «…» пока грузится список.
 export const skeleton = (n = 3) => Array.from({ length: n }, () => h('div', { class: 'card skelcard' }, h('div', { class: 'row' }, h('div', { class: 'skel circle' }), h('div', { class: 'grow' }, h('div', { class: 'skel line w60' }), h('div', { class: 'skel line w40' })))));
+
+// Окно с пояснением снизу: заголовок, текст и кнопка «Понятно».
+export function infoSheet(title, text) {
+  const close = () => back.remove();
+  const back = h('div', { class: 'sheetback', onClick: (e) => { if (e.target === back) close(); } },
+    h('div', { class: 'sheet', role: 'dialog' }, h('div', { class: 'sheettitle' }, title), h('p', { class: 'sheettext' }, text),
+      h('button', { type: 'button', class: 'sheetbtn', onClick: close }, t('got_it'))));
+  document.body.append(back);
+}
+
+// Аватарка: инициалы, а если у человека есть своё фото (версия v) — фото поверх них.
+export function avatarEl(name, userId, v, cls = '', style = '') {
+  const el = h('div', { class: ('avatar ' + cls).trim(), style: style || undefined }, initials(name));
+  if (v) {
+    const img = h('img', { class: 'avatar-img', src: `/api/v1/users/${userId}/avatar?v=${v}`, alt: '', loading: 'lazy', draggable: 'false' });
+    img.addEventListener('error', () => img.remove()); // не загрузилось: остаются инициалы
+    el.append(img);
+  }
+  return el;
+}
+// Фото -> квадрат по центру, size x size, JPEG не тяжелее ~350 КБ.
+export async function squareJpeg(file, size = 512) {
+  if (!/^image\//.test(file.type)) throw new Error(t('photo_bad'));
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => { throw new Error(t('photo_bad')); });
+  const side = Math.min(bmp.width, bmp.height);
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  cv.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+  for (const q of [0.88, 0.78, 0.68, 0.55]) {
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', q));
+    if (blob && blob.size <= 350000) return blob;
+  }
+  throw new Error(t('photo_big'));
+}
 
 // Колокольчик уведомлений в шапке экрана, со счётчиком непрочитанных.
 export function bellLink(count) {

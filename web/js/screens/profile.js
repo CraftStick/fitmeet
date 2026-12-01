@@ -1,6 +1,6 @@
-import { auth, get, post, put, patch, del } from '../api.js';
+import { auth, get, post, put, patch, del, putBlob } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { CURRENCIES, getCurrency, setCurrency, curSymbol, toShown, fromShown, h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge, multi, single, expPicker, dropdown, icon as uiIcon } from '../ui.js';
+import { CURRENCIES, getCurrency, setCurrency, curSymbol, toShown, fromShown, h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge, multi, single, expPicker, dropdown, icon as uiIcon, goReplace, avatarEl, squareJpeg } from '../ui.js';
 import { addressPicker } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
@@ -15,6 +15,24 @@ export async function profile() {
   let loc = me.locale; const channels = new Set(me.notif_channels);
   const gender = dropdown([['female', t('g_female')], ['male', t('g_male')]], me.gender || '', { placeholder: t('choose') });
   const level = dropdown([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], me.level || '', { placeholder: t('choose') });
+  // Местоположение для поиска: меняется только здесь, сохраняется сразу после выбора адреса.
+  const cur0 = getLoc();
+  const myLoc = addressPicker({ value: cur0.label || '', point: cur0.label ? cur0 : null, placeholder: t('address_search_ph'), onPick: async (p) => {
+    setLoc(p);
+    try { await patch('/me', { home_lat: p.lat, home_lon: p.lon, home_label: p.label }); toast(t('saved')); } catch (e) { toast(e.message, true); }
+  } });
+  // Своё фото: выбор файла -> квадрат 512x512 -> загрузка. Круглая кнопка с камерой на аватарке.
+  const photoInput = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  photoInput.addEventListener('change', async () => {
+    const f = photoInput.files && photoInput.files[0];
+    if (!f) return;
+    try { await putBlob('/me/avatar', await squareJpeg(f, 512)); await loadMe(); toast(t('photo_saved')); rerender(); }
+    catch (e) { toast(e.message, true); }
+    photoInput.value = '';
+  });
+  const removePhoto = () => run(null, async () => { await del('/me/avatar'); await loadMe(); toast(t('photo_removed')); rerender(); }).catch(() => {});
+  const avatarBlock = h('div', { class: 'avwrap' }, avatarEl(me.name || '?', me.id, me.avatar_v, 'big', 'background:var(--lime);color:var(--forest)'),
+    h('button', { type: 'button', class: 'avcam', 'aria-label': t('change_photo'), onClick: () => photoInput.click() }, uiIcon('camera')), photoInput);
   const currency = dropdown(CURRENCIES.map((c) => [c, t('cur_' + c)]), getCurrency());
   const locEl = dropdown(LOCALES.map((l) => [l, { ru: 'Русский', en: 'English', de: 'Deutsch' }[l]]), loc);
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
@@ -59,13 +77,14 @@ export async function profile() {
 
   const link = (href, icon, title, sub) => h('a', { class: 'card', href }, h('div', { class: 'row' }, h('span', { class: 'ibox' }, uiIcon(icon)), h('div', { class: 'grow' }, h('div', { class: 'title' }, title), sub && h('div', { class: 'muted small' }, sub)), h('span', { class: 'chev' }, uiIcon('chevron'))));
   return h('div', null, h('h1', null, t('profile_title')),
-    h('div', { class: 'hero' }, h('div', { class: 'row' }, h('div', { class: 'avatar', style: 'background:var(--lime);color:var(--forest)' }, (me.name || '?')[0].toUpperCase()), h('div', null, h('div', { class: 'title', style: 'color:#fff' }, me.name), h('div', { class: 'muted small' }, me.phone)))),
+    h('div', { class: 'hero' }, h('div', { class: 'row' }, avatarBlock, h('div', null, h('div', { class: 'title', style: 'color:#fff' }, me.name), h('div', { class: 'muted small' }, me.phone),
+      h('div', { class: 'photolinks' }, h('button', { type: 'button', class: 'plink', onClick: () => photoInput.click() }, t('change_photo')), me.avatar_v ? h('button', { type: 'button', class: 'plink dim', onClick: removePhoto }, t('remove_photo')) : null)))),
     link('#/trainer-profile', 'dumbbell', hasRole('trainer') ? t('trainer_cabinet') : t('become_trainer')),
     (hasRole('venue') || me.is_admin) && link('#/my-venues', 'building', t('venue_cabinet'), t('venue_on')),
     (hasRole('venue') || me.is_admin) && link('#/add-street-venue', 'tree', t('add_street')),
     me.is_admin && link('#/admin', 'shield', t('admin_title'), t('admin_sub')),
     h('h2', null, t('settings')),
-    h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('label', { class: 'f' }, t('language')), locEl, h('label', { class: 'f' }, t('currency_label')), currency, h('label', { class: 'f' }, t('gender_label')), gender, h('label', { class: 'f' }, t('level_label')), level, h('p', { class: 'muted small' }, t('prefs_hint')), h('div', { class: 'btns' }, save)),
+    h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('label', { class: 'f' }, t('language')), locEl, h('label', { class: 'f' }, t('currency_label')), currency, h('label', { class: 'f' }, t('my_location')), myLoc.el, h('p', { class: 'muted small', style: 'margin:8px 0 18px' }, t('my_location_hint')), h('label', { class: 'f' }, t('gender_label')), gender, h('label', { class: 'f' }, t('level_label')), level, h('div', { class: 'btns' }, save)),
     h('h2', null, t('notif_channels')), h('div', { class: 'card' }, ...('serviceWorker' in navigator ? [pushRow, pushSubs, h('div', { class: 'sep' })] : []), mailRow, mailSubs),
     h('div', { class: 'btns' }, h('button', { class: 'btn danger', onClick: () => { auth.set(null); state.me = null; location.hash = '#/login'; } }, t('logout'))));
 }
@@ -211,7 +230,7 @@ async function venueFormImpl(id, streetOnly) {
     const body = { name: name.value.trim(), type, address: spot.label, indoor: type === 'fitness_center' || (type === 'paid' && indoor), lat: spot.lat, lon: spot.lon, price_cents: type === 'free_outdoor' ? 0 : fromShown(+price.value), currency: 'EUR', hours: type === 'free_outdoor' ? '' : hours.value, tz: v?.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin', sports: [...sports] };
     if (v) await patch('/venues/' + v.id, body); else await post('/venues', body);
     await loadMe(); toast(t('saved_moderation'));
-    location.hash = streetOnly ? '#/search/venues' : '#/my-venues';
+    goReplace(streetOnly ? '#/search/venues' : '#/my-venues');
   }) }, v ? t('save') : t('submit_review'));
   return h('div', null, topbar(streetOnly ? t('add_street') : v ? v.name : t('add_venue'), streetOnly ? '#/search/venues' : '#/my-venues'),
     streetOnly && h('p', { class: 'muted' }, t('street_intro')),

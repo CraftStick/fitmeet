@@ -1,6 +1,6 @@
 import { auth, get, post, patch } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, dropdown, expText, searchSelect, skeleton } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, dropdown, expText, searchSelect, skeleton, goReplace, infoSheet, avatarEl } from '../ui.js';
 import { addressPicker, reverse } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
@@ -58,7 +58,7 @@ export function onboarding() {
 // ---------- поиск ----------
 let filtersOpen = false;
 const synced = new Set(); // районы, которые уже подгрузили из OpenStreetMap в этой сессии
-const filters = { sport: '', radius: 10, verified: false, place: '', price: '', tplace: '', tlevel: '' };
+const filters = { sport: '', radius: 5, verified: false, place: '', price: '', tplace: '', tlevel: '' };
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const sportLabel = (s) => t('sport_' + s);
 
@@ -67,42 +67,39 @@ export function search(tab = 'trainers') {
   const loc = getLoc();
   const head = h('div');
   const list = h('div');
-  const picker = h('div', { hidden: true, class: 'card' });
-  const changeBtn = h('button', { class: 'chip', onClick: () => {
-    if (!picker.hidden) { picker.hidden = true; return; }
-    picker.replaceChildren(h('b', null, t('where_search')), h('div', { style: 'height:8px' }), addressPicker({ value: loc.label || '', point: loc, onPick: (p) => { setLoc(p); rerender(); } }).el);
-    picker.hidden = false;
-  } }, t('change'));
   if (!loc.label && loc.lat !== 52.52) reverse(loc.lat, loc.lon).then((r) => { if (r.label) { setLoc({ ...loc, label: r.label }); rerender(); } });
 
   const sportSel = searchSelect(SPORTS.map((k) => [k, sportLabel(k)]), filters.sport, { allLabel: t('all_sports'), onPick: (v) => { filters.sport = v; draw(); } });
-  // Панель фильтров: расстояние + остальное; кнопка-иконка стоит в одной строке с видом спорта
+  // Панель фильтров: сначала радиус поиска (с пояснением), затем остальные фильтры
+  const PRESETS = [3, 5, 10, 25];
+  const MAX_KM = 25;
+  const kmIn = h('input', { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: 2, placeholder: '—', value: PRESETS.includes(filters.radius) ? '' : filters.radius, 'aria-label': t('radius_other') });
+  const kmField = h('label', { class: 'kmfield' + (PRESETS.includes(filters.radius) ? '' : ' on') }, h('span', { class: 'kmlab' }, t('radius_other')), kmIn, h('span', { class: 'kmunit' }, t('km')));
+  kmIn.addEventListener('input', () => { let d = kmIn.value.replace(/\D/g, '').slice(0, 2); if (+d > MAX_KM) d = String(MAX_KM); kmIn.value = d; });
+  kmIn.addEventListener('change', () => { const v = Math.round(+kmIn.value); if (v >= 1 && v <= MAX_KM && v !== filters.radius) { filters.radius = v; rerender(); } else kmIn.value = PRESETS.includes(filters.radius) ? '' : filters.radius; });
+  kmIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); kmIn.blur(); } });
+  const radiusBlock = h('div', { class: 'radiusblock' },
+    h('div', { class: 'flabel' }, t('radius_label')),
+    h('div', { class: 'chips', style: 'margin-bottom:16px' }, PRESETS.map((r) => h('button', { type: 'button', class: 'chip' + (filters.radius === r ? ' on' : ''), onClick: () => { filters.radius = r; rerender(); } }, `${r} ${t('km')}`)), kmField,
+      h('button', { type: 'button', class: 'infobtn', 'aria-label': t('radius_info_title'), onClick: () => infoSheet(t('radius_info_title'), t('radius_hint').replace('{loc}', loc.label || t('loc_unnamed')).replace('{max}', MAX_KM)) }, icon('info'))));
   const filterBlock = (groups) => {
-    const active = groups.filter(([k]) => filters[k]).length;
-    const panel = h('div', { class: 'fpanel', hidden: !filtersOpen },
-      groups.map(([k, opts]) => chips(opts, filters[k], (v) => { filters[k] = v; rerender(); })));
+    const active = groups.filter(([k]) => filters[k]).length + (filters.radius !== 5 ? 1 : 0);
+    const panel = h('div', { class: 'fpanel', hidden: !filtersOpen }, radiusBlock,
+      groups.map(([k, opts, label]) => h('div', { class: 'fgroup' }, h('div', { class: 'flabel' }, label), chips(opts, filters[k], (v) => { filters[k] = v; rerender(); }))));
     const toggle = h('button', { class: 'iconbtn' + (active ? ' on' : ''), 'aria-label': t('filters'), 'aria-expanded': String(filtersOpen), onClick: () => { filtersOpen = !filtersOpen; panel.hidden = !filtersOpen; toggle.setAttribute('aria-expanded', String(filtersOpen)); } },
       icon('sliders'), active ? h('span', { class: 'dot' }, String(active)) : null);
     return { toggle, panel };
   };
-  const kmIn = h('input', { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: 3, value: filters.radius, list: 'kmlist', 'aria-label': t('search_radius') });
-  const fit = () => { kmIn.style.width = `calc(${Math.max(1, String(kmIn.value).length)}ch + 3px)`; };
-  fit(); kmIn.addEventListener('input', () => { let d = kmIn.value.replace(/\D/g, '').slice(0, 3); if (+d > 100) d = '100'; kmIn.value = d; fit(); });
-  const applyKm = () => { const v = Math.round(+kmIn.value); if (v >= 1 && v <= 100) { if (v !== filters.radius) { filters.radius = v; rerender(); } } else kmIn.value = filters.radius; };
-  kmIn.addEventListener('change', applyKm);
-  kmIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); kmIn.blur(); } });
-  const kmBox = h('label', { class: 'kmbox' }, kmIn, h('span', null, t('km')), h('datalist', { id: 'kmlist' }, [3, 5, 10, 25, 50].map((r) => h('option', { value: r }))));
-  const placeGroup = ['place', [['', t('any_place')], ['indoor', t('indoor')], ['outdoor', t('outdoor')]]];
+  const placeGroup = ['place', [['', t('any_place')], ['indoor', t('indoor')], ['outdoor', t('outdoor')]], t('f_place')];
   const fb = tab === 'trainers'
-    ? filterBlock([['tplace', placeGroup[1]], ['tlevel', [['', t('any_level')], ['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]]]])
-    : filterBlock([placeGroup, ['price', [['', t('any_price')], ['free', t('free_only')], ['paid', t('paid_only')]]]]);
+    ? filterBlock([['tplace', placeGroup[1], t('f_trainer_place')]])
+    : filterBlock([placeGroup, ['price', [['', t('any_price')], ['free', t('free_only')], ['paid', t('paid_only')]], t('f_price')]]);
 
   head.append(
     h('h1', null, t('search_title')),
-    h('div', { class: 'row between', style: 'margin-bottom:10px' }, h('span', { class: 'locline' }, icon('pin'), loc.label || t('loc_unnamed')), changeBtn),
-    picker,
+    h('div', { style: 'margin-bottom:10px' }, h('span', { class: 'locline' }, icon('pin'), loc.label || t('loc_unnamed'))),
     seg([['trainers', t('trainers')], ['venues', t('venues')], ['map', t('map')]], tab, (k) => (location.hash = '#/search/' + k)),
-    h('div', { class: 'row filterrow' }, h('div', { class: 'grow' }, sportSel), kmBox, fb.toggle),
+    h('div', { class: 'row filterrow' }, h('div', { class: 'grow' }, sportSel), fb.toggle),
     fb.panel,
   );
   const osmNote = h('div', { class: 'osmnote', hidden: true });
@@ -113,7 +110,7 @@ export function search(tab = 'trainers') {
     list.replaceChildren(...skeleton(4));
     const base = { lat: loc.lat, lon: loc.lon, radius_km: filters.radius, sport: filters.sport || undefined };
     if (tab === 'trainers') {
-      const rows = await get('/trainers', { ...base, place: filters.tplace || undefined, level: filters.tlevel || undefined, for_gender: state.me?.gender || undefined });
+      const rows = await get('/trainers', { ...base, place: filters.tplace || undefined, for_gender: state.me?.gender || undefined });
       list.replaceChildren(...(rows.length ? rows.map(trainerRow) : [empty(t('no_trainers'), t('no_results_hint'))]));
     } else {
       const rows = await get('/venues', { ...base, limit: tab === 'map' ? 300 : shown, indoor: filters.place ? filters.place === 'indoor' : undefined, free: filters.price ? filters.price === 'free' : undefined });
@@ -162,11 +159,11 @@ function drawMap(list, venues, loc) {
   setTimeout(() => map.invalidateSize(), 50);
 }
 
-const dist = (d) => (d == null ? '' : `${d < 10 ? d.toFixed(1) : Math.round(d)} ${t('km')}`);
+const dist = (d) => (d == null ? '' : `${t('from_you')} ${d < 10 ? d.toFixed(1) : Math.round(d)} ${t('km')}`);
 
 function trainerRow(x) {
   return h('a', { class: 'card', href: '#/trainer/' + x.id },
-    h('div', { class: 'row' }, h('div', { class: 'avatar' }, initials(x.name)),
+    h('div', { class: 'row' }, avatarEl(x.name, x.id, x.avatar_v),
       h('div', { class: 'grow' }, h('div', { class: 'title' }, x.name),
         h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · '))),
       h('div', { style: 'text-align:right' }, h('div', { class: 'price' }, money(x.price_cents, x.currency)), h('div', { class: 'muted small' }, dist(x.distance_km)))));
@@ -201,7 +198,7 @@ export function writeButton(userId, label = t('write_trainer')) {
 export async function trainerCard(id) {
   const [x, reviews, slots] = await Promise.all([get('/trainers/' + id), get(`/trainers/${id}/reviews`), get('/availability', { owner_type: 'trainer', owner_id: id })]);
   return h('div', null, topbar(x.name, '#/search'),
-    h('div', { class: 'hero' }, h('div', { class: 'row' }, h('div', { class: 'avatar', style: 'background:var(--lime);color:var(--forest)' }, initials(x.name)), h('div', null, h('div', { class: 'price', style: 'color:#fff' }, money(x.price_cents, x.currency) + ' / ' + t('hour')), h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · '))))),
+    h('div', { class: 'hero' }, h('div', { class: 'row' }, avatarEl(x.name, x.id, x.avatar_v, '', 'background:var(--lime);color:var(--forest)'), h('div', null, h('div', { class: 'price', style: 'color:#fff' }, money(x.price_cents, x.currency) + ' / ' + t('hour')), h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · '))))),
     x.bio && h('div', { class: 'card' }, h('p', { style: 'margin:0' }, x.bio)),
     h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' }, h('dt', null, t('experience')), h('dd', null, expText(x.experience_months ?? x.experience_years * 12)), h('dt', null, t('radius')), h('dd', null, `${t('up_to')} ${x.radius_km} ${t('km')}`),
       h('dt', null, t('trains_at')), h('dd', null, x.places.map((p) => t(p === 'indoor' ? 'indoor' : 'outdoor')).join(', ')),
@@ -260,10 +257,10 @@ export async function booking(trainerId, venueId) {
     if (!when.value) throw new Error(t('pick_time'));
     const r = await post('/requests', { trainer_id: +trainerId, venue_id: venue.value ? +venue.value : null, sport: sport.value, start_at: new Date(when.value).toISOString(), duration_min: +dur.value, weeks: +weeks.value, level: level.get() || undefined });
     toast(t('request_sent'));
-    location.hash = '#/request/' + r.id;
+    goReplace('#/request/' + r.id);
   }) }, t('send_request'));
   return h('div', null, topbar(t('booking'), '#/trainer/' + trainerId),
-    h('div', { class: 'card row' }, h('div', { class: 'avatar' }, initials(x.name)), h('div', { class: 'grow' }, h('div', { class: 'title' }, x.name), h('div', { class: 'muted small' }, money(x.price_cents, x.currency) + ' / ' + t('hour')))),
+    h('div', { class: 'card row' }, avatarEl(x.name, x.id, x.avatar_v), h('div', { class: 'grow' }, h('div', { class: 'title' }, x.name), h('div', { class: 'muted small' }, money(x.price_cents, x.currency) + ' / ' + t('hour')))),
     h('div', { class: 'card' }, field(t('sport'), sport), field(t('venue'), venue), field(t('datetime'), when), field(t('duration'), dur), field(t('repeat'), weeks), h('label', { class: 'f' }, t('level_label')), level,
       x.client_gender !== 'any' && h('p', { class: 'badge warn', style: 'white-space:normal' }, t('cg_' + x.client_gender)), h('p', { class: 'muted small' }, t('flow_hint'))),
     h('div', { class: 'btns' }, btn));
@@ -281,7 +278,7 @@ export async function review(instanceId) {
   const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {
     await post('/reviews', { instance_id: +instanceId, stars, tags: [...tags], text: text.value });
     toast(t('review_thanks'));
-    location.hash = '#/schedule';
+    goReplace('#/schedule');
   }) }, t('send_review'));
   return h('div', null, topbar(t('review_title'), '#/schedule'), h('div', { class: 'card' }, starsEl, tagsEl, field(t('comment'), text), h('p', { class: 'muted small' }, t('review_moderated'))), h('div', { class: 'btns' }, btn));
 }

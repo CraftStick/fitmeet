@@ -1,7 +1,7 @@
 // Главная: ближайшее занятие, что ждёт ответа, неделя с целью, быстрые действия, рекомендации рядом, совет дня.
 import { get } from '../api.js';
 import { t, locale } from '../i18n.js';
-import { h, icon, money, bellLink, initials, parseDt, fmtTime, fmtDate } from '../ui.js';
+import { h, icon, money, bellLink, initials, avatarEl, parseDt, fmtTime, fmtDate } from '../ui.js';
 import { state, hasRole, getLoc } from '../state.js';
 import { needsMe, partyOf } from './requests.js';
 
@@ -91,10 +91,10 @@ export async function home() {
 
   // --- рядом с вами
   const near = (title, rows, cardFn, more) => rows.length ? h('div', null, h('div', { class: 'row between sect' }, h('h2', null, title), h('a', { href: more, class: 'small link' }, t('h_all'))), h('div', { class: 'hscroll' }, rows.slice(0, 6).map(cardFn))) : null;
-  const trainerCard = (x) => h('a', { class: 'mini', href: '#/trainer/' + x.id }, h('div', { class: 'avatar' }, initials(x.name)), h('div', { class: 'b clip' }, x.name),
+  const trainerCard = (x) => h('a', { class: 'mini', href: '#/trainer/' + x.id }, avatarEl(x.name, x.id, x.avatar_v), h('div', { class: 'b clip' }, x.name),
     h('div', { class: 'muted small clip' }, x.sports.slice(0, 2).map((s) => t('sport_' + s)).join(' · ')), h('div', { class: 'price small' }, money(x.price_cents, x.currency)));
   const venueCard = (v) => h('a', { class: 'mini', href: '#/venue/' + v.id }, h('div', { class: 'ibox' }, icon('tree')), h('div', { class: 'b clip' }, v.name),
-    h('div', { class: 'muted small clip' }, (v.sports || []).slice(0, 2).map((s) => t('sport_' + s)).join(' · ')), h('div', { class: 'small' }, v.distance_km != null ? `${v.distance_km < 10 ? v.distance_km.toFixed(1) : Math.round(v.distance_km)} ${t('km')}` : ''));
+    h('div', { class: 'muted small clip' }, (v.sports || []).slice(0, 2).map((s) => t('sport_' + s)).join(' · ')), h('div', { class: 'small' }, v.distance_km != null ? `${t('from_you')} ${v.distance_km < 10 ? v.distance_km.toFixed(1) : Math.round(v.distance_km)} ${t('km')}` : ''));
 
   // --- совет дня
   const tip = h('div', { class: 'card tipcard' }, h('span', { class: 'ibox' }, icon('bolt')), h('div', null, h('div', { class: 'small muted' }, t('h_tip')), h('div', { class: 'tiptext' }, tipOfDay())));

@@ -52,7 +52,7 @@ def _trainer_out(profile: TrainerProfile, user: User, lat: float | None, lon: fl
         id=user.id, name=user.name, sports=profile.sports, price_cents=profile.price_cents, currency=profile.currency,
         radius_km=profile.radius_km, bio=profile.bio, experience_years=profile.experience_years, experience_months=profile.experience_months or 0,
         verified_personally=profile.verified_personally, moderation_status=profile.moderation_status,
-        places=profile.places or ["indoor", "outdoor"], client_gender=profile.client_gender or "any", levels=profile.levels or ["beginner", "intermediate", "advanced"], distance_km=dist,
+        places=profile.places or ["indoor", "outdoor"], client_gender=profile.client_gender or "any", levels=profile.levels or ["beginner", "intermediate", "advanced"], distance_km=dist, avatar_v=user.avatar_v or 0,
     )
 
 
@@ -61,7 +61,7 @@ def list_trainers(
     sport: str | None = None,
     lat: float | None = Query(default=None, ge=-90, le=90),
     lon: float | None = Query(default=None, ge=-180, le=180),
-    radius_km: float = Query(default=10, gt=0, le=100),
+    radius_km: float = Query(default=10, gt=0, le=25),
     max_price_cents: int | None = None,
     verified: bool | None = None,
     place: str | None = Query(default=None, pattern="^(indoor|outdoor)$"),  # где тренер готов заниматься
@@ -143,7 +143,7 @@ def list_venues(
     sport: str | None = None,
     lat: float | None = Query(default=None, ge=-90, le=90),
     lon: float | None = Query(default=None, ge=-180, le=180),
-    radius_km: float = Query(default=10, gt=0, le=100),
+    radius_km: float = Query(default=10, gt=0, le=25),
     free: bool | None = None,  # true: только бесплатные, false: только платные
     indoor: bool | None = None,  # true: в зале/помещении, false: на улице
     limit: int = Query(default=30, ge=1, le=300),
@@ -180,7 +180,7 @@ def my_venues(db: Session = Depends(get_db), user: User = Depends(current_user))
 def sync_osm(
     lat: float = Query(ge=-90, le=90),
     lon: float = Query(ge=-180, le=180),
-    radius_km: float = Query(default=10, gt=0, le=100),
+    radius_km: float = Query(default=10, gt=0, le=25),
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ):

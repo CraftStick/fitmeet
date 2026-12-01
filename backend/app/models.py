@@ -1,7 +1,7 @@
 """Модель данных. Все даты хранятся как наивное UTC-время."""
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, false, true, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, false, true, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -30,6 +30,9 @@ class User(Base):
     # Необязательные данные спортсмена: нужны, если тренер занимается только с определённым полом или уровнем.
     gender: Mapped[str | None] = mapped_column(String(10), nullable=True)  # female|male
     level: Mapped[str | None] = mapped_column(String(12), nullable=True)  # beginner|intermediate|advanced
+    avatar: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)  # своё фото, уже уменьшенное на клиенте
+    avatar_mime: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    avatar_v: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # версия: меняется при смене фото, сбрасывает кэш
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # для статуса «в сети» в чате
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 

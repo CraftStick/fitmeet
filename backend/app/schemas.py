@@ -54,6 +54,7 @@ class MeOut(ORM):
     is_admin: bool
     gender: str | None = None
     level: str | None = None
+    avatar_v: int = 0  # 0 — фото нет
 
 
 class MePatch(BaseModel):
@@ -104,6 +105,7 @@ class TrainerOut(BaseModel):
     client_gender: str = "any"
     levels: list[str] = ["beginner", "intermediate", "advanced"]
     distance_km: float | None = None
+    avatar_v: int = 0
 
 
 # ---------- venues ----------
@@ -349,3 +351,4 @@ class ChatOut(BaseModel):
     other_typing: bool = False
     pinned: bool = False
     last_deleted: bool = False
+    other_avatar_v: int = 0

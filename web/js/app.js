@@ -70,6 +70,10 @@ function renderNav(active) {
 // Направление перехода: между вкладками — вправо/влево по порядку, вглубь — справа, назад на вкладку — слева.
 const ORDER = TABS;
 let prevPath = null;
+const stack = []; // экраны приложения по порядку; «назад» работает, если в стеке больше одного
+let replacing = false;
+window.__fmDepth = () => stack.length;
+window.addEventListener('fm:replace', () => { replacing = true; });
 function slideFrom(prev, next) {
   if (!prev) return 0;
   const a = ORDER.indexOf(prev.split('/')[1]), b = ORDER.indexOf(next.split('/')[1]);
@@ -116,6 +120,9 @@ async function route() {
     view.classList.add('vin');
     nav.hidden = !(withNav && auth.loggedIn);
     if (withNav) renderNav(path.split('/')[1]);
+    if (replacing) { stack[Math.max(stack.length - 1, 0)] = path; replacing = false; }
+    else if (stack.length > 1 && stack[stack.length - 2] === path) stack.pop();
+    else if (stack[stack.length - 1] !== path) stack.push(path);
     prevPath = path;
     return;
   }

@@ -26,11 +26,12 @@ function messageOf(detail, status) {
 async function send(method, path, { body, params, bearer } = {}) {
   const qs = params ? '?' + new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')) : '';
   const headers = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const raw = typeof Blob !== 'undefined' && body instanceof Blob;
+  if (body !== undefined) headers['Content-Type'] = raw ? (body.type || 'application/octet-stream') : 'application/json';
   if (bearer) headers.Authorization = 'Bearer ' + bearer;
   let res;
   try {
-    res = await fetch(BASE + path + qs, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(BASE + path + qs, { method, headers, body: body === undefined ? undefined : raw ? body : JSON.stringify(body) });
   } catch {
     throw new ApiError(0, 'Нет соединения с сервером');
   }
@@ -64,3 +65,4 @@ export const post = (p, body) => api('POST', p, { body: body ?? {} });
 export const put = (p, body, params) => api('PUT', p, { body, params });
 export const patch = (p, body) => api('PATCH', p, { body });
 export const del = (p, params) => api('DELETE', p, { params });
+export const putBlob = (p, blob) => api('PUT', p, { body: blob });
