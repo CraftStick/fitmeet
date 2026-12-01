@@ -280,3 +280,22 @@ def test_refresh_token_cannot_be_used_as_access(env):
     assert c.get("/api/v1/me", headers={"Authorization": f"Bearer {t['refresh_token']}"}).status_code == 401
     new = c.post("/api/v1/auth/refresh", json={"refresh_token": t["refresh_token"]}).json()
     assert c.get("/api/v1/me", headers={"Authorization": f"Bearer {new['access_token']}"}).status_code == 200
+
+
+def test_my_venues_includes_unpublished(env):
+    w = setup_world(env)
+    mine = w.owner.get("/me/venues").json()
+    assert [v["id"] for v in mine] == [w.venue["id"]]
+    pending = w.owner.post("/venues", {"name": "Новый корт", "type": "paid", "lat": 52.5, "lon": 13.4, "price_cents": 900, "sports": ["tennis"]}).json()
+    ids = {v["id"]: v["moderation_status"] for v in w.owner.get("/me/venues").json()}
+    assert ids[pending["id"]] == "pending"
+    assert w.athlete.get("/me/venues").json() == []
+
+
+def test_admin_lists_assigned_visits(env):
+    w = setup_world(env)
+    v = w.admin.post("/admin/visits", {"target_type": "trainer", "target_id": w.trainer.me["id"], "courier_partner": "Kurier GmbH"}).json()
+    assert [x["id"] for x in w.admin.get("/admin/visits").json()] == [v["id"]]
+    assert w.athlete.get("/admin/visits").status_code == 403
+    w.admin.post(f"/admin/visits/{v['id']}/result", {"result": "done"})
+    assert w.admin.get("/admin/visits").json() == []

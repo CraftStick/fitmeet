@@ -21,6 +21,8 @@ docker run -d --name fm-pg -e POSTGRES_PASSWORD=t -e POSTGRES_DB=fm -p 55432:543
 TEST_DATABASE_URL=postgresql+psycopg://postgres:t@localhost:55432/fm .venv/bin/python -m pytest -q
 ```
 
+Фронтенд лежит в `../web` и раздаётся этим же сервером на `/`, API на `/api/v1`. Демо-данные: `python scripts/seed_demo.py http://localhost:8000`.
+
 ## Запуск (PostgreSQL, три контейнера)
 
 ```bash

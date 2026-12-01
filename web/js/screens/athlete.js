@@ -1,0 +1,213 @@
+import { auth, get, post, patch } from '../api.js';
+import { t, setLocale, locale, LOCALES } from '../i18n.js';
+import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge } from '../ui.js';
+import { state, loadMe, getLoc, setLoc, locate, SPORTS } from '../state.js';
+
+const rerender = () => window.dispatchEvent(new Event('fm:rerender'));
+
+// ---------- вход ----------
+export function login() {
+  let phone = '+49', step = 1, devCode = '';
+  const box = h('div');
+  function draw() {
+    const err = h('div', { class: 'err' });
+    const phoneIn = h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', value: phone, placeholder: '+491512345678' });
+    const codeIn = h('input', { class: 'otp', inputmode: 'numeric', maxlength: 4, autocomplete: 'one-time-code', value: devCode, placeholder: '••••' });
+    const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {
+      err.textContent = '';
+      if (step === 1) {
+        phone = phoneIn.value.trim();
+        const r = await post('/auth/otp/request', { phone });
+        devCode = r.dev_code || '';
+        step = 2; draw();
+      } else {
+        const tok = await post('/auth/otp/verify', { phone, code: codeIn.value.trim() });
+        auth.set({ access_token: tok.access_token, refresh_token: tok.refresh_token });
+        state.me = null;
+        location.hash = '#/search';
+        rerender();
+      }
+    }) }, step === 1 ? t('get_code') : t('sign_in'));
+    box.replaceChildren(
+      h('div', { class: 'center', style: 'margin:30px 0 26px' }, h('div', { class: 'logo' }, 'Fit', h('i', null, 'Meet')), h('p', { class: 'muted' }, t('tagline'))),
+      chips(LOCALES.map((l) => [l, l.toUpperCase()]), locale(), (l) => { setLocale(l); draw(); }),
+      h('div', { class: 'card' },
+        step === 1 ? [field(t('phone'), phoneIn), h('p', { class: 'small muted' }, t('phone_hint'))]
+          : [h('p', null, t('code_sent').replace('{p}', phone)), devCode && h('p', { class: 'badge lime' }, t('dev_code') + ': ' + devCode), field(t('code'), codeIn)],
+        err, h('div', { class: 'btns' }, btn, step === 2 && h('button', { class: 'btn ghost', onClick: () => { step = 1; draw(); } }, t('change_phone')))),
+    );
+    (step === 1 ? phoneIn : codeIn).addEventListener('keydown', (e) => e.key === 'Enter' && btn.click());
+  }
+  draw();
+  return h('div', null, box);
+}
+
+export function onboarding() {
+  const name = h('input', { autocomplete: 'name', placeholder: t('name_ph'), value: state.me?.name || '' });
+  const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {
+    if (name.value.trim().length < 2) throw new Error(t('name_required'));
+    await patch('/me', { name: name.value.trim(), locale: locale() });
+    await loadMe();
+    location.hash = '#/search';
+  }) }, t('continue'));
+  return h('div', null,
+    h('h1', null, t('welcome')), h('p', { class: 'muted' }, t('welcome_text')),
+    chips(LOCALES.map((l) => [l, l.toUpperCase()]), locale(), (l) => { setLocale(l); rerender(); }),
+    h('div', { class: 'card' }, field(t('name'), name), btn));
+}
+
+// ---------- поиск ----------
+const filters = { sport: '', radius: 10, verified: false, free: false };
+const sportLabel = (s) => t('sport_' + s);
+
+export function search(tab = 'trainers') {
+  const root = h('div');
+  const loc = getLoc();
+  const head = h('div');
+  const list = h('div');
+  const locBtn = h('button', { class: 'chip', onClick: () => run(locBtn, async () => {
+    try { await locate(); toast(t('located')); rerender(); } catch { toast(t('loc_denied'), true); }
+  }) }, '📍 ' + t('locate'));
+
+  const sportSel = h('select', { onChange: (e) => { filters.sport = e.target.value; draw(); } },
+    h('option', { value: '' }, t('all_sports')), SPORTS.map((s) => h('option', { value: s, selected: filters.sport === s }, sportLabel(s))));
+  const radiusSel = h('select', { onChange: (e) => { filters.radius = +e.target.value; draw(); } },
+    [3, 5, 10, 25, 50].map((r) => h('option', { value: r, selected: filters.radius === r }, `${r} ${t('km')}`)));
+  const flag = tab === 'trainers'
+    ? h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: filters.verified, onChange: (e) => { filters.verified = e.target.checked; draw(); } }), t('only_verified'))
+    : h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: filters.free, onChange: (e) => { filters.free = e.target.checked; draw(); } }), t('only_free'));
+
+  head.append(
+    h('h1', null, t('search_title')),
+    h('div', { class: 'row between wrap', style: 'margin-bottom:10px' }, h('span', { class: 'muted small' }, '📍 ' + (loc.label || `${loc.lat.toFixed(2)}, ${loc.lon.toFixed(2)}`)), locBtn),
+    seg([['trainers', t('trainers')], ['venues', t('venues')], ['map', t('map')]], tab, (k) => (location.hash = '#/search/' + k)),
+    h('div', { class: 'row' }, h('div', { class: 'grow' }, sportSel), h('div', { style: 'width:120px' }, radiusSel)),
+    h('div', { style: 'margin-top:12px' }, tab === 'map' ? null : flag),
+  );
+  root.append(head, list);
+
+  async function draw() {
+    list.replaceChildren(h('p', { class: 'muted center' }, '…'));
+    const base = { lat: loc.lat, lon: loc.lon, radius_km: filters.radius, sport: filters.sport || undefined };
+    if (tab === 'trainers') {
+      const rows = await get('/trainers', { ...base, verified: filters.verified || undefined });
+      list.replaceChildren(...(rows.length ? rows.map(trainerRow) : [empty(t('no_trainers'), t('no_results_hint'))]));
+    } else {
+      const rows = await get('/venues', { ...base, free: filters.free || undefined });
+      if (tab === 'venues') {
+        list.replaceChildren(
+          h('button', { class: 'btn dark', style: 'margin-bottom:12px', onClick: () => (location.hash = '#/add-street-venue') }, '+ ' + t('add_street')),
+          ...(rows.length ? rows.map(venueRow) : [empty(t('no_venues'), t('no_results_hint'))]));
+      } else drawMap(list, rows, loc);
+    }
+  }
+  draw().catch((e) => toast(e.message, true));
+  return root;
+}
+
+function drawMap(list, venues, loc) {
+  if (!window.L) { list.replaceChildren(empty(t('map_unavailable'))); return; }
+  const el = h('div', { class: 'map' });
+  list.replaceChildren(el, ...(venues.length ? [] : [empty(t('no_venues'), t('no_results_hint'))]));
+  const map = L.map(el).setView([loc.lat, loc.lon], 12);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  L.circleMarker([loc.lat, loc.lon], { radius: 8, color: '#163300', fillColor: '#9FE870', fillOpacity: 1 }).addTo(map).bindTooltip(t('you_are_here'));
+  if (venues.length) map.fitBounds(L.latLngBounds([[loc.lat, loc.lon], ...venues.map((v) => [v.lat, v.lon])]).pad(0.2), { maxZoom: 15 });
+  for (const v of venues) {
+    const pop = h('div', null, h('b', null, v.name), h('div', null, v.price_cents ? money(v.price_cents, v.currency) : t('free')), h('a', { href: '#/venue/' + v.id }, t('details') + ' →'));
+    L.marker([v.lat, v.lon]).addTo(map).bindPopup(pop);
+  }
+  setTimeout(() => map.invalidateSize(), 50);
+}
+
+const dist = (d) => (d == null ? '' : `${d < 10 ? d.toFixed(1) : Math.round(d)} ${t('km')}`);
+
+function trainerRow(x) {
+  return h('a', { class: 'card', href: '#/trainer/' + x.id },
+    h('div', { class: 'row' }, h('div', { class: 'avatar' }, initials(x.name)),
+      h('div', { class: 'grow' }, h('div', { class: 'title' }, x.name),
+        h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · ')),
+        x.verified_personally && h('span', { class: 'badge lime', style: 'margin-top:6px' }, '✓ ' + t('verified'))),
+      h('div', { style: 'text-align:right' }, h('div', { class: 'price' }, money(x.price_cents, x.currency)), h('div', { class: 'muted small' }, dist(x.distance_km)))));
+}
+
+function venueRow(v) {
+  return h('a', { class: 'card', href: '#/venue/' + v.id },
+    h('div', { class: 'row' }, h('div', { class: 'avatar v' }, v.type === 'free_outdoor' ? '🌳' : '🏟'),
+      h('div', { class: 'grow' }, h('div', { class: 'title' }, v.name), h('div', { class: 'muted small' }, v.address || t('vt_' + v.type)), v.verified_personally && h('span', { class: 'badge lime', style: 'margin-top:6px' }, '✓ ' + t('verified'))),
+      h('div', { style: 'text-align:right' }, h('div', { class: 'price' }, v.price_cents ? money(v.price_cents, v.currency) : t('free')), h('div', { class: 'muted small' }, dist(v.distance_km)))));
+}
+
+// ---------- карточки ----------
+export function slotsView(slots, note) {
+  if (!slots.length) return h('p', { class: 'muted small' }, t('no_slots'));
+  const byDay = {};
+  slots.forEach((s) => (byDay[s.weekday] ||= []).push(`${hhmm(s.start_min)}–${hhmm(s.end_min)}`));
+  return h('div', null, h('dl', { class: 'kv' }, Object.keys(byDay).sort().map((d) => [h('dt', null, t('wd_' + d)), h('dd', null, byDay[d].join(', '))])), note && h('p', { class: 'muted small' }, note));
+}
+
+export async function trainerCard(id) {
+  const [x, reviews, slots] = await Promise.all([get('/trainers/' + id), get(`/trainers/${id}/reviews`), get('/availability', { owner_type: 'trainer', owner_id: id })]);
+  return h('div', null, topbar(x.name, '#/search'),
+    h('div', { class: 'hero' }, h('div', { class: 'row' }, h('div', { class: 'avatar', style: 'background:var(--lime);color:var(--forest)' }, initials(x.name)), h('div', null, h('div', { class: 'price', style: 'color:#fff' }, money(x.price_cents, x.currency) + ' / ' + t('hour')), h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · ')))),
+      x.verified_personally && h('div', { style: 'margin-top:12px' }, h('span', { class: 'badge lime' }, '✓ ' + t('verified')))),
+    x.bio && h('div', { class: 'card' }, h('p', { style: 'margin:0' }, x.bio)),
+    h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' }, h('dt', null, t('experience')), h('dd', null, `${x.experience_years} ${t('years')}`), h('dt', null, t('radius')), h('dd', null, `${x.radius_km} ${t('km')}`))),
+    h('h2', null, t('availability')), h('div', { class: 'card' }, slotsView(slots, t('slots_note'))),
+    h('h2', null, `${t('reviews')} (${reviews.length})`),
+    reviews.length ? reviews.map((r) => h('div', { class: 'card' }, h('div', { class: 'row between' }, h('b', null, '★'.repeat(r.stars)), h('span', { class: 'muted small' }, new Date(r.created_at + 'Z').toLocaleDateString(locale()))), r.text && h('p', { style: 'margin:6px 0 0' }, r.text))) : h('p', { class: 'muted' }, t('no_reviews')),
+    h('div', { class: 'btns' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/book/' + id) }, t('book'))));
+}
+
+export async function venueCard(id) {
+  const [v, slots] = await Promise.all([get('/venues/' + id), get('/availability', { owner_type: 'venue', owner_id: id })]);
+  return h('div', null, topbar(v.name, '#/search/venues'),
+    h('div', { class: 'hero' }, h('div', { class: 'price', style: 'color:#fff' }, v.price_cents ? money(v.price_cents, v.currency) + ' / ' + t('hour') : t('free')), h('div', { class: 'muted' }, t('vt_' + v.type)),
+      v.verified_personally && h('div', { style: 'margin-top:12px' }, h('span', { class: 'badge lime' }, '✓ ' + t('verified')))),
+    h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' }, v.address && [h('dt', null, t('address')), h('dd', null, v.address)], v.hours && [h('dt', null, t('hours')), h('dd', null, v.hours)], h('dt', null, t('sports')), h('dd', null, v.sports.map(sportLabel).join(', ')))),
+    v.type !== 'free_outdoor' && [h('h2', null, t('availability')), h('div', { class: 'card' }, slotsView(slots))],
+    h('div', { class: 'btns' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/search/trainers') }, t('find_trainer_here'))));
+}
+
+// ---------- заявка ----------
+export async function booking(trainerId, venueId) {
+  const loc = getLoc();
+  const [x, near, chosen] = await Promise.all([get('/trainers/' + trainerId), get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 50 }), venueId ? get('/venues/' + venueId) : null]);
+  const venues = [...near];
+  if (chosen && !venues.some((v) => v.id === chosen.id)) venues.unshift(chosen);
+  const nextDay = new Date(Date.now() + 2 * 864e5); nextDay.setHours(18, 0, 0, 0);
+  const local = new Date(nextDay.getTime() - nextDay.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+
+  const sport = h('select', null, x.sports.map((s) => h('option', { value: s }, sportLabel(s))));
+  const venue = h('select', null, h('option', { value: '' }, t('no_venue')), venues.filter((v) => v.sports.some((s) => x.sports.includes(s))).map((v) => h('option', { value: v.id, selected: chosen && v.id === chosen.id }, `${v.name} · ${v.price_cents ? money(v.price_cents, v.currency) : t('free')}`)));
+  const when = h('input', { type: 'datetime-local', value: local });
+  const dur = h('select', null, [30, 45, 60, 90, 120].map((m) => h('option', { value: m, selected: m === 60 }, `${m} ${t('min')}`)));
+  const weeks = h('select', null, [1, 2, 4, 8, 12, 26].map((w) => h('option', { value: w }, w === 1 ? t('once') : `${t('weekly')} · ${w} ${t('weeks_n')}`)));
+  const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {
+    if (!when.value) throw new Error(t('pick_time'));
+    const r = await post('/requests', { trainer_id: +trainerId, venue_id: venue.value ? +venue.value : null, sport: sport.value, start_at: new Date(when.value).toISOString(), duration_min: +dur.value, weeks: +weeks.value });
+    toast(t('request_sent'));
+    location.hash = '#/request/' + r.id;
+  }) }, t('send_request'));
+  return h('div', null, topbar(t('booking'), '#/trainer/' + trainerId),
+    h('div', { class: 'card row' }, h('div', { class: 'avatar' }, initials(x.name)), h('div', { class: 'grow' }, h('div', { class: 'title' }, x.name), h('div', { class: 'muted small' }, money(x.price_cents, x.currency) + ' / ' + t('hour')))),
+    h('div', { class: 'card' }, field(t('sport'), sport), field(t('venue'), venue), field(t('datetime'), when), field(t('duration'), dur), field(t('repeat'), weeks), h('p', { class: 'muted small' }, t('flow_hint'))),
+    h('div', { class: 'btns' }, btn));
+}
+
+export async function review(instanceId) {
+  let stars = 5; const tags = new Set();
+  const text = h('textarea', { placeholder: t('review_ph'), maxlength: 1000 });
+  const starsEl = h('div', { class: 'stars' });
+  const drawStars = () => starsEl.replaceChildren(...[1, 2, 3, 4, 5].map((n) => h('button', { class: n <= stars ? 'on' : '', 'aria-label': n, onClick: () => { stars = n; drawStars(); } }, '★')));
+  drawStars();
+  const tagsEl = h('div', { class: 'chips' });
+  const drawTags = () => tagsEl.replaceChildren(...['punctual', 'professional', 'friendly', 'clean', 'convenient'].map((k) => h('button', { class: 'chip' + (tags.has(k) ? ' on' : ''), onClick: () => { tags.has(k) ? tags.delete(k) : tags.add(k); drawTags(); } }, t('tag_' + k))));
+  drawTags();
+  const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {
+    await post('/reviews', { instance_id: +instanceId, stars, tags: [...tags], text: text.value });
+    toast(t('review_thanks'));
+    location.hash = '#/schedule';
+  }) }, t('send_review'));
+  return h('div', null, topbar(t('review_title'), '#/schedule'), h('div', { class: 'card' }, starsEl, tagsEl, field(t('comment'), text), h('p', { class: 'muted small' }, t('review_moderated'))), h('div', { class: 'btns' }, btn));
+}

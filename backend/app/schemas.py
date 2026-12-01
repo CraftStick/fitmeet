@@ -89,6 +89,7 @@ class TrainerOut(BaseModel):
     bio: str
     experience_years: int
     verified_personally: bool
+    moderation_status: str = "published"
     distance_km: float | None = None
 
 
@@ -131,6 +132,7 @@ class VenueOut(ORM):
     sports: list[str]
     verified_personally: bool
     moderation_status: str
+    reject_reason: str = ""
     distance_km: float | None = None
 
 
@@ -191,6 +193,9 @@ class RequestOut(ORM):
     trainer_price_cents: int
     venue_price_cents: int
     currency: str
+    athlete_name: str = ""
+    trainer_name: str = ""
+    venue_name: str = ""
     participations: list[ParticipationOut] = []
     instances: list[InstanceOut] = []
 
@@ -205,6 +210,9 @@ class ScheduleItem(BaseModel):
     trainer_id: int
     venue_id: int | None
     my_party: str
+    athlete_name: str = ""
+    trainer_name: str = ""
+    venue_name: str = ""
 
 
 # ---------- reviews, notifications ----------

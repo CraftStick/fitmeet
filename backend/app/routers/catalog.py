@@ -50,7 +50,7 @@ def _trainer_out(profile: TrainerProfile, user: User, lat: float | None, lon: fl
     return TrainerOut(
         id=user.id, name=user.name, sports=profile.sports, price_cents=profile.price_cents, currency=profile.currency,
         radius_km=profile.radius_km, bio=profile.bio, experience_years=profile.experience_years,
-        verified_personally=profile.verified_personally, distance_km=dist,
+        verified_personally=profile.verified_personally, moderation_status=profile.moderation_status, distance_km=dist,
     )
 
 
@@ -149,6 +149,13 @@ def list_venues(
         out = [v for v in out if v.distance_km <= radius_km]
         out.sort(key=lambda v: v.distance_km)
     return out[offset : offset + limit]
+
+
+@router.get("/me/venues", response_model=list[VenueOut])
+def my_venues(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Площадки, которые добавил или которыми владеет пользователь, в том числе ещё на модерации."""
+    q = select(Venue).where((Venue.owner_id == user.id) | (Venue.submitted_by == user.id)).order_by(Venue.id)
+    return [_venue_out(v, None, None) for v in db.scalars(q)]
 
 
 @router.get("/venues/{venue_id}", response_model=VenueOut)

@@ -1,0 +1,107 @@
+// Переводы: ключ -> [ru, en, de]. Тексты уведомлений лежат в notif_texts.js (из backend).
+export const LOCALES = ['ru', 'en', 'de'];
+let cur = LOCALES.includes(localStorage.getItem('fm_locale')) ? localStorage.getItem('fm_locale') : (LOCALES.find((l) => (navigator.language || '').startsWith(l)) || 'ru');
+
+export const locale = () => cur;
+export function setLocale(l) {
+  if (!LOCALES.includes(l)) return;
+  cur = l;
+  localStorage.setItem('fm_locale', l);
+  document.documentElement.lang = l;
+}
+export function t(key) {
+  const v = K[key];
+  if (!v) return key;
+  return v[LOCALES.indexOf(cur)] || v[0];
+}
+
+const K = {
+  // навигация
+  nav_search: ['Поиск', 'Search', 'Suche'], nav_requests: ['Заявки', 'Requests', 'Anfragen'], nav_schedule: ['Расписание', 'Schedule', 'Kalender'],
+  nav_notifications: ['События', 'Alerts', 'Hinweise'], nav_profile: ['Профиль', 'Profile', 'Profil'],
+  // общее
+  back: ['Назад', 'Back', 'Zurück'], error: ['Что-то пошло не так', 'Something went wrong', 'Etwas ist schiefgelaufen'], retry: ['Повторить', 'Retry', 'Erneut versuchen'],
+  save: ['Сохранить', 'Save', 'Speichern'], saved: ['Сохранено', 'Saved', 'Gespeichert'], saved_moderation: ['Сохранено. Появится в поиске после проверки модератором', 'Saved. It will appear in search after moderator review', 'Gespeichert. Erscheint nach der Prüfung durch einen Moderator in der Suche'],
+  continue: ['Продолжить', 'Continue', 'Weiter'], details: ['Подробнее', 'Details', 'Details'], free: ['Бесплатно', 'Free', 'Kostenlos'], hour: ['час', 'hour', 'Std.'], min: ['мин', 'min', 'Min.'], km: ['км', 'km', 'km'],
+  years: ['лет', 'years', 'Jahre'], name: ['Имя', 'Name', 'Name'], status: ['Статус', 'Status', 'Status'], reason: ['Причина', 'Reason', 'Grund'], comment: ['Комментарий', 'Comment', 'Kommentar'],
+  language: ['Язык', 'Language', 'Sprache'], settings: ['Настройки', 'Settings', 'Einstellungen'], logout: ['Выйти', 'Log out', 'Abmelden'], not_found: ['Не найдено', 'Not found', 'Nicht gefunden'],
+  // вход
+  tagline: ['Тренер и площадка в одном приложении', 'Trainer and venue in one app', 'Trainer und Sportstätte in einer App'],
+  phone: ['Телефон', 'Phone', 'Telefon'], phone_hint: ['Международный формат, например +491512345678', 'International format, e.g. +491512345678', 'Internationales Format, z. B. +491512345678'],
+  get_code: ['Получить код', 'Get code', 'Code anfordern'], code: ['Код из SMS', 'SMS code', 'SMS-Code'], code_sent: ['Код отправлен на {p}', 'Code sent to {p}', 'Code gesendet an {p}'],
+  dev_code: ['Тестовый код', 'Test code', 'Testcode'], sign_in: ['Войти', 'Sign in', 'Anmelden'], change_phone: ['Другой номер', 'Change number', 'Andere Nummer'],
+  welcome: ['Добро пожаловать', 'Welcome', 'Willkommen'], welcome_text: ['Как к вам обращаться? Имя увидят тренеры и площадки.', 'What should we call you? Trainers and venues will see it.', 'Wie sollen wir Sie nennen? Trainer und Anlagen sehen den Namen.'],
+  name_ph: ['Например, Иван Крафт', 'e.g. Alex Smith', 'z. B. Max Mustermann'], name_required: ['Введите имя', 'Enter your name', 'Name eingeben'],
+  // поиск
+  search_title: ['Найти занятие', 'Find a session', 'Training finden'], trainers: ['Тренеры', 'Trainers', 'Trainer'], venues: ['Площадки', 'Venues', 'Anlagen'], map: ['Карта', 'Map', 'Karte'],
+  all_sports: ['Все виды спорта', 'All sports', 'Alle Sportarten'], only_verified: ['Только «Проверен лично»', 'Only “Verified in person”', 'Nur „Persönlich geprüft“'], only_free: ['Только бесплатные', 'Free only', 'Nur kostenlose'],
+  locate: ['Определить', 'Locate me', 'Orten'], located: ['Местоположение обновлено', 'Location updated', 'Standort aktualisiert'], loc_denied: ['Нет доступа к геолокации', 'Location access denied', 'Kein Zugriff auf den Standort'],
+  no_trainers: ['Тренеров не найдено', 'No trainers found', 'Keine Trainer gefunden'], no_venues: ['Площадок не найдено', 'No venues found', 'Keine Anlagen gefunden'], no_results_hint: ['Увеличьте радиус или смените вид спорта', 'Try a bigger radius or another sport', 'Größeren Radius oder andere Sportart wählen'],
+  add_street: ['Добавить уличную площадку', 'Add an outdoor spot', 'Outdoor-Platz hinzufügen'], map_unavailable: ['Карта недоступна без интернета', 'The map needs an internet connection', 'Die Karte benötigt eine Internetverbindung'], you_are_here: ['Вы здесь', 'You are here', 'Sie sind hier'],
+  verified: ['Проверен лично', 'Verified in person', 'Persönlich geprüft'],
+  // карточки
+  experience: ['Опыт', 'Experience', 'Erfahrung'], radius: ['Выезд', 'Travel radius', 'Einsatzradius'], availability: ['Свободное время', 'Availability', 'Verfügbarkeit'], no_slots: ['Расписание не указано', 'No schedule set', 'Kein Zeitplan hinterlegt'],
+  slots_note: ['Время указано по часовому поясу площадки', 'Times are in the venue’s time zone', 'Zeiten in der Zeitzone der Anlage'], reviews: ['Отзывы', 'Reviews', 'Bewertungen'], no_reviews: ['Пока нет отзывов', 'No reviews yet', 'Noch keine Bewertungen'],
+  book: ['Записаться', 'Book', 'Buchen'], address: ['Адрес', 'Address', 'Adresse'], hours: ['Часы работы', 'Opening hours', 'Öffnungszeiten'], sports: ['Виды спорта', 'Sports', 'Sportarten'], find_trainer_here: ['Найти тренера', 'Find a trainer', 'Trainer finden'],
+  // заявка
+  booking: ['Запись на занятие', 'Book a session', 'Training buchen'], sport: ['Вид спорта', 'Sport', 'Sportart'], venue: ['Площадка', 'Venue', 'Anlage'], no_venue: ['Без площадки, договоримся', 'No venue, we’ll agree later', 'Ohne Anlage, wir einigen uns'],
+  datetime: ['Дата и время', 'Date and time', 'Datum und Uhrzeit'], duration: ['Длительность', 'Duration', 'Dauer'], repeat: ['Повтор', 'Repeat', 'Wiederholung'], once: ['Разово', 'Once', 'Einmalig'], weekly: ['Каждую неделю', 'Weekly', 'Wöchentlich'], weeks_n: ['нед.', 'wks', 'Wo.'],
+  pick_time: ['Выберите дату и время', 'Pick a date and time', 'Datum und Uhrzeit wählen'], send_request: ['Отправить заявку', 'Send request', 'Anfrage senden'], request_sent: ['Заявка отправлена', 'Request sent', 'Anfrage gesendet'],
+  flow_hint: ['Сначала ответит тренер, потом площадка, затем вы подтверждаете. Без ответа за 24 часа заявка закроется.', 'The trainer replies first, then the venue, then you confirm. With no reply in 24 hours the request closes.', 'Zuerst antwortet der Trainer, dann die Anlage, dann bestätigen Sie. Ohne Antwort schließt die Anfrage nach 24 Stunden.'],
+  // заявки
+  requests_title: ['Заявки', 'Requests', 'Anfragen'], as_athlete: ['Спортсмен', 'Athlete', 'Sportler'], as_trainer: ['Тренер', 'Trainer', 'Trainer'], as_venue: ['Площадка', 'Venue', 'Anlage'],
+  waiting_you: ['Ждут вашего ответа: {n}', 'Waiting for your reply: {n}', 'Warten auf Ihre Antwort: {n}'], your_turn: ['Ваш ход', 'Your turn', 'Sie sind dran'],
+  no_requests: ['Заявок пока нет', 'No requests yet', 'Noch keine Anfragen'], no_requests_hint: ['Найдите тренера и отправьте первую заявку', 'Find a trainer and send your first request', 'Finden Sie einen Trainer und senden Sie die erste Anfrage'],
+  when: ['Когда', 'When', 'Wann'], price: ['Цена', 'Price', 'Preis'], approvals: ['Согласования', 'Approvals', 'Zustimmungen'], dates: ['Даты', 'Dates', 'Termine'],
+  agree: ['Согласен', 'Agree', 'Zusagen'], decline: ['Отклонить', 'Decline', 'Ablehnen'], venue_agree: ['Корт свободен, подтверждаю', 'Venue is free, confirm', 'Anlage frei, bestätigen'],
+  accept_counter: ['Принять другое время', 'Accept new time', 'Neue Zeit annehmen'], confirm_final: ['Подтвердить занятие', 'Confirm session', 'Einheit bestätigen'], counter_offer: ['Предложено другое время', 'A different time was proposed', 'Andere Zeit vorgeschlagen'],
+  counter_title: ['Предложить другое время', 'Propose another time', 'Andere Zeit vorschlagen'], new_time: ['Новое время', 'New time', 'Neue Zeit'], send_counter: ['Отправить предложение', 'Send proposal', 'Vorschlag senden'], comment_ph: ['Необязательно', 'Optional', 'Optional'],
+  cancel_request: ['Отменить заявку', 'Cancel request', 'Anfrage stornieren'], cancel_confirm: ['Отменить заявку? Будущие занятия серии отменятся.', 'Cancel the request? Future sessions of the series will be cancelled.', 'Anfrage stornieren? Künftige Termine der Serie entfallen.'],
+  cancel_date: ['Отменить', 'Cancel', 'Absagen'], cancel_date_confirm: ['Отменить только это занятие?', 'Cancel only this session?', 'Nur diesen Termin absagen?'],
+  late_cancel_confirm: ['До занятия меньше 24 часов, отмена будет отмечена как поздняя. Отменить?', 'Less than 24 hours left, so this will be marked as a late cancellation. Cancel?', 'Weniger als 24 Stunden, die Absage wird als spät markiert. Absagen?'],
+  late: ['поздно', 'late', 'spät'], cancelled_toast: ['Отменено', 'Cancelled', 'Storniert'], done_toast: ['Готово', 'Done', 'Erledigt'],
+  payment_stub: ['Оплата в этой версии показывается как пример и не списывается.', 'Payment is only shown as an example in this version and is not charged.', 'Die Zahlung wird in dieser Version nur beispielhaft angezeigt und nicht abgebucht.'],
+  d_pending: ['ждём', 'pending', 'offen'], d_agreed: ['согласен', 'agreed', 'zugesagt'], d_declined: ['отказ', 'declined', 'abgelehnt'], d_countered: ['другое время', 'other time', 'andere Zeit'],
+  st_sent: ['Отправлена', 'Sent', 'Gesendet'], st_trainer_agreed: ['Тренер согласен', 'Trainer agreed', 'Trainer zugesagt'], st_venue_agreed: ['Площадка согласна', 'Venue agreed', 'Anlage zugesagt'], st_confirmed: ['Подтверждено', 'Confirmed', 'Bestätigt'],
+  st_counter: ['Другое время', 'New time proposed', 'Andere Zeit'], st_declined: ['Отклонена', 'Declined', 'Abgelehnt'], st_cancelled: ['Отменена', 'Cancelled', 'Storniert'], st_expired: ['Просрочена', 'Expired', 'Abgelaufen'], st_done: ['Проведено', 'Completed', 'Abgeschlossen'],
+  st_published: ['Опубликовано', 'Published', 'Veröffentlicht'], st_pending: ['На проверке', 'In review', 'In Prüfung'], st_rejected: ['Отклонено', 'Rejected', 'Abgelehnt'],
+  // расписание, уведомления, отзыв
+  schedule_title: ['Расписание', 'Schedule', 'Kalender'], no_sessions: ['Занятий пока нет', 'No sessions yet', 'Noch keine Termine'], no_sessions_hint: ['Подтверждённые занятия появятся здесь', 'Confirmed sessions will show up here', 'Bestätigte Termine erscheinen hier'], leave_review: ['Оставить отзыв', 'Leave a review', 'Bewerten'],
+  notifications_title: ['Уведомления', 'Notifications', 'Hinweise'], mark_read: ['Прочитано', 'Mark read', 'Gelesen'], no_notifications: ['Пока ничего нового', 'Nothing new yet', 'Noch nichts Neues'],
+  review_title: ['Как прошло занятие?', 'How was the session?', 'Wie war die Einheit?'], review_ph: ['Что понравилось, что можно улучшить', 'What went well, what could be better', 'Was lief gut, was könnte besser sein'], send_review: ['Отправить отзыв', 'Send review', 'Bewertung senden'],
+  review_thanks: ['Спасибо! Отзыв появится после проверки', 'Thanks! Your review will appear after moderation', 'Danke! Die Bewertung erscheint nach der Prüfung'], review_moderated: ['Отзывы проходят проверку модератором', 'Reviews are checked by a moderator', 'Bewertungen werden von einem Moderator geprüft'],
+  tag_punctual: ['Пунктуальный', 'Punctual', 'Pünktlich'], tag_professional: ['Профессионал', 'Professional', 'Professionell'], tag_friendly: ['Доброжелательный', 'Friendly', 'Freundlich'], tag_clean: ['Чисто', 'Clean', 'Sauber'], tag_convenient: ['Удобно добираться', 'Easy to reach', 'Gut erreichbar'],
+  // профиль
+  profile_title: ['Профиль', 'Profile', 'Profil'], notif_channels: ['Куда присылать уведомления', 'Notification channels', 'Benachrichtigungskanäle'], ch_push: ['Push', 'Push', 'Push'], ch_email: ['E-mail', 'E-mail', 'E-Mail'],
+  email_needed: ['Укажите e-mail или отключите канал', 'Enter an e-mail or turn the channel off', 'E-Mail angeben oder Kanal deaktivieren'], enable_push: ['Включить push на этом устройстве', 'Enable push on this device', 'Push auf diesem Gerät aktivieren'],
+  push_unsupported: ['Браузер не поддерживает push. На iPhone добавьте приложение на экран «Домой»', 'This browser does not support push. On iPhone add the app to the Home Screen first', 'Dieser Browser unterstützt kein Push. Auf dem iPhone zuerst zum Home-Bildschirm hinzufügen'],
+  push_not_configured: ['На сервере не настроены push-ключи', 'Push keys are not configured on the server', 'Auf dem Server sind keine Push-Schlüssel konfiguriert'], push_denied: ['Разрешение на уведомления не выдано', 'Notification permission was not granted', 'Benachrichtigungen wurden nicht erlaubt'], push_on: ['Push включены', 'Push enabled', 'Push aktiviert'],
+  trainer_cabinet: ['Кабинет тренера', 'Trainer account', 'Trainer-Konto'], trainer_on: ['Профиль создан', 'Profile created', 'Profil angelegt'], trainer_off: ['Станьте тренером на платформе', 'Become a trainer on the platform', 'Werden Sie Trainer auf der Plattform'],
+  venue_cabinet: ['Кабинет площадки', 'Venue account', 'Anlagen-Konto'], venue_on: ['Площадки добавлены', 'Venues added', 'Anlagen hinzugefügt'], venue_off: ['Добавьте корт, зал или студию', 'Add a court, gym or studio', 'Platz, Halle oder Studio hinzufügen'],
+  admin_title: ['Модерация', 'Moderation', 'Moderation'], admin_sub: ['Проверка людей, мест и отзывов', 'People, places and reviews', 'Personen, Orte und Bewertungen'],
+  // тренер
+  bio: ['О себе', 'About you', 'Über Sie'], bio_ph: ['Опыт, подход, кому подойдёт', 'Experience, approach, who it suits', 'Erfahrung, Ansatz, für wen geeignet'], price_hour: ['Цена за час, €', 'Price per hour, €', 'Preis pro Stunde, €'], radius_km: ['Радиус выезда, км', 'Travel radius, km', 'Einsatzradius, km'],
+  base_point: ['Базовая точка', 'Base point', 'Standort'], pick_sport: ['Выберите хотя бы один вид спорта', 'Pick at least one sport', 'Mindestens eine Sportart wählen'], trainer_intro: ['Заполните профиль. Он появится в поиске после проверки.', 'Fill in your profile. It appears in search after review.', 'Profil ausfüllen. Es erscheint nach der Prüfung in der Suche.'],
+  verify_title: ['Значок «Проверен лично»', 'The “Verified in person” badge', 'Das Abzeichen „Persönlich geprüft“'], verify_text: ['К вам приедет курьер сервиса, проверит документы и выдаст значок. Такие тренеры выше в поиске.', 'A service courier will visit, check your documents and issue the badge. Verified trainers rank higher in search.', 'Ein Kurier des Dienstes besucht Sie, prüft die Dokumente und vergibt das Abzeichen. Geprüfte Trainer stehen weiter oben.'],
+  save_slots: ['Сохранить расписание', 'Save schedule', 'Zeitplan speichern'],
+  wd_0: ['Пн', 'Mon', 'Mo'], wd_1: ['Вт', 'Tue', 'Di'], wd_2: ['Ср', 'Wed', 'Mi'], wd_3: ['Чт', 'Thu', 'Do'], wd_4: ['Пт', 'Fri', 'Fr'], wd_5: ['Сб', 'Sat', 'Sa'], wd_6: ['Вс', 'Sun', 'So'],
+  // площадки
+  no_my_venues: ['Площадок пока нет', 'No venues yet', 'Noch keine Anlagen'], no_my_venues_hint: ['Добавьте первую, её проверит модератор', 'Add the first one, a moderator will review it', 'Fügen Sie die erste hinzu, ein Moderator prüft sie'], add_venue: ['Добавить площадку', 'Add a venue', 'Anlage hinzufügen'],
+  venue_requests: ['Заявки на площадку', 'Venue requests', 'Anfragen für die Anlage'], open_requests: ['Открыть заявки', 'Open requests', 'Anfragen öffnen'], venue_name_ph: ['Название', 'Name', 'Name'], address_ph: ['Улица, город', 'Street, city', 'Straße, Stadt'],
+  use_my_location: ['Моё местоположение', 'Use my location', 'Mein Standort'], submit_review: ['Отправить на проверку', 'Submit for review', 'Zur Prüfung einreichen'],
+  street_intro: ['Знаете хорошее место для тренировок? Добавьте его, и после проверки оно появится на карте для всех.', 'Know a good place to train? Add it, and after review it shows up on the map for everyone.', 'Kennen Sie einen guten Trainingsplatz? Fügen Sie ihn hinzu, nach der Prüfung erscheint er für alle auf der Karte.'],
+  street_hint: ['Бесплатная площадка без владельца: согласие площадки не требуется.', 'A free spot without an owner: no venue approval needed.', 'Kostenloser Platz ohne Betreiber: keine Zustimmung der Anlage nötig.'],
+  venue_slots_note: ['Время по часовому поясу {tz}', 'Times in time zone {tz}', 'Zeiten in der Zeitzone {tz}'],
+  vt_paid: ['Платная площадка', 'Paid venue', 'Kostenpflichtige Anlage'], vt_fitness_center: ['Фитнес-центр', 'Fitness center', 'Fitnessstudio'], vt_free_outdoor: ['Уличная, бесплатная', 'Outdoor, free', 'Outdoor, kostenlos'],
+  // админка
+  q_venues: ['Места', 'Places', 'Orte'], q_trainers: ['Люди', 'People', 'Personen'], q_reviews: ['Отзывы', 'Reviews', 'Bewertungen'], q_visits: ['Визиты', 'Visits', 'Besuche'], queue_empty: ['Очередь пуста', 'The queue is empty', 'Die Warteschlange ist leer'],
+  publish: ['Опубликовать', 'Publish', 'Veröffentlichen'], reject: ['Отклонить', 'Reject', 'Ablehnen'], published: ['Опубликовано', 'Published', 'Veröffentlicht'], rejected: ['Отклонено', 'Rejected', 'Abgelehnt'],
+  reason_ph: ['Причина отказа', 'Reason for rejection', 'Ablehnungsgrund'], reason_required: ['Укажите причину отказа', 'Enter a reason', 'Grund angeben'],
+  reason_photo: ['Нет фото', 'No photo', 'Kein Foto'], reason_docs: ['Документы не подтверждены', 'Documents not confirmed', 'Dokumente nicht bestätigt'], reason_dup: ['Дубликат', 'Duplicate', 'Duplikat'], reason_wrong_place: ['Неверное место', 'Wrong location', 'Falscher Ort'], reason_rules: ['Нарушает правила', 'Breaks the rules', 'Verstößt gegen die Regeln'],
+  courier_ph: ['Курьер-партнёр', 'Courier partner', 'Kurier-Partner'], assign_visit: ['Назначить визит', 'Assign visit', 'Besuch zuweisen'], visit_assigned: ['Визит назначен', 'Visit assigned', 'Besuch zugewiesen'], no_visits: ['Нет назначенных визитов', 'No visits assigned', 'Keine Besuche zugewiesen'],
+  visit_pass: ['Проверка пройдена', 'Passed', 'Bestanden'], visit_fail: ['Не пройдена', 'Failed', 'Nicht bestanden'], visit_done: ['Значок выдан', 'Badge issued', 'Abzeichen vergeben'],
+  run_maintenance: ['Запустить служебные задачи', 'Run maintenance jobs', 'Wartungsjobs starten'], maint_done: ['Просрочено заявок: {a}, проведено занятий: {b}', 'Expired requests: {a}, completed sessions: {b}', 'Abgelaufene Anfragen: {a}, abgeschlossene Einheiten: {b}'],
+  // виды спорта
+  sport_tennis: ['Теннис', 'Tennis', 'Tennis'], sport_padel: ['Падел', 'Padel', 'Padel'], sport_running: ['Бег', 'Running', 'Laufen'], sport_yoga: ['Йога', 'Yoga', 'Yoga'], sport_fitness: ['Фитнес', 'Fitness', 'Fitness'],
+  sport_swimming: ['Плавание', 'Swimming', 'Schwimmen'], sport_football: ['Футбол', 'Football', 'Fußball'], sport_basketball: ['Баскетбол', 'Basketball', 'Basketball'], sport_boxing: ['Бокс', 'Boxing', 'Boxen'], sport_crossfit: ['Кроссфит', 'CrossFit', 'CrossFit'],
+};

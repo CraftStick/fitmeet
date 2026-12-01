@@ -35,6 +35,9 @@ def _wf(fn, *args, **kwargs):
 
 def _out(db: Session, req: SessionRequest) -> RequestOut:
     out = RequestOut.model_validate(req)
+    out.athlete_name = getattr(db.get(User, req.athlete_id), "name", "")
+    out.trainer_name = getattr(db.get(User, req.trainer_id), "name", "")
+    out.venue_name = db.get(Venue, req.venue_id).name if req.venue_id else ""
     out.participations = [ParticipationOut.model_validate(p) for p in db.scalars(select(Participation).where(Participation.request_id == req.id))]
     out.instances = [InstanceOut.model_validate(i) for i in db.scalars(select(SessionInstance).where(SessionInstance.request_id == req.id).order_by(SessionInstance.starts_at))]
     return out
@@ -129,6 +132,7 @@ def schedule(
         items.append(ScheduleItem(
             instance_id=inst.id, request_id=req.id, starts_at=inst.starts_at, duration_min=req.duration_min, status=inst.status,
             sport=req.sport, trainer_id=req.trainer_id, venue_id=req.venue_id, my_party=party_of(req, venue, user),
+            athlete_name=getattr(db.get(User, req.athlete_id), "name", ""), trainer_name=getattr(db.get(User, req.trainer_id), "name", ""), venue_name=venue.name if venue else "",
         ))
     return items
 

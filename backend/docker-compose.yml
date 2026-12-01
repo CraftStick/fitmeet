@@ -30,7 +30,7 @@ services:
       retries: 10
 
   api:
-    build: .
+    build: {context: .., dockerfile: backend/Dockerfile}
     depends_on:
       db:
         condition: service_healthy
@@ -45,7 +45,7 @@ services:
 
   # Просроченные заявки, проведённые занятия, рассылка push и e-mail.
   worker:
-    build: .
+    build: {context: .., dockerfile: backend/Dockerfile}
     depends_on:
       api:
         condition: service_healthy

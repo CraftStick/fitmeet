@@ -1,11 +1,12 @@
 FROM python:3.12-slim
 WORKDIR /srv
 ENV PYTHONUNBUFFERED=1
-COPY requirements.txt .
+COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY alembic.ini .
-COPY alembic ./alembic
-COPY app ./app
+COPY backend/alembic.ini .
+COPY backend/alembic ./alembic
+COPY backend/app ./app
+COPY web ./web
 RUN useradd -m app && chown -R app /srv
 USER app
 EXPOSE 8000

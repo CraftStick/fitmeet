@@ -60,6 +60,11 @@ def moderate(kind: str, item_id: int, body: ModerationIn, db: Session = Depends(
     return {"id": item_id, "status": status}
 
 
+@router.get("/visits", response_model=list[VisitOut])
+def list_visits(status: str = "assigned", db: Session = Depends(get_db)):
+    return db.scalars(select(VerificationVisit).where(VerificationVisit.status == status).order_by(VerificationVisit.id)).all()
+
+
 @router.post("/visits", response_model=VisitOut, status_code=201)
 def assign_visit(body: VisitIn, db: Session = Depends(get_db), admin: User = Depends(admin_user)):
     target = db.get(TrainerProfile, body.target_id) if body.target_type == "trainer" else db.get(Venue, body.target_id)
