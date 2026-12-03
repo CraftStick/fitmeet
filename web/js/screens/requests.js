@@ -7,7 +7,7 @@ import { flowEl, flowBar } from '../flow.js';
 
 const rerender = () => window.dispatchEvent(new Event('fm:rerender'));
 const ACTIVE = ['sent', 'counter', 'trainer_agreed', 'venue_agreed'];
-let listRole = null;
+let listRole = null, listUser = null;
 
 export const partyOf = (r, role) => (r.athlete_id === state.me.id ? 'athlete' : r.trainer_id === state.me.id ? 'trainer' : role || 'venue');
 // Нужен ли ответ от меня сейчас.
@@ -18,6 +18,7 @@ const other = (r, party) => (party === 'athlete' ? [r.trainer_name, r.venue_name
 
 export async function list() {
   const roles = ['athlete', ...(hasRole('trainer') ? ['trainer'] : []), ...(hasRole('venue') ? ['venue'] : [])];
+  if (listUser !== state.me.id) { listUser = state.me.id; listRole = null; } // вошли под другим аккаунтом
   if (!listRole) {
     // Первый заход: открываем роль, где что-то ждёт ответа; иначе первую роль с заявками.
     const all = await Promise.all(roles.map(async (r) => [r, await get('/requests', { role: r })]));
@@ -25,7 +26,9 @@ export async function list() {
     listRole = (waiting || all.find(([, rs]) => rs.length) || [roles[0]])[0];
   }
   if (!roles.includes(listRole)) listRole = 'athlete';
-  const rows = await get('/requests', { role: listRole });
+  // сначала то, что ждёт моего ответа, потом идущие согласования, подтверждённые и в конце история
+  const rank = (r) => (needsMe(r, listRole) ? 0 : ACTIVE.includes(r.status) ? 1 : r.status === 'confirmed' ? 2 : 3);
+  const rows = (await get('/requests', { role: listRole })).sort((a, b) => rank(a) - rank(b));
   const wait = rows.filter((r) => needsMe(r, listRole)).length;
   return h('div', null, h('div', { class: 'row between' }, h('h1', null, t('requests_title')), bellLink(state.unread)),
     roles.length > 1 && chips(roles.map((r) => [r, t('as_' + r)]), listRole, (r) => { listRole = r; rerender(); }),
@@ -37,7 +40,7 @@ export async function list() {
         h('div', { class: 'muted small', style: 'margin:2px 0 6px' }, other(r, party)),
         h('div', { class: 'row between' }, h('span', null, fmtDateTime(r.start_at), r.weeks > 1 && h('span', { class: 'muted' }, ` · ${r.weeks} ${t('weeks_n')}`)), needsMe(r, party) && h('span', { class: 'badge lime' }, t('your_turn'))),
         ACTIVE.includes(r.status) && flowBar(r));
-    }) : empty(t('no_requests'), t('no_requests_hint')));
+    }) : empty(t('no_requests'), t(listRole === 'athlete' ? 'no_requests_hint' : 'no_requests_hint_' + listRole)));
 }
 
 export async function detail(id) {
@@ -59,7 +62,8 @@ export async function detail(id) {
   } else if (party === 'athlete' && (r.status === 'counter' || r.status === 'venue_agreed')) {
     actions.append(mk('', r.status === 'counter' ? t('accept_counter') : t('confirm_final'), () => act('agree')), mk('danger', t('decline'), () => act('decline')));
   }
-  if (ACTIVE.includes(r.status) || r.status === 'confirmed') {
+  // «Отменить» не нужна там, где уже есть «Отклонить»: это одно и то же действие
+  if ((ACTIVE.includes(r.status) || r.status === 'confirmed') && !needsMe(r, party)) {
     actions.append(mk('ghost', t('cancel_request'), async () => { if (confirm(t('cancel_confirm'))) { await post(`/requests/${id}/cancel`); toast(t('cancelled_toast')); rerender(); } }));
   }
 
@@ -96,11 +100,12 @@ function instanceRow(i) {
 }
 
 // Расписание: календарь месяца, точки на днях с занятиями, по нажатию на день — подробности.
-export async function schedule() {
+export async function schedule(day) {
   const now = new Date();
   const dk = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-  let view = new Date(now.getFullYear(), now.getMonth(), 1);
-  let selected = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const asked = day ? new Date(day + 'T00:00') : now; // #/schedule/2026-12-05 с главной
+  let view = new Date(asked.getFullYear(), asked.getMonth(), 1);
+  let selected = new Date(asked.getFullYear(), asked.getMonth(), asked.getDate());
   const cache = new Map(); // 'год-месяц' -> занятия
   const loadMonth = async (m) => {
     const key = `${m.getFullYear()}-${m.getMonth()}`;

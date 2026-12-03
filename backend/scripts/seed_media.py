@@ -172,7 +172,7 @@ def user(db, phone: str, name: str) -> User:
 def past_session(db, athlete: User, trainer: User, sport: str, days_ago: int) -> SessionInstance:
     price = db.get(TrainerProfile, trainer.id).price_cents
     start = (utcnow() - timedelta(days=days_ago)).replace(hour=16, minute=0, second=0, microsecond=0)
-    req = SessionRequest(athlete_id=athlete.id, trainer_id=trainer.id, sport=sport, start_at=start, status="confirmed",
+    req = SessionRequest(athlete_id=athlete.id, trainer_id=trainer.id, sport=sport, start_at=start, status="done",
                          trainer_price_cents=price, last_activity_at=start, created_at=start - timedelta(days=3))
     db.add(req)
     db.flush()

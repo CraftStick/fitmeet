@@ -34,7 +34,7 @@ export async function home() {
   const [sched, reqLists, trainers, venues] = await Promise.all([
     get('/schedule').catch(() => []),
     Promise.all(roles.map(async (r) => [r, await get('/requests', { role: r }).catch(() => [])])),
-    get('/trainers', { lat: loc.lat, lon: loc.lon, radius_km: 25 }).catch(() => []),
+    get('/trainers', { lat: loc.lat, lon: loc.lon, radius_km: 25, for_gender: me.gender || undefined }).catch(() => []),
     get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 25, free: true, limit: 6 }).catch(() => []),
   ]);
   const now = new Date();
@@ -78,10 +78,11 @@ export async function home() {
     h('div', { class: 'row between' }, h('div', { class: 'title' }, t('h_week')), h('a', { href: '#/schedule', class: 'small link' }, t('h_calendar'))),
     h('div', { class: 'weekstrip' }, days.map((d) => {
       const n = inWeek.filter((s) => sameDay(parseDt(s.starts_at), d)).length;
-      return h('a', { class: 'wday' + (sameDay(d, now) ? ' today' : '') + (n ? ' has' : ''), href: '#/schedule' },
+      return h('a', { class: 'wday' + (sameDay(d, now) ? ' today' : '') + (n ? ' has' : ''), href: `#/schedule/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` },
         h('span', { class: 'wkn' }, new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(d)), h('span', { class: 'wkd' }, String(d.getDate())), h('i', { class: 'wdot' + (n ? ' on' : '') }));
     })),
-    h('div', { class: 'goal' }, h('div', { class: 'row between small' }, h('span', null, icon('bolt'), t('h_goal').replace('{g}', WEEK_GOAL)), h('b', null, `${Math.min(count, WEEK_GOAL)}/${WEEK_GOAL}`)),
+    // цель на неделю — для тех, кто занимается сам, а не для тренера или владельца площадки
+    roles.length > 1 ? null : h('div', { class: 'goal' }, h('div', { class: 'row between small' }, h('span', null, icon('bolt'), t('h_goal').replace('{g}', WEEK_GOAL)), h('b', null, `${Math.min(count, WEEK_GOAL)}/${WEEK_GOAL}`)),
       h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })),
       h('div', { class: 'muted small' }, count >= WEEK_GOAL ? t('h_goal_done') : t('h_goal_left').replace('{n}', WEEK_GOAL - count))));
 

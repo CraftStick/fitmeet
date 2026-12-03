@@ -116,7 +116,7 @@ export function search(tab = 'trainers') {
     if (tab === 'trainers') {
       const found = await get('/trainers', { ...base, place: filters.tplace || undefined, for_gender: state.me?.gender || undefined });
       const at = filters.at;
-      const rows = at ? found.filter((x) => x.sports.some((s) => at.sports.includes(s))) : found;
+      const rows = at ? found.filter((x) => fits(x, at)) : found;
       list.replaceChildren(...(rows.length ? rows.map(trainerRow) : [empty(t('no_trainers'), t('no_results_hint'))]));
     } else {
       const rows = await get('/venues', { ...base, limit: tab === 'map' ? 300 : shown, indoor: filters.place ? filters.place === 'indoor' : undefined, free: filters.price ? filters.price === 'free' : undefined });
@@ -201,6 +201,9 @@ export function writeButton(userId, label = t('write_trainer')) {
   return b;
 }
 
+// Подходит ли тренер к площадке, для которой его ищут: общий вид спорта и согласен на зал / улицу
+const fits = (x, at) => !!at && x.sports.some((s) => at.sports.includes(s)) && x.places.includes(at.place);
+
 const REVIEW_TAGS = ['punctual', 'professional', 'friendly', 'clean', 'convenient'];
 const PLACE_TAGS = ['clean', 'convenient', 'equipment', 'coating', 'lighting', 'showers', 'spacious', 'crowded'];
 
@@ -223,14 +226,14 @@ export async function trainerCard(id) {
   const [x, reviews, slots] = await Promise.all([get('/trainers/' + id), get(`/trainers/${id}/reviews`), get('/availability', { owner_type: 'trainer', owner_id: id })]);
   return h('div', null, topbar(x.name, '#/search'),
     h('div', { class: 'hero' }, h('div', { class: 'row' }, avatarEl(x.name, x.id, x.avatar_v, '', 'background:var(--lime);color:var(--forest)'), h('div', null, h('div', { class: 'price', style: 'color:#fff' }, money(x.price_cents, x.currency) + ' / ' + t('hour')), h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · ')), ratingEl(x, 'onhero')))),
+    h('div', { class: 'btns', style: 'margin:0 0 14px' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/book/' + id + (fits(x, filters.at) && filters.at.id ? '/' + filters.at.id : '')) }, t('book')), writeButton(id)),
     x.bio && h('div', { class: 'card' }, h('p', { style: 'margin:0' }, x.bio)),
     h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' }, h('dt', null, t('experience')), h('dd', null, expText(x.experience_months ?? x.experience_years * 12)), h('dt', null, t('radius')), h('dd', null, `${t('up_to')} ${x.radius_km} ${t('km')}`),
       h('dt', null, t('trains_at')), h('dd', null, x.places.map((p) => t(p === 'indoor' ? 'indoor' : 'outdoor')).join(', ')),
       h('dt', null, t('trains_whom')), h('dd', null, withWhom(x)))),
     h('h2', null, t('availability')), h('div', { class: 'card' }, slotsView(slots, t('slots_note'))),
     h('h2', null, `${t('reviews')} (${reviews.length})`),
-    reviewList(reviews),
-    h('div', { class: 'btns' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/book/' + id) }, t('book')), writeButton(id)));
+    reviewList(reviews));
 }
 
 export async function venueCard(id) {
@@ -244,9 +247,9 @@ export async function venueCard(id) {
     h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' }, v.address && [h('dt', null, t('address')), h('dd', null, v.address)], v.hours && [h('dt', null, t('hours')), h('dd', null, v.hours)], h('dt', null, t('sports')), h('dd', null, v.sports.map(sportLabel).join(', ')))),
     v.type !== 'free_outdoor' && !unclaimed(v) && [h('h2', null, t('availability')), h('div', { class: 'card' }, slotsView(slots))],
     h('div', { class: 'btns' }, h('button', { class: 'btn', onClick: () => {
-      // тренеров показываем только по видам спорта этой площадки
-      filters.sport = v.sports.length === 1 ? v.sports[0] : '';
-      filters.at = v.sports.length > 1 ? { name: v.name, sports: v.sports } : null;
+      // ищем тренера именно для этой площадки; при записи она уже будет выбрана
+      filters.sport = '';
+      filters.at = { id: bookable(v) ? v.id : null, name: v.name, sports: v.sports, place: v.indoor ? 'indoor' : 'outdoor' };
       location.hash = '#/search/trainers';
     } }, t('find_trainer_here'))),
     h('h2', null, `${t('reviews')} (${v.reviews_count})`),

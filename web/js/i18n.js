@@ -99,7 +99,7 @@ const K = {
   verified: ['Проверен лично', 'Verified in person', 'Persönlich geprüft'],
   // карточки
   own_km: ['Свой', 'Custom', 'Eigene'], search_radius: ['Расстояние', 'Distance', 'Entfernung'], experience: ['Опыт', 'Experience', 'Erfahrung'], radius: ['Выезд', 'Travel radius', 'Einsatzradius'], availability: ['Свободное время', 'Availability', 'Verfügbarkeit'], no_slots: ['Расписание не указано', 'No schedule set', 'Kein Zeitplan hinterlegt'],
-  slots_note: ['Время указано по часовому поясу площадки', 'Times are in the venue’s time zone', 'Zeiten in der Zeitzone der Anlage'], reviews: ['Отзывы', 'Reviews', 'Bewertungen'], no_reviews: ['Пока нет отзывов', 'No reviews yet', 'Noch keine Bewertungen'],
+  slots_note: ['Время местное, там, где занимается тренер', 'Local time where the trainer works', 'Ortszeit des Trainers'], reviews: ['Отзывы', 'Reviews', 'Bewertungen'], no_reviews: ['Пока нет отзывов', 'No reviews yet', 'Noch keine Bewertungen'],
   book: ['Записаться', 'Book', 'Buchen'], address: ['Адрес', 'Address', 'Adresse'], hours: ['Часы работы', 'Opening hours', 'Öffnungszeiten'], sports: ['Виды спорта', 'Sports', 'Sportarten'], find_trainer_here: ['Найти тренера', 'Find a trainer', 'Trainer finden'],
   // заявка
   booking: ['Запись на занятие', 'Book a session', 'Training buchen'], sport: ['Вид спорта', 'Sport', 'Sportart'], venue: ['Площадка', 'Venue', 'Anlage'], no_venue: ['Без площадки, договоримся', 'No venue, we’ll agree later', 'Ohne Anlage, wir einigen uns'],
@@ -111,6 +111,8 @@ const K = {
   // заявки
   requests_title: ['Заявки', 'Requests', 'Anfragen'], as_athlete: ['Спортсмен', 'Athlete', 'Sportler'], as_trainer: ['Тренер', 'Trainer', 'Trainer'], as_venue: ['Площадка', 'Venue', 'Anlage'],
   waiting_you: ['Ждут вашего ответа: {n}', 'Waiting for your reply: {n}', 'Warten auf Ihre Antwort: {n}'], your_turn: ['Ваш ход', 'Your turn', 'Sie sind dran'],
+  no_requests_hint_trainer: ['Когда спортсмен захочет записаться к вам, заявка появится здесь', 'Requests from athletes will appear here', 'Anfragen von Sportlern erscheinen hier'], no_requests_hint_venue: ['Когда кто-то запишется на вашу площадку, заявка появится здесь', 'Requests for your venue will appear here', 'Anfragen für deine Anlage erscheinen hier'],
+  have_venue: ['У меня есть площадка', 'I have a venue', 'Ich habe eine Anlage'],
   no_requests: ['Заявок пока нет', 'No requests yet', 'Noch keine Anfragen'], no_requests_hint: ['Найдите тренера и отправьте первую заявку', 'Find a trainer and send your first request', 'Finden Sie einen Trainer und senden Sie die erste Anfrage'],
   when: ['Когда', 'When', 'Wann'], price: ['Цена', 'Price', 'Preis'], approvals: ['Согласования', 'Approvals', 'Zustimmungen'], dates: ['Даты', 'Dates', 'Termine'],
   agree: ['Согласен', 'Agree', 'Zusagen'], decline: ['Отклонить', 'Decline', 'Ablehnen'], venue_agree: ['Корт свободен, подтверждаю', 'Venue is free, confirm', 'Anlage frei, bestätigen'],
@@ -145,7 +147,7 @@ const K = {
   push_unsupported: ['Браузер не поддерживает push. На iPhone добавьте приложение на экран «Домой»', 'This browser does not support push. On iPhone add the app to the Home Screen first', 'Dieser Browser unterstützt kein Push. Auf dem iPhone zuerst zum Home-Bildschirm hinzufügen'],
   push_not_configured: ['На сервере не настроены push-ключи', 'Push keys are not configured on the server', 'Auf dem Server sind keine Push-Schlüssel konfiguriert'], push_denied: ['Разрешение на уведомления не выдано', 'Notification permission was not granted', 'Benachrichtigungen wurden nicht erlaubt'], push_on: ['Push включены', 'Push enabled', 'Push aktiviert'],
   trainer_cabinet: ['Кабинет тренера', 'Trainer account', 'Trainer-Konto'], trainer_on: ['Профиль создан', 'Profile created', 'Profil angelegt'], trainer_off: ['Станьте тренером на платформе', 'Become a trainer on the platform', 'Werden Sie Trainer auf der Plattform'],
-  venue_cabinet: ['Кабинет площадки', 'Venue account', 'Anlagen-Konto'], venue_on: ['Площадки добавлены', 'Venues added', 'Anlagen hinzugefügt'], venue_off: ['Добавьте корт, зал или студию', 'Add a court, gym or studio', 'Platz, Halle oder Studio hinzufügen'],
+  venue_cabinet: ['Кабинет площадки', 'Venue account', 'Anlagen-Konto'], venue_on: ['Мои площадки и расписание', 'My venues and opening hours', 'Meine Anlagen und Zeiten'], venue_off: ['Добавьте корт, зал или студию', 'Add a court, gym or studio', 'Platz, Halle oder Studio hinzufügen'],
   admin_title: ['Модерация', 'Moderation', 'Moderation'], admin_sub: ['Проверка людей, мест и отзывов', 'People, places and reviews', 'Personen, Orte und Bewertungen'],
   // тренер
   bio: ['О себе', 'About you', 'Über Sie'], bio_ph: ['Опыт, подход, кому подойдёт', 'Experience, approach, who it suits', 'Erfahrung, Ansatz, für wen geeignet'], price_hour: ['Цена за час', 'Price per hour', 'Preis pro Stunde'], currency_label: ['Валюта', 'Currency', 'Währung'], cur_EUR: ['Евро €', 'Euro €', 'Euro €'], cur_USD: ['Доллар $', 'US dollar $', 'US-Dollar $'], cur_RUB: ['Рубль ₽', 'Russian ruble ₽', 'Russischer Rubel ₽'], radius_km: ['Выезжаю до, км', 'I travel up to, km', 'Ich fahre bis zu, km'], up_to: ['до', 'up to', 'bis zu'],
@@ -162,7 +164,7 @@ const K = {
   venue_slots_note: ['Время по часовому поясу {tz}', 'Times in time zone {tz}', 'Zeiten in der Zeitzone {tz}'],
   vt_paid: ['Платная площадка', 'Paid venue', 'Kostenpflichtige Anlage'], vt_fitness_center: ['Фитнес-центр', 'Fitness center', 'Fitnessstudio'], vt_free_outdoor: ['Уличная, бесплатная', 'Outdoor, free', 'Outdoor, kostenlos'],
   // админка
-  q_venues: ['Места', 'Places', 'Orte'], q_trainers: ['Люди', 'People', 'Personen'], q_reviews: ['Отзывы', 'Reviews', 'Bewertungen'], q_visits: ['Визиты', 'Visits', 'Besuche'], queue_empty: ['Очередь пуста', 'The queue is empty', 'Die Warteschlange ist leer'],
+  q_venues: ['Места', 'Places', 'Orte'], q_trainers: ['Тренеры', 'Trainers', 'Trainer'], q_reviews: ['Отзывы', 'Reviews', 'Bewertungen'], q_visits: ['Визиты', 'Visits', 'Besuche'], queue_empty: ['Очередь пуста', 'The queue is empty', 'Die Warteschlange ist leer'],
   publish: ['Опубликовать', 'Publish', 'Veröffentlichen'], reject: ['Отклонить', 'Reject', 'Ablehnen'], published: ['Опубликовано', 'Published', 'Veröffentlicht'], rejected: ['Отклонено', 'Rejected', 'Abgelehnt'],
   reason_ph: ['Причина отказа', 'Reason for rejection', 'Ablehnungsgrund'], reason_required: ['Укажите причину отказа', 'Enter a reason', 'Grund angeben'],
   reason_photo: ['Нет фото', 'No photo', 'Kein Foto'], reason_docs: ['Документы не подтверждены', 'Documents not confirmed', 'Dokumente nicht bestätigt'], reason_dup: ['Дубликат', 'Duplicate', 'Duplikat'], reason_wrong_place: ['Неверное место', 'Wrong location', 'Falscher Ort'], reason_rules: ['Нарушает правила', 'Breaks the rules', 'Verstößt gegen die Regeln'],

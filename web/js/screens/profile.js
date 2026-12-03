@@ -13,8 +13,9 @@ export async function profile() {
   const name = h('input', { value: me.name, autocomplete: 'name' });
   const email = h('input', { type: 'email', value: me.email || '', placeholder: 'you@example.com', autocomplete: 'email' });
   const channels = new Set(me.notif_channels);
-  const gender = dropdown([['female', t('g_female')], ['male', t('g_male')]], me.gender || '', { placeholder: t('choose') });
-  const level = dropdown([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], me.level || '', { placeholder: t('choose') });
+  const saveNow = async (data) => { try { await patch('/me', data); await loadMe(); toast(t('saved')); } catch (e) { toast(e.message, true); } };
+  const gender = dropdown([['female', t('g_female')], ['male', t('g_male')]], me.gender || '', { placeholder: t('choose'), onPick: (v) => saveNow({ gender: v }) });
+  const level = dropdown([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], me.level || '', { placeholder: t('choose'), onPick: (v) => saveNow({ level: v }) });
   // Местоположение для поиска: меняется только здесь, сохраняется сразу после выбора адреса.
   const cur0 = getLoc();
   const myLoc = addressPicker({ value: cur0.label || '', point: cur0.label ? cur0 : null, placeholder: t('address_search_ph'), onPick: async (p) => {
@@ -41,7 +42,7 @@ export async function profile() {
   } });
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!email.value.trim()) channels.delete('email'); // без адреса письма слать некуда
-    await patch('/me', { name: name.value.trim(), email: email.value.trim() || null, notif_channels: [...channels], gender: gender.get() || null, level: level.get() || null });
+    await patch('/me', { name: name.value.trim(), email: email.value.trim() || null, notif_channels: [...channels] });
     await loadMe(); toast(t('saved')); rerender();
   }) }, t('save'));
   const saveChannels = () => patch('/me', { notif_channels: [...channels] }).then(loadMe);
@@ -83,11 +84,12 @@ export async function profile() {
     h('div', { class: 'hero' }, h('div', { class: 'row' }, avatarBlock, h('div', null, h('div', { class: 'title', style: 'color:#fff' }, me.name), h('div', { class: 'muted small' }, me.phone),
       h('div', { class: 'photolinks' }, h('button', { type: 'button', class: 'plink', onClick: () => photoInput.click() }, t('change_photo')), me.avatar_v ? h('button', { type: 'button', class: 'plink dim', onClick: removePhoto }, t('remove_photo')) : null)))),
     link('#/trainer-profile', 'dumbbell', hasRole('trainer') ? t('trainer_cabinet') : t('become_trainer')),
-    (hasRole('venue') || me.is_admin) && link('#/my-venues', 'building', t('venue_cabinet'), t('venue_on')),
+    hasRole('venue') || me.is_admin ? link('#/my-venues', 'building', t('venue_cabinet'), t('venue_on')) : link('#/my-venues', 'building', t('have_venue'), t('venue_off')),
     (hasRole('venue') || me.is_admin) && link('#/add-street-venue', 'tree', t('add_street')),
     me.is_admin && link('#/admin', 'shield', t('admin_title'), t('admin_sub')),
     h('h2', null, t('settings')),
-    h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('label', { class: 'f' }, t('language')), locEl, h('label', { class: 'f' }, t('currency_label')), currency, h('label', { class: 'f' }, t('my_location')), myLoc.el, h('p', { class: 'muted small', style: 'margin:8px 0 18px' }, t('my_location_hint')), h('label', { class: 'f' }, t('gender_label')), gender, h('label', { class: 'f' }, t('level_label')), level, h('div', { class: 'btns' }, save)),
+    h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('div', { class: 'btns', style: 'margin:0' }, save)),
+    h('div', { class: 'card' }, h('label', { class: 'f' }, t('language')), locEl, h('label', { class: 'f' }, t('currency_label')), currency, h('label', { class: 'f' }, t('my_location')), myLoc.el, h('p', { class: 'muted small', style: 'margin:8px 0 18px' }, t('my_location_hint')), h('label', { class: 'f' }, t('gender_label')), gender, h('label', { class: 'f' }, t('level_label')), level),
     h('h2', null, t('notif_channels')), h('div', { class: 'card' }, ...('serviceWorker' in navigator ? [pushRow, pushSubs, h('div', { class: 'sep' })] : []), mailRow, mailSubs),
     h('div', { class: 'btns' }, h('button', { class: 'btn danger', onClick: () => { auth.set(null); state.me = null; location.hash = '#/login'; } }, t('logout'))));
 }
@@ -200,10 +202,10 @@ export async function trainerProfile() {
 export async function myVenues() {
   const rows = await get('/me/venues');
   return h('div', null, topbar(t('venue_cabinet'), '#/profile'),
+    h('div', { class: 'btns', style: 'margin:0 0 14px' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/venue-form') }, '+ ' + t('add_venue')),
+      rows.length ? h('a', { class: 'btn ghost', href: '#/requests', style: 'display:block;text-align:center;text-decoration:none' }, t('open_requests')) : null),
     rows.length ? rows.map((v) => h('a', { class: 'card', href: '#/venue-form/' + v.id },
-      h('div', { class: 'row between' }, h('div', { class: 'title' }, v.name), statusBadge(v.moderation_status)), h('div', { class: 'muted small' }, [t('vt_' + v.type), v.address].filter(Boolean).join(' · ')))) : empty(t('no_my_venues'), t('no_my_venues_hint')),
-    h('div', { class: 'btns' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/venue-form') }, '+ ' + t('add_venue'))),
-    h('h2', null, t('venue_requests')), h('a', { class: 'btn ghost', href: '#/requests', style: 'display:block;text-align:center;text-decoration:none' }, t('open_requests')));
+      h('div', { class: 'row between' }, h('div', { class: 'title' }, v.name), statusBadge(v.moderation_status)), h('div', { class: 'muted small' }, [t('vt_' + v.type), v.address].filter(Boolean).join(' · ')))) : empty(t('no_my_venues'), t('no_my_venues_hint')));
 }
 
 async function venueFormImpl(id, streetOnly) {

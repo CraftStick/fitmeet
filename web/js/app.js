@@ -27,7 +27,7 @@ const routes = [
   [/^\/request\/(\d+)$/, R.detail, false],
   [/^\/chats$/, C.list, true],
   [/^\/chat\/(\d+)$/, C.chat, false],
-  [/^\/schedule$/, R.schedule, true],
+  [/^\/schedule(?:\/(\d{4}-\d\d-\d\d))?$/, R.schedule, true],
   [/^\/notifications$/, R.notifications, false],
   [/^\/profile$/, P.profile, true],
   [/^\/trainer-profile$/, P.trainerProfile, false],
