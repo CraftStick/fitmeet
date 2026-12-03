@@ -1,4 +1,6 @@
 """Свои аватарки. Клиент заранее кадрирует фото в квадрат и уменьшает его, сервер хранит готовый файл."""
+import time
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, undefer
@@ -34,7 +36,7 @@ async def put_avatar(request: Request, db: Session = Depends(get_db), user: User
     if mime is None:
         raise HTTPException(415, "Нужен файл JPEG, PNG или WebP")
     user.avatar, user.avatar_mime = data, mime
-    user.avatar_v = (user.avatar_v or 0) + 1
+    user.avatar_v = max((user.avatar_v or 0) + 1, int(time.time()))  # не повторяется и после удаления: кэш не отдаст старое фото
     db.commit()
     return {"avatar_v": user.avatar_v}
 
@@ -42,7 +44,7 @@ async def put_avatar(request: Request, db: Session = Depends(get_db), user: User
 @router.delete("/me/avatar")
 def delete_avatar(db: Session = Depends(get_db), user: User = Depends(current_user)):
     user.avatar, user.avatar_mime = None, ""
-    user.avatar_v = (user.avatar_v or 0) + 1  # версия растёт и при удалении, чтобы сбросить кэш
+    user.avatar_v = 0  # 0 = фото нет
     db.commit()
     return {"avatar_v": 0}
 

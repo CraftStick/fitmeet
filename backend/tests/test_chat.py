@@ -180,18 +180,20 @@ def test_avatar_upload_read_and_delete(env):
     assert w.trainer.get("/me").json()["avatar_v"] == 0
     assert c.get(f"/api/v1/users/{w.trainer.me['id']}/avatar").status_code == 404
     r = c.put("/api/v1/me/avatar", content=JPEG, headers={**h, "Content-Type": "image/jpeg"})
-    assert r.status_code == 200 and r.json()["avatar_v"] == 1
-    assert w.trainer.get("/me").json()["avatar_v"] == 1
+    ver = r.json()["avatar_v"]
+    assert r.status_code == 200 and ver > 0
+    assert w.trainer.get("/me").json()["avatar_v"] == ver
     pub = c.get(f"/api/v1/users/{w.trainer.me['id']}/avatar")  # открыто без токена, для <img>
     assert pub.status_code == 200 and pub.content == JPEG and pub.headers["content-type"] == "image/jpeg"
     assert "immutable" in pub.headers["cache-control"] and pub.headers["x-content-type-options"] == "nosniff"
     # версия видна в списке тренеров и в чате у собеседника
-    assert any(t["id"] == w.trainer.me["id"] and t["avatar_v"] == 1 for t in w.athlete.get("/trainers").json())
+    assert any(t["id"] == w.trainer.me["id"] and t["avatar_v"] == ver for t in w.athlete.get("/trainers").json())
     cid = open_chat(w.athlete, w.trainer.me["id"]).json()["id"]
-    assert w.athlete.get(f"/chats/{cid}").json()["other_avatar_v"] == 1
+    assert w.athlete.get(f"/chats/{cid}").json()["other_avatar_v"] == ver
     # не картинка и слишком большое отклоняются; тип определяем по содержимому, а не по заголовку
     assert c.put("/api/v1/me/avatar", content=b"<svg onload=alert(1)>", headers={**h, "Content-Type": "image/jpeg"}).status_code == 415
     assert c.put("/api/v1/me/avatar", content=JPEG + b"0" * 400_000, headers={**h, "Content-Type": "image/jpeg"}).status_code == 413
     assert c.put("/api/v1/me/avatar", content=JPEG).status_code == 401  # без входа нельзя
     assert c.delete("/api/v1/me/avatar", headers=h).json()["avatar_v"] == 0
+    assert w.trainer.get("/me").json()["avatar_v"] == 0  # приложение не должно думать, что фото ещё есть
     assert c.get(f"/api/v1/users/{w.trainer.me['id']}/avatar").status_code == 404

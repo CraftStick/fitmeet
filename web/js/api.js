@@ -1,4 +1,5 @@
 // Клиент API: токены в localStorage, один автоматический refresh при 401.
+import { t } from './i18n.js';
 const BASE = '/api/v1';
 const KEY = 'fm_tokens';
 let tokens = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -17,10 +18,10 @@ export class ApiError extends Error {
 }
 
 function messageOf(detail, status) {
-  if (!detail) return `Ошибка ${status}`;
+  if (!detail) return `${t('err_code')} ${status}`;
   if (typeof detail === 'string') return detail;
   if (Array.isArray(detail)) return detail.map((d) => (d.msg || '').replace(/^Value error, /, '')).filter(Boolean).join('; ') || `Ошибка ${status}`;
-  return detail.message || `Ошибка ${status}`;
+  return detail.message || `${t('err_code')} ${status}`;
 }
 
 async function send(method, path, { body, params, bearer } = {}) {
@@ -33,7 +34,7 @@ async function send(method, path, { body, params, bearer } = {}) {
   try {
     res = await fetch(BASE + path + qs, { method, headers, body: body === undefined ? undefined : raw ? body : JSON.stringify(body) });
   } catch {
-    throw new ApiError(0, 'Нет соединения с сервером');
+    throw new ApiError(0, t('no_connection'));
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, data && data.detail);

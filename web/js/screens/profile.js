@@ -12,7 +12,7 @@ export async function profile() {
   const me = state.me;
   const name = h('input', { value: me.name, autocomplete: 'name' });
   const email = h('input', { type: 'email', value: me.email || '', placeholder: 'you@example.com', autocomplete: 'email' });
-  let loc = me.locale; const channels = new Set(me.notif_channels);
+  const channels = new Set(me.notif_channels);
   const gender = dropdown([['female', t('g_female')], ['male', t('g_male')]], me.gender || '', { placeholder: t('choose') });
   const level = dropdown([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], me.level || '', { placeholder: t('choose') });
   // Местоположение для поиска: меняется только здесь, сохраняется сразу после выбора адреса.
@@ -33,12 +33,15 @@ export async function profile() {
   const removePhoto = () => run(null, async () => { await del('/me/avatar'); await loadMe(); toast(t('photo_removed')); rerender(); }).catch(() => {});
   const avatarBlock = h('div', { class: 'avwrap' }, avatarEl(me.name || '?', me.id, me.avatar_v, 'big', 'background:var(--lime);color:var(--forest)'),
     h('button', { type: 'button', class: 'avcam', 'aria-label': t('change_photo'), onClick: () => photoInput.click() }, uiIcon('camera')), photoInput);
-  const currency = dropdown(CURRENCIES.map((c) => [c, t('cur_' + c)]), getCurrency());
-  const locEl = dropdown(LOCALES.map((l) => [l, { ru: 'Русский', en: 'English', de: 'Deutsch' }[l]]), loc);
+  // Язык и валюта применяются сразу после выбора, без кнопки «Сохранить»
+  const currency = dropdown(CURRENCIES.map((c) => [c, t('cur_' + c)]), getCurrency(), { onPick: (c) => { setCurrency(c); toast(t('saved')); rerender(); } });
+  const locEl = dropdown(LOCALES.map((l) => [l, { ru: 'Русский', en: 'English', de: 'Deutsch' }[l]]), locale(), { onPick: async (l) => {
+    try { await patch('/me', { locale: l }); await loadMe(); toast(t('saved')); rerender(); }
+    catch (e) { toast(e.message, true); }
+  } });
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!email.value.trim()) channels.delete('email'); // без адреса письма слать некуда
-    setCurrency(currency.get());
-    await patch('/me', { name: name.value.trim(), locale: locEl.get(), email: email.value.trim() || null, notif_channels: [...channels], gender: gender.get() || null, level: level.get() || null });
+    await patch('/me', { name: name.value.trim(), email: email.value.trim() || null, notif_channels: [...channels], gender: gender.get() || null, level: level.get() || null });
     await loadMe(); toast(t('saved')); rerender();
   }) }, t('save'));
   const saveChannels = () => patch('/me', { notif_channels: [...channels] }).then(loadMe);

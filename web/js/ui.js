@@ -138,7 +138,7 @@ export function single(options, value) {
 
 // Выпадающий список-«карусель»: одно поле, внутри вертикальный список.
 // multi: value — Set (меняется на месте), min — минимум выбранных. single: value — строка. get() — текущее значение.
-export function dropdown(options, value, { multi = false, min = 0, anyLabel = '', placeholder = '' } = {}) {
+export function dropdown(options, value, { multi = false, min = 0, anyLabel = '', placeholder = '', onPick } = {}) {
   let cur = value;
   const full = () => multi && anyLabel && options.every(([v]) => cur.has(v));
   const text = () => (multi ? (full() ? anyLabel : options.filter(([v]) => cur.has(v)).map(([, l]) => l).join(', ')) : (options.find(([v]) => v === cur) || ['', ''])[1]);
@@ -154,7 +154,7 @@ export function dropdown(options, value, { multi = false, min = 0, anyLabel = ''
     options.forEach(([v, l]) => {
       const on = multi ? cur.has(v) && !full() : v === cur;
       rows.push(row(v, l, on, () => {
-        if (!multi) { cur = v; draw(); list.hidden = true; btn.blur(); return; }
+        if (!multi) { const changed = v !== cur; cur = v; draw(); list.hidden = true; btn.blur(); if (changed) onPick?.(v); return; }
         if (full()) { cur.clear(); cur.add(v); } else if (cur.has(v)) { if (cur.size > min) cur.delete(v); } else cur.add(v);
         draw();
       }));
