@@ -258,7 +258,7 @@ def my_venue_review(venue_id: int, db: Session = Depends(get_db), user: User = D
     """Можно ли ещё оставить отзыв и в каком состоянии уже оставленный."""
     v = _published_venue(db, venue_id)
     status = db.scalar(select(VenueReview.moderation_status).where(VenueReview.venue_id == venue_id, VenueReview.author_id == user.id))
-    return {"status": status, "can_review": status is None and v.owner_id != user.id}
+    return {"status": status, "can_review": status is None and v.owner_id != user.id, "own": v.owner_id == user.id}
 
 
 @router.post("/venues/{venue_id}/reviews", response_model=ReviewOut, status_code=201)

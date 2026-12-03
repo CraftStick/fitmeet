@@ -31,6 +31,7 @@ async function athleteHome(requests) {
     get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 25, free: true, limit: 6 }).catch(() => []),
   ]);
   const sched = all.filter((s) => s.my_party === 'athlete');
+  const others = trainers.filter((x) => x.id !== me.id);
   const next = upcoming(sched)[0];
   const waiting = requests.filter((r) => needsMe(r, 'athlete'));
   const done = sched.filter((s) => (s.status === 'confirmed' || s.status === 'done') && inThisWeek(s)).length;
@@ -53,6 +54,6 @@ async function athleteHome(requests) {
     waitCard(waiting, (r) => [r.trainer_name, r.venue_name].filter(Boolean).join(' · ')),
     weekCard(t('h_week'), sched, goal),
     quick([['#/search/trainers', 'dumbbell', t('h_q_trainers')], ['#/search/venues', 'building', t('h_q_venues')], ['#/search/map', 'map', t('h_q_map')], ['#/requests', 'doc', t('h_q_requests'), waiting.length]]),
-    near(t('h_near_trainers'), trainers, trainerCard, '#/search/trainers'), near(t('h_near_free'), venues, venueCard, '#/search/venues'), tip,
+    near(t('h_near_trainers'), others, trainerCard, '#/search/trainers'), near(t('h_near_free'), venues, venueCard, '#/search/venues'), tip,
   ];
 }

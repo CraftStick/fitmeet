@@ -116,7 +116,7 @@ export function search(tab = 'trainers') {
     if (tab === 'trainers') {
       const found = await get('/trainers', { ...base, place: filters.tplace || undefined, for_gender: state.me?.gender || undefined });
       const at = filters.at;
-      const rows = at ? found.filter((x) => fits(x, at)) : found;
+      const rows = found.filter((x) => x.id !== state.me.id && (!at || fits(x, at)));
       list.replaceChildren(...(rows.length ? rows.map(trainerRow) : [empty(t('no_trainers'), t('no_results_hint'))]));
     } else {
       const rows = await get('/venues', { ...base, limit: tab === 'map' ? 300 : shown, indoor: filters.place ? filters.place === 'indoor' : undefined, free: filters.price ? filters.price === 'free' : undefined });
@@ -226,7 +226,8 @@ export async function trainerCard(id) {
   const [x, reviews, slots] = await Promise.all([get('/trainers/' + id), get(`/trainers/${id}/reviews`), get('/availability', { owner_type: 'trainer', owner_id: id })]);
   return h('div', null, topbar(x.name, '#/search'),
     h('div', { class: 'hero' }, h('div', { class: 'row' }, avatarEl(x.name, x.id, x.avatar_v, '', 'background:var(--lime);color:var(--forest)'), h('div', null, h('div', { class: 'price', style: 'color:#fff' }, money(x.price_cents, x.currency) + ' / ' + t('hour')), h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · ')), ratingEl(x, 'onhero')))),
-    h('div', { class: 'btns', style: 'margin:0 0 14px' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/book/' + id + (fits(x, filters.at) && filters.at.id ? '/' + filters.at.id : '')) }, t('book')), writeButton(id)),
+    x.id === state.me.id ? h('div', { class: 'btns', style: 'margin:0 0 14px' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/trainer-profile') }, t('edit_card')))
+      : h('div', { class: 'btns', style: 'margin:0 0 14px' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/book/' + id + (fits(x, filters.at) && filters.at.id ? '/' + filters.at.id : '')) }, t('book')), writeButton(id)),
     x.bio && h('div', { class: 'card' }, h('p', { style: 'margin:0' }, x.bio)),
     h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' }, h('dt', null, t('experience')), h('dd', null, expText(x.experience_months ?? x.experience_years * 12)), h('dt', null, t('radius')), h('dd', null, `${t('up_to')} ${x.radius_km} ${t('km')}`),
       h('dt', null, t('trains_at')), h('dd', null, x.places.map((p) => t(p === 'indoor' ? 'indoor' : 'outdoor')).join(', ')),
@@ -246,6 +247,7 @@ export async function venueCard(id) {
     claim && claimBox(v, claim),
     h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' }, v.address && [h('dt', null, t('address')), h('dd', null, v.address)], v.hours && [h('dt', null, t('hours')), h('dd', null, v.hours)], h('dt', null, t('sports')), h('dd', null, v.sports.map(sportLabel).join(', ')))),
     v.type !== 'free_outdoor' && !unclaimed(v) && [h('h2', null, t('availability')), h('div', { class: 'card' }, slotsView(slots))],
+    mine?.own ? h('div', { class: 'btns' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/venue-form/' + id) }, t('edit_venue'))) :
     h('div', { class: 'btns' }, h('button', { class: 'btn', onClick: () => {
       // ищем тренера именно для этой площадки; при записи она уже будет выбрана
       filters.sport = '';
@@ -277,12 +279,18 @@ function claimBox(v, claim) {
 
 // ---------- заявка ----------
 export async function booking(trainerId, venueId) {
+  if (+trainerId === state.me.id) { goReplace('#/trainer/' + trainerId); return h('div'); }
   const loc = getLoc();
   const [x, near, chosen] = await Promise.all([get('/trainers/' + trainerId), get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 25, limit: 200 }), venueId ? get('/venues/' + venueId) : null]);
   const venues = near.filter(bookable);
   if (chosen && bookable(chosen) && !venues.some((v) => v.id === chosen.id)) venues.unshift(chosen);
-  const sport = h('select', null, x.sports.map((s) => h('option', { value: s }, sportLabel(s))));
-  const venue = h('select', null, h('option', { value: '' }, t('no_venue')), venues.filter((v) => v.sports.some((s) => x.sports.includes(s)) && x.places.includes(v.indoor ? 'indoor' : 'outdoor')).slice(0, 60).map((v) => h('option', { value: v.id, selected: chosen && v.id === chosen.id }, `${v.name} · ${priceText(v)}`)));
+  const usable = (v, kind) => v.sports.includes(kind) && x.places.includes(v.indoor ? 'indoor' : 'outdoor');
+  const wanted = (chosen && x.sports.find((k) => usable(chosen, k))) || x.sports[0];
+  const sport = h('select', null, x.sports.map((k) => h('option', { value: k, selected: k === wanted }, sportLabel(k))));
+  const venue = h('select');
+  const fillVenues = (keep) => venue.replaceChildren(h('option', { value: '' }, t('no_venue')),
+    ...venues.filter((v) => usable(v, sport.value)).slice(0, 60).map((v) => h('option', { value: v.id, selected: String(v.id) === String(keep) }, `${v.name} · ${priceText(v)}`)));
+  fillVenues(chosen?.id);
   const dur = h('select', null, [30, 45, 60, 90, 120].map((m) => h('option', { value: m, selected: m === 60 }, `${m} ${t('min')}`)));
   const weeks = h('select', null, [1, 2, 4, 8, 12, 26].map((w) => h('option', { value: w }, w === 1 ? t('once') : `${t('weekly')} · ${w} ${t('weeks_n')}`)));
   // уровень берётся из профиля; предупреждаем заранее, если тренер с ним не работает
@@ -296,6 +304,7 @@ export async function booking(trainerId, venueId) {
   drawHint();
   venue.addEventListener('change', drawHint);
   const slots = slotPicker(trainerId, () => ({ venue_id: venue.value || undefined, duration_min: dur.value, weeks: weeks.value }));
+  sport.addEventListener('change', () => { fillVenues(venue.value); drawHint(); slots.refresh(); });
   for (const el of [venue, dur, weeks]) el.addEventListener('change', () => slots.refresh());
   const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {
     if (!slots.get()) throw new Error(t('pick_slot'));

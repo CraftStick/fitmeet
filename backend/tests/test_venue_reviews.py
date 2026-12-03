@@ -5,13 +5,13 @@ def test_venue_review_goes_through_moderation(env):
     w = setup_world(env)
     vid = w.venue["id"]
     url = f"/venues/{vid}/reviews"
-    assert w.athlete.get(url + "/mine").json() == {"status": None, "can_review": True}
+    assert w.athlete.get(url + "/mine").json() == {"status": None, "can_review": True, "own": False}
     assert w.owner.post(url, {"stars": 5}).status_code == 403  # свою площадку не оценивают
     assert w.athlete.post(url, {"stars": 6}).status_code == 422
     assert w.athlete.post(url, {"stars": 4, "tags": ["clean"], "text": "Чисто"}).status_code == 201
     assert w.athlete.post(url, {"stars": 1}).status_code == 409
     assert w.athlete.get(url).json() == []  # пока не прошёл модерацию
-    assert w.athlete.get(url + "/mine").json() == {"status": "pending", "can_review": False}
+    assert w.athlete.get(url + "/mine").json() == {"status": "pending", "can_review": False, "own": False}
 
     queued = w.admin.get("/admin/queue/venue_reviews").json()
     assert queued[0]["venue_name"] == w.venue["name"]

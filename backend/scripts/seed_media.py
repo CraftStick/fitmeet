@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 from app import wallet  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
-from app.models import Participation, Payout, Review, SessionInstance, SessionRequest, TrainerProfile, User, Venue, VenueReview, utcnow  # noqa: E402
+from app.models import Availability, Participation, Payout, Review, SessionInstance, SessionRequest, TrainerProfile, User, Venue, VenueReview, utcnow  # noqa: E402
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000").rstrip("/") + "/api/v1"
 TRAINERS = {"+491510000011": "anna", "+491510000012": "marco", "+491510000013": "lena"}
@@ -92,6 +92,10 @@ def add_venue_reviews() -> int:
             if not db.scalar(select(Venue.id).where(Venue.name == body["name"])):
                 db.add(Venue(**body, owner_id=None if body["type"] == "free_outdoor" else owner.id, submitted_by=owner.id, moderation_status="published"))
         db.flush()
+        for body in DEMO_VENUES:
+            v = db.scalar(select(Venue).where(Venue.name == body["name"]))
+            if v.type != "free_outdoor" and not db.scalar(select(Availability.id).where(Availability.owner_type == "venue", Availability.owner_id == v.id)):
+                db.add_all(Availability(owner_type="venue", owner_id=v.id, weekday=d, start_min=7 * 60, end_min=23 * 60) for d in range(7))
         phones: dict[str, str] = {}
         for venue_name, rows in VENUE_REVIEWS.items():
             venue = db.scalar(select(Venue).where(Venue.name == venue_name, Venue.source == "user"))

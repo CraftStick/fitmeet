@@ -16,7 +16,7 @@
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from .config import settings
@@ -153,6 +153,9 @@ def create_request(db: Session, athlete: User, trainer_id: int, venue_id: int | 
         if venue.source == "osm" and venue.owner_id is None and venue.type != "free_outdoor":
             raise WorkflowError("venue_unclaimed", "Площадка ещё не подтверждена владельцем. Выберите другую или запишитесь без площадки", 422)
     if venue is not None:
+        # на бесплатной уличной площадке не запрещаем: поляну в парке используют под разное, да и виды спорта в OSM неполные
+        if venue.type != "free_outdoor" and sport not in (venue.sports or []):
+            raise WorkflowError("venue_sport", "На этой площадке нет этого вида спорта", 422)
         place = "indoor" if venue.indoor else "outdoor"
         if place not in (profile.places or []):
             raise WorkflowError("place_mismatch", "Тренер занимается только " + ("в зале" if place == "outdoor" else "на улице"), 422)
@@ -297,7 +300,10 @@ def cancel_request(db: Session, req: SessionRequest, user: User) -> SessionReque
     if req.status not in ACTIVE + ("confirmed",):
         raise WorkflowError("not_active", f"Заявку в статусе «{req.status}» отменить нельзя")
     now = utcnow()
-    for inst in db.scalars(select(SessionInstance).where(SessionInstance.request_id == req.id, SessionInstance.status == "confirmed", SessionInstance.starts_at > now)):
+    ahead = select(SessionInstance).where(SessionInstance.request_id == req.id, SessionInstance.status == "confirmed", SessionInstance.starts_at > now)
+    if req.status == "confirmed" and db.scalars(ahead).first() is None:
+        raise WorkflowError("nothing_to_cancel", "Все занятия уже прошли, отменять нечего")
+    for inst in db.scalars(ahead):
         inst.status = "cancelled"
         inst.cancelled_by = user.id
         inst.late_cancel = inst.starts_at - now < timedelta(hours=settings.free_cancel_h)
@@ -326,11 +332,16 @@ def cancel_instance(db: Session, inst: SessionInstance, user: User) -> SessionIn
     return inst
 
 
-def expire_stale(db: Session, now: datetime | None = None) -> int:
-    """Заявки без ответа дольше response_timeout_h закрываются автоматически."""
+def expire_past(db: Session, now: datetime | None = None) -> int:
+    """Только заявки, чьё время уже наступило: согласовывать там нечего."""
+    return expire_stale(db, now, quiet=False)
+
+
+def expire_stale(db: Session, now: datetime | None = None, quiet: bool = True) -> int:
+    """Заявки без ответа дольше response_timeout_h, а также те, чьё время уже наступило, закрываются автоматически."""
     now = now or utcnow()
-    limit = now - timedelta(hours=settings.response_timeout_h)
-    stale = db.scalars(select(SessionRequest).where(SessionRequest.status.in_(ACTIVE), SessionRequest.last_activity_at < limit)).all()
+    limit = now - timedelta(hours=settings.response_timeout_h) if quiet else datetime.min
+    stale = db.scalars(select(SessionRequest).where(SessionRequest.status.in_(ACTIVE), or_(SessionRequest.last_activity_at < limit, SessionRequest.start_at <= now))).all()
     for req in stale:
         req.status = "expired"
         for uid in {req.athlete_id, req.trainer_id}:

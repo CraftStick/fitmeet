@@ -63,7 +63,8 @@ export async function detail(id) {
     actions.append(mk('', r.status === 'counter' ? t('accept_counter') : t('confirm_final'), () => act('agree')), mk('danger', t('decline'), () => act('decline')));
   }
   // «Отменить» не нужна там, где уже есть «Отклонить»: это одно и то же действие
-  if ((ACTIVE.includes(r.status) || r.status === 'confirmed') && !needsMe(r, party)) {
+  const ahead = r.instances.some((i) => i.status === 'confirmed' && parseDt(i.starts_at) > new Date());
+  if ((ACTIVE.includes(r.status) || (r.status === 'confirmed' && ahead)) && !needsMe(r, party)) {
     actions.append(mk('ghost', t('cancel_request'), async () => { if (confirm(t('cancel_confirm'))) { await post(`/requests/${id}/cancel`); toast(t('cancelled_toast')); rerender(); } }));
   }
 
@@ -86,8 +87,12 @@ export async function detail(id) {
       r.venue_name && [h('dt', null, t('venue')), h('dd', null, r.venue_name)],
       h('dt', null, t('price')), h('dd', null, [money(r.trainer_price_cents, r.currency), r.venue_price_cents ? ' + ' + money(r.venue_price_cents, r.currency) : ''].join('')))),
     future.length > 1 || (future.length === 1 && r.weeks > 1) ? [h('h2', null, t('dates')), h('div', { class: 'card' }, h('ul', { class: 'tl' }, future.map((i) => instanceRow(i))))] : null,
+    party === 'athlete' && r.instances.filter((i) => i.status === 'done').slice(-1).map((i) => h('div', { class: 'btns two', style: 'margin:0 0 12px;grid-template-columns:1fr' }, reviewControl(i.id, i.reviewed))),
     h('p', { class: 'muted small' }, t('payment_stub')), h('div', { class: 'btns', style: 'margin:0 0 10px' }, talk), actions);
 }
+
+const reviewControl = (instanceId, reviewed) => (reviewed ? h('span', { class: 'badge ok', style: 'align-self:center;justify-self:center' }, t('review_done'))
+  : h('button', { class: 'btn sm', onClick: () => (location.hash = '#/review/' + instanceId) }, t('leave_review')));
 
 function instanceRow(i) {
   const cancellable = i.status === 'confirmed' && parseDt(i.starts_at) > new Date();
@@ -169,7 +174,7 @@ export async function schedule(day) {
       h('div', { class: 'row between' }, h('div', { class: 'title' }, t('sport_' + s.sport)), statusBadge(s.status)),
       h('dl', { class: 'kv', style: 'margin:10px 0 0' }, rowsKv.flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
       h('div', { class: 'btns two' }, h('button', { class: 'btn ghost sm', onClick: () => (location.hash = '#/request/' + s.request_id) }, t('details')),
-        s.status === 'done' && s.my_party === 'athlete' ? h('button', { class: 'btn sm', onClick: () => (location.hash = '#/review/' + s.instance_id) }, t('leave_review')) : null));
+        s.status === 'done' && s.my_party === 'athlete' ? reviewControl(s.instance_id, s.reviewed) : null));
   }
 
   const root = h('div', null, h('h1', null, t('schedule_title')), h('div', { class: 'card cal' }, head, grid), detail);

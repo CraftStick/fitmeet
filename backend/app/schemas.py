@@ -220,6 +220,7 @@ class InstanceOut(ORM):
     starts_at: datetime
     status: str
     late_cancel: bool
+    reviewed: bool = False
 
 
 class RequestOut(ORM):
@@ -244,6 +245,7 @@ class RequestOut(ORM):
 
 
 class ScheduleItem(BaseModel):
+    reviewed: bool = False
     instance_id: int
     request_id: int
     starts_at: datetime

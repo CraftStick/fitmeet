@@ -33,6 +33,10 @@ def _wf(fn, *args, **kwargs):
         raise HTTPException(e.status, {"code": e.code, "message": e.message})
 
 
+def _reviewed(db: Session, instance_ids: list[int]) -> set[int]:
+    return set(db.scalars(select(Review.instance_id).where(Review.instance_id.in_(instance_ids))))
+
+
 def _out(db: Session, req: SessionRequest) -> RequestOut:
     out = RequestOut.model_validate(req)
     out.athlete_name = getattr(db.get(User, req.athlete_id), "name", "")
@@ -40,6 +44,9 @@ def _out(db: Session, req: SessionRequest) -> RequestOut:
     out.venue_name = db.get(Venue, req.venue_id).name if req.venue_id else ""
     out.participations = [ParticipationOut.model_validate(p) for p in db.scalars(select(Participation).where(Participation.request_id == req.id))]
     out.instances = [InstanceOut.model_validate(i) for i in db.scalars(select(SessionInstance).where(SessionInstance.request_id == req.id).order_by(SessionInstance.starts_at))]
+    reviewed = _reviewed(db, [i.id for i in out.instances])
+    for i in out.instances:
+        i.reviewed = i.id in reviewed
     return out
 
 
@@ -152,11 +159,12 @@ def schedule(
         .where(SessionInstance.starts_at >= lo, SessionInstance.starts_at <= hi)
         .order_by(SessionInstance.starts_at)
     ).all()
+    reviewed = _reviewed(db, [inst.id for inst, _ in rows])
     items = []
     for inst, req in rows:
         venue = db.get(Venue, req.venue_id) if req.venue_id else None
         items.append(ScheduleItem(
-            instance_id=inst.id, request_id=req.id, starts_at=inst.starts_at, duration_min=req.duration_min, status=inst.status,
+            reviewed=inst.id in reviewed, instance_id=inst.id, request_id=req.id, starts_at=inst.starts_at, duration_min=req.duration_min, status=inst.status,
             sport=req.sport, trainer_id=req.trainer_id, venue_id=req.venue_id, my_party=party_of(req, venue, user),
             athlete_name=getattr(db.get(User, req.athlete_id), "name", ""), trainer_name=getattr(db.get(User, req.trainer_id), "name", ""), venue_name=venue.name if venue else "",
         ))
