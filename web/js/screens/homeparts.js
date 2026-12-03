@@ -1,6 +1,6 @@
 // Общие куски главного экрана для всех ролей.
 import { t, locale } from '../i18n.js';
-import { h, icon, bellLink, avatarEl, parseDt, fmtTime, fmtDate } from '../ui.js';
+import { h, icon, bellLink, avatarEl, parseDt, fmtTime } from '../ui.js';
 import { bannerArt, tileArt } from '../art.js';
 import { state } from '../state.js';
 
@@ -10,19 +10,13 @@ export const mondayOf = (d) => { const x = startOfDay(d); x.setDate(x.getDate() 
 export const inThisWeek = (s) => { const d = parseDt(s.starts_at), mon = mondayOf(new Date()); return d >= mon && d < new Date(mon.getTime() + 7 * 864e5); };
 export const upcoming = (list) => list.filter((s) => s.status === 'confirmed' && parseDt(s.starts_at) >= Date.now() - 36e5).sort((a, b) => parseDt(a.starts_at) - parseDt(b.starts_at));
 
-export function whenText(s) {
-  const d = parseDt(s.starts_at), now = new Date(), tomorrow = new Date(now.getTime() + 864e5);
-  const time = fmtTime(s.starts_at);
-  if (sameDay(d, now)) return `${t('cal_today')} ${t('st_at')} ${time}`;
-  if (sameDay(d, tomorrow)) return `${t('h_tomorrow')} ${t('st_at')} ${time}`;
-  return `${fmtDate(s.starts_at)}, ${time}`;
-}
 function countdown(s) {
   const mins = Math.round((parseDt(s.starts_at) - Date.now()) / 60000);
   if (mins <= 0) return t('h_now');
   if (mins < 60) return t('h_in_min').replace('{n}', mins);
-  if (mins < 48 * 60) return t('h_in_hours').replace('{n}', Math.floor(mins / 60)).replace('{m}', mins % 60);
-  return t('h_in_days').replace('{n}', Math.round(mins / 1440));
+  if (mins < 24 * 60) return t('h_in_hours').replace('{n}', Math.floor(mins / 60)).replace('{m}', mins % 60);
+  // от суток и больше считаем дни по календарю: послезавтра это «через 2 дн.», сколько бы часов ни оставалось
+  return t('h_in_days').replace('{n}', Math.round((startOfDay(parseDt(s.starts_at)) - startOfDay(new Date())) / 864e5));
 }
 const greeting = () => { const hr = new Date().getHours(); return t(hr < 5 ? 'h_night' : hr < 12 ? 'h_morning' : hr < 18 ? 'h_day' : 'h_evening'); };
 

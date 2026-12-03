@@ -497,7 +497,7 @@ h1{font-weight:600}h2{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .banner .stack .avatar{background:#fff}
 .hero .btn:disabled{opacity:.35}
 .stack .more{border-radius:50%;background:#55458F;color:#fff;display:grid;place-items:center;font-weight:600;position:relative}
-.days{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-bottom:6px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-bottom:20px}
 .days a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 13px;border-radius:999px;border:1px solid #CBC9D3;text-decoration:none;color:var(--muted);font-size:14px;min-width:0}
 .days i{width:7px;height:7px;border-radius:50%}.days i.on{background:var(--dark)}
 .days span{text-transform:capitalize}.days b{font-size:17px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -508,7 +508,7 @@ h1{font-weight:600}h2{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .tile.main{grid-row:1/3;background:var(--orange);min-height:300px}
 .tile.second{background:var(--blue);min-height:196px;padding-bottom:58px}
 .tile.links{background:var(--pink);flex-direction:row;align-items:center;justify-content:space-around;padding:18px 10px;gap:4px}
-.tile .tag{align-self:flex-start;font-size:13px;padding:4px 13px;border-radius:999px;background:rgba(255,255,255,.42);margin-bottom:18px}
+.tile .tag{align-self:flex-start;white-space:nowrap;font-size:13px;padding:4px 13px;border-radius:999px;background:rgba(255,255,255,.42);margin-bottom:18px}
 .tile .tname{font-size:25px;font-weight:500;line-height:1.1;letter-spacing:-.02em;margin-bottom:8px;overflow-wrap:break-word;hyphens:auto}
 .tile .tline{font-size:15px;line-height:1.5;position:relative;z-index:1}
 .tile .who{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:16px;min-width:0}
@@ -551,17 +551,6 @@ h1{font-weight:600}h2{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .metric.lemon .mico{background:var(--lemon)}.metric.lemon .mbody{background:linear-gradient(180deg,#F1FCCB,#E6F9A4)}.metric.lemon .plot{color:#8DBB16}
 .metric.sky .mico{background:#9ADCF6}.metric.sky .mbody{background:var(--sky)}.metric.sky .plot{color:#4CBFEA}
 .metric.rose .mico{background:#F7B3E9}.metric.rose .mbody{background:var(--rose)}.metric.rose .plot{color:#E25FC6}
-
-.mapcard{position:relative;isolation:isolate;height:270px;border-radius:30px;overflow:hidden;background:#ECEAF3;margin:12px 0 16px;box-shadow:var(--sh-sm)}
-.mmap{position:absolute;inset:0;z-index:0}.mmap .leaflet-tile-pane{filter:saturate(.45) brightness(1.06)}
-.pinwrap{background:none;border:0}
-.pin{position:relative;width:44px;height:44px;border-radius:50%;background:#fff;padding:3px;box-shadow:0 6px 14px rgba(23,21,31,.22)}
-.pin .cover.thumb{width:38px;height:38px;border-radius:50%}
-.pin::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}
-.expand{position:absolute;z-index:2;top:12px;right:12px;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:var(--sh-md)}
-.expand .ico{margin:0;width:20px;height:20px;vertical-align:0}
-.mapfoot{position:absolute;z-index:2;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:9px 14px 9px 9px;color:var(--ink);text-decoration:none;box-shadow:var(--sh-md)}
-.mapfoot b{display:block;font-weight:600}
 
 .goalhead{text-align:center;margin:18px 0 20px}.goalhead h1{font-size:30px;line-height:1.15;margin:8px 0 0;text-wrap:balance}
 .gauge{position:relative;max-width:360px;margin:0 auto}.gauge svg{display:block}
