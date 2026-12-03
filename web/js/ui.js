@@ -282,6 +282,12 @@ export async function squareJpeg(file, size = 512) {
   throw new Error(t('photo_big'));
 }
 
+// «★ 4,8 · 5» по опубликованным отзывам; без отзывов ничего не показываем.
+export function ratingEl(x, cls = '') {
+  if (!x.reviews_count) return null;
+  return h('span', { class: ('rating ' + cls).trim() }, h('i', null, '★'), ' ' + x.rating.toLocaleString(locale(), { minimumFractionDigits: 1 }), h('em', null, ' · ' + x.reviews_count));
+}
+
 // Колокольчик уведомлений в шапке экрана, со счётчиком непрочитанных.
 export function bellLink(count) {
   return h('a', { class: 'bell', href: '#/notifications', 'aria-label': t('notifications_title') }, icon('bell'), count > 0 && h('span', { class: 'dotn' }, count > 9 ? '9+' : count));

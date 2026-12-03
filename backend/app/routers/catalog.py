@@ -1,13 +1,13 @@
 """Профиль пользователя, тренеры, площадки, доступность."""
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import and_, delete, or_, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..geo import box, haversine_km
 from ..config import settings
 from .. import osm
-from ..models import Availability, PushSubscription, TrainerProfile, User, Venue, VenueClaim
+from ..models import Availability, PushSubscription, Review, TrainerProfile, User, Venue, VenueClaim
 from ..schemas import ClaimIn, MeOut, MePatch, PushSubscriptionIn, RoleIn, SlotIn, SlotOut, TrainerIn, TrainerOut, VenueIn, VenueOut
 from ..security import current_user
 
@@ -44,6 +44,19 @@ def add_role(body: RoleIn, db: Session = Depends(get_db), user: User = Depends(c
 
 
 # ---------- trainers ----------
+def _ratings(db: Session, ids: list[int]) -> dict[int, tuple[float, int]]:
+    """Средняя оценка и число опубликованных отзывов, одним запросом на весь список."""
+    q = select(Review.trainer_id, func.avg(Review.stars), func.count()).where(Review.trainer_id.in_(ids), Review.moderation_status == "published").group_by(Review.trainer_id)
+    return {tid: (round(float(avg), 1), n) for tid, avg, n in db.execute(q)}
+
+
+def _with_ratings(db: Session, items: list[TrainerOut]) -> list[TrainerOut]:
+    found = _ratings(db, [t.id for t in items])
+    for t in items:
+        t.rating, t.reviews_count = found.get(t.id, (None, 0))
+    return items
+
+
 def _trainer_out(profile: TrainerProfile, user: User, lat: float | None, lon: float | None) -> TrainerOut:
     dist = None
     if lat is not None and lon is not None and profile.base_lat is not None:
@@ -92,7 +105,7 @@ def list_trainers(
         out.sort(key=lambda t: t.distance_km)
     else:
         out.sort(key=lambda t: (not t.verified_personally, t.price_cents))
-    return out[offset : offset + limit]
+    return _with_ratings(db, out[offset : offset + limit])
 
 
 @router.get("/trainers/{trainer_id}", response_model=TrainerOut)
@@ -100,7 +113,7 @@ def get_trainer(trainer_id: int, db: Session = Depends(get_db)):
     profile = db.get(TrainerProfile, trainer_id)
     if profile is None or profile.moderation_status != "published":
         raise HTTPException(404, "Тренер не найден")
-    return _trainer_out(profile, db.get(User, trainer_id), None, None)
+    return _with_ratings(db, [_trainer_out(profile, db.get(User, trainer_id), None, None)])[0]
 
 
 @router.put("/trainer-profile", response_model=TrainerOut)

@@ -1,6 +1,7 @@
 import { auth, get, post, patch } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, dropdown, expText, searchSelect, skeleton, goReplace, infoSheet, avatarEl } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, dropdown, expText, searchSelect, skeleton, goReplace, infoSheet, avatarEl, ratingEl } from '../ui.js';
+import { coverEl } from '../cover.js';
 import { addressPicker, reverse } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
@@ -165,7 +166,7 @@ function trainerRow(x) {
   return h('a', { class: 'card', href: '#/trainer/' + x.id },
     h('div', { class: 'row' }, avatarEl(x.name, x.id, x.avatar_v),
       h('div', { class: 'grow' }, h('div', { class: 'title' }, x.name),
-        h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · '))),
+        h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · ')), ratingEl(x)),
       h('div', { style: 'text-align:right' }, h('div', { class: 'price' }, money(x.price_cents, x.currency)), h('div', { class: 'muted small' }, dist(x.distance_km)))));
 }
 
@@ -176,7 +177,7 @@ export const priceText = (v) => (v.price_known === false ? t('price_unknown') : 
 
 function venueRow(v) {
   return h('a', { class: 'card', href: '#/venue/' + v.id },
-    h('div', { class: 'row' }, h('div', { class: 'ibox' }, icon(v.type === 'free_outdoor' ? 'tree' : 'building')),
+    h('div', { class: 'row' }, coverEl(v, 'thumb'),
       h('div', { class: 'grow' }, h('div', { class: 'title' }, v.name), h('div', { class: 'muted small' }, [t('vt_' + v.type), v.address].filter(Boolean).join(' · ')), v.verified_personally && h('span', { class: 'badge lime', style: 'margin-top:6px' }, '✓ ' + t('verified')), unclaimed(v) && h('span', { class: 'badge', style: 'margin-top:6px' }, t('unclaimed'))),
       h('div', { style: 'text-align:right' }, h('div', { class: v.price_known === false ? 'muted small' : 'price' }, priceText(v)), h('div', { class: 'muted small' }, dist(v.distance_km)))));
 }
@@ -195,17 +196,19 @@ export function writeButton(userId, label = t('write_trainer')) {
   return b;
 }
 
+const REVIEW_TAGS = ['punctual', 'professional', 'friendly', 'clean', 'convenient'];
+
 export async function trainerCard(id) {
   const [x, reviews, slots] = await Promise.all([get('/trainers/' + id), get(`/trainers/${id}/reviews`), get('/availability', { owner_type: 'trainer', owner_id: id })]);
   return h('div', null, topbar(x.name, '#/search'),
-    h('div', { class: 'hero' }, h('div', { class: 'row' }, avatarEl(x.name, x.id, x.avatar_v, '', 'background:var(--lime);color:var(--forest)'), h('div', null, h('div', { class: 'price', style: 'color:#fff' }, money(x.price_cents, x.currency) + ' / ' + t('hour')), h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · '))))),
+    h('div', { class: 'hero' }, h('div', { class: 'row' }, avatarEl(x.name, x.id, x.avatar_v, '', 'background:var(--lime);color:var(--forest)'), h('div', null, h('div', { class: 'price', style: 'color:#fff' }, money(x.price_cents, x.currency) + ' / ' + t('hour')), h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · ')), ratingEl(x, 'onhero')))),
     x.bio && h('div', { class: 'card' }, h('p', { style: 'margin:0' }, x.bio)),
     h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' }, h('dt', null, t('experience')), h('dd', null, expText(x.experience_months ?? x.experience_years * 12)), h('dt', null, t('radius')), h('dd', null, `${t('up_to')} ${x.radius_km} ${t('km')}`),
       h('dt', null, t('trains_at')), h('dd', null, x.places.map((p) => t(p === 'indoor' ? 'indoor' : 'outdoor')).join(', ')),
       h('dt', null, t('trains_whom')), h('dd', null, [t('cg_' + x.client_gender), x.levels.length < 3 ? x.levels.map((l) => t('lv_' + l)).join(', ') : null].filter(Boolean).join(' · ')))),
     h('h2', null, t('availability')), h('div', { class: 'card' }, slotsView(slots, t('slots_note'))),
     h('h2', null, `${t('reviews')} (${reviews.length})`),
-    reviews.length ? reviews.map((r) => h('div', { class: 'card' }, h('div', { class: 'row between' }, h('b', { class: 'gold' }, '★'.repeat(r.stars)), h('span', { class: 'muted small' }, new Date(r.created_at + 'Z').toLocaleDateString(locale()))), r.text && h('p', { style: 'margin:6px 0 0' }, r.text))) : h('p', { class: 'muted' }, t('no_reviews')),
+    reviews.length ? reviews.map((r) => h('div', { class: 'card' }, h('div', { class: 'row between' }, h('b', { class: 'gold' }, '★'.repeat(r.stars)), h('span', { class: 'muted small' }, new Date(r.created_at + 'Z').toLocaleDateString(locale()))), r.text && h('p', { style: 'margin:6px 0 0' }, r.text), r.tags.length > 0 && h('div', { class: 'rtags' }, r.tags.filter((k) => REVIEW_TAGS.includes(k)).map((k) => h('span', { class: 'badge' }, t('tag_' + k)))))) : h('p', { class: 'muted' }, t('no_reviews')),
     h('div', { class: 'btns' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/book/' + id) }, t('book')), writeButton(id)));
 }
 
@@ -213,6 +216,7 @@ export async function venueCard(id) {
   const [v, slots] = await Promise.all([get('/venues/' + id), get('/availability', { owner_type: 'venue', owner_id: id })]);
   const claim = unclaimed(v) ? await get(`/venues/${id}/claim`).catch(() => ({ status: null })) : null;
   return h('div', null, topbar(v.name, '#/search/venues'),
+    coverEl(v, 'banner'),
     h('div', { class: 'hero' }, h('div', { class: 'price', style: 'color:#fff' }, v.price_known === false ? t('price_unknown') : v.price_cents ? money(v.price_cents, v.currency) + ' / ' + t('hour') : t('free')), h('div', { class: 'muted' }, t('vt_' + v.type) + ' · ' + (v.indoor ? t('indoor') : t('outdoor'))),
       v.verified_personally && h('div', { style: 'margin-top:12px' }, h('span', { class: 'badge lime' }, '✓ ' + t('verified')))),
     claim && claimBox(v, claim),
@@ -273,7 +277,7 @@ export async function review(instanceId) {
   const drawStars = () => starsEl.replaceChildren(...[1, 2, 3, 4, 5].map((n) => h('button', { class: n <= stars ? 'on' : '', 'aria-label': n, onClick: () => { stars = n; drawStars(); } }, '★')));
   drawStars();
   const tagsEl = h('div', { class: 'chips' });
-  const drawTags = () => tagsEl.replaceChildren(...['punctual', 'professional', 'friendly', 'clean', 'convenient'].map((k) => h('button', { class: 'chip' + (tags.has(k) ? ' on' : ''), onClick: () => { tags.has(k) ? tags.delete(k) : tags.add(k); drawTags(); } }, t('tag_' + k))));
+  const drawTags = () => tagsEl.replaceChildren(...REVIEW_TAGS.map((k) => h('button', { class: 'chip' + (tags.has(k) ? ' on' : ''), onClick: () => { tags.has(k) ? tags.delete(k) : tags.add(k); drawTags(); } }, t('tag_' + k))));
   drawTags();
   const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {
     await post('/reviews', { instance_id: +instanceId, stars, tags: [...tags], text: text.value });

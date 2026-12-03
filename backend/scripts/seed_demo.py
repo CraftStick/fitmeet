@@ -38,7 +38,7 @@ if not ONLY_SESSIONS:
     ]
     for phone, name, sports, price, lat, lon, bio, places, cgender, levels in trainers:
         h, me = login(phone, name)
-        call("PUT", "/trainer-profile", h, json={"bio": bio, "experience_months": 72, "price_cents": price, "radius_km": 10, "sports": sports, "base_lat": lat, "base_lon": lon, "places": places, "client_gender": cgender, "levels": levels})
+        call("PUT", "/trainer-profile", h, json={"bio": bio, "experience_months": 96 if name == "Анна Мюллер" else 72, "price_cents": price, "radius_km": 10, "sports": sports, "base_lat": lat, "base_lon": lon, "places": places, "client_gender": cgender, "levels": levels})
         call("PUT", "/availability", h, params={"owner_type": "trainer", "owner_id": me["id"]}, json=[{"weekday": d, "start_min": 8 * 60, "end_min": 22 * 60} for d in range(7)])
         call("POST", f"/admin/moderation/trainers/{me['id']}", admin, json={"action": "publish"})
         if name == "Анна Мюллер":

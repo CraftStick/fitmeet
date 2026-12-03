@@ -201,6 +201,8 @@ def test_done_and_review_flow(env):
     rev_id = w.admin.get("/admin/queue/reviews").json()[0]["id"]
     w.admin.post(f"/admin/moderation/reviews/{rev_id}", {"action": "publish"})
     assert len(w.athlete.get(f"/trainers/{tid}/reviews").json()) == 1
+    shown = w.athlete.get(f"/trainers/{tid}").json()
+    assert (shown["rating"], shown["reviews_count"]) == (5.0, 1)  # рейтинг считается только по опубликованным
 
 
 # ---------- каталог и модерация ----------

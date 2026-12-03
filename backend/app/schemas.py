@@ -106,6 +106,8 @@ class TrainerOut(BaseModel):
     levels: list[str] = ["beginner", "intermediate", "advanced"]
     distance_km: float | None = None
     avatar_v: int = 0
+    rating: float | None = None  # средняя оценка по опубликованным отзывам
+    reviews_count: int = 0
 
 
 # ---------- venues ----------
