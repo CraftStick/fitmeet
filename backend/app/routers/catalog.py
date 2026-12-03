@@ -188,7 +188,7 @@ def list_venues(
 def my_venues(db: Session = Depends(get_db), user: User = Depends(current_user)):
     """Площадки, которые добавил или которыми владеет пользователь, в том числе ещё на модерации."""
     q = select(Venue).where((Venue.owner_id == user.id) | (Venue.submitted_by == user.id)).order_by(Venue.id)
-    return [_venue_out(v, None, None) for v in db.scalars(q)]
+    return _rated_venues(db, [_venue_out(v, None, None) for v in db.scalars(q)])
 
 
 @router.post("/venues/osm/sync")
