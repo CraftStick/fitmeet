@@ -5,10 +5,12 @@ import { t } from '../i18n.js';
 import { h, icon, money, avatarEl, ratingEl, seg } from '../ui.js';
 import { state, hasRole, getLoc } from '../state.js';
 import { needsMe } from './requests.js';
-import { header, banner, dayStrip, planGrid, waitCard, section, inThisWeek } from './homeparts.js';
+import { header, banner, dayStrip, planGrid, waitCard, section, upcoming, whenText } from './homeparts.js';
+import { WEEK_GOAL, weekProgress, athleteStats } from './goal.js';
+import { metrics } from '../charts.js';
+import { miniMap } from '../minimap.js';
 import { trainerHome, venueHome } from './homework.js';
 
-const WEEK_GOAL = 3;
 const KEY = 'fm_home_role';
 const tipOfDay = () => { const d = new Date(), n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); return t('tip_' + (n % 14)); };
 
@@ -25,16 +27,20 @@ export async function home() {
 
 async function athleteHome(requests) {
   const loc = getLoc(), me = state.me;
-  const [all, trainers, venues] = await Promise.all([
-    get('/schedule').catch(() => []),
+  const [{ sessions: sched, paid }, trainers, venues] = await Promise.all([
+    athleteStats(),
     get('/trainers', { lat: loc.lat, lon: loc.lon, radius_km: 25, for_gender: me.gender || undefined }).catch(() => []),
     get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 25, free: true, limit: 6 }).catch(() => []),
   ]);
-  const sched = all.filter((s) => s.my_party === 'athlete');
   const others = trainers.filter((x) => x.id !== me.id);
   const waiting = requests.filter((r) => needsMe(r, 'athlete'));
-  const done = sched.filter((s) => (s.status === 'confirmed' || s.status === 'done') && inThisWeek(s)).length;
-  const goal = `${t('h_progress').replace('{d}', Math.min(done, WEEK_GOAL)).replace('{g}', WEEK_GOAL)} ${done >= WEEK_GOAL ? t('h_goal_done') : t('h_goal_left').replace('{n}', WEEK_GOAL - done)}`;
+  const { done, planned } = weekProgress(sched);
+  const goal = t('h_progress').replace('{d}', done).replace('{g}', WEEK_GOAL) + (planned ? ' ' + t('h_planned').replace('{n}', planned) : '');
+  const next = upcoming(sched)[0];
+  const nextPlace = next && venues.find((v) => v.id === next.venue_id);
+  const nearest = venues[0];
+  const foot = next?.venue_id ? { href: '#/request/' + next.request_id, venue: nextPlace || { sports: [next.sport] }, title: `${t('sport_' + next.sport)} · ${next.venue_name}`, text: whenText(next) }
+    : nearest && { href: '#/venue/' + nearest.id, venue: nearest, title: nearest.name, text: (nearest.sports || []).slice(0, 2).map((x) => t('sport_' + x)).join(' · ') };
   const faceOf = (id, name) => ({ id, name, avatar_v: trainers.find((x) => x.id === id)?.avatar_v });
 
   // --- рядом с вами
@@ -48,7 +54,7 @@ async function athleteHome(requests) {
   const tip = h('div', { class: 'card tipcard' }, h('span', { class: 'ibox' }, icon('bolt')), h('div', null, h('div', { class: 'small muted' }, t('h_tip')), h('div', { class: 'tiptext' }, tipOfDay())));
 
   return [
-    banner({ title: t('h_banner'), text: goal, href: '#/search/trainers', faces: others.slice(0, 3), more: Math.max(others.length - 3, 0) }),
+    banner({ title: t('h_banner'), text: goal, href: '#/goal', action: t('h_progress_open'), faces: others.slice(0, 3), more: Math.max(others.length - 3, 0) }),
     dayStrip(sched),
     waitCard(waiting, (r) => [r.trainer_name, r.venue_name].filter(Boolean).join(' · ')),
     planGrid(sched, {
@@ -57,6 +63,8 @@ async function athleteHome(requests) {
       spare: { title: t('h_q_venues'), text: t('h_spare_venues'), href: '#/search/venues', button: t('h_open') },
       links: [['#/search/map', 'map', t('h_q_map')], ['#/search/venues', 'building', t('h_q_venues')], ['#/requests', 'doc', t('h_q_requests'), waiting.length]],
     }),
+    section(t('st_title'), '#/goal', null, metrics(sched, paid, t('st_spent'))),
+    section(t('h_around'), '#/search/map', null, miniMap(loc, venues, foot)),
     near(t('h_near_trainers'), others, trainerCard, '#/search/trainers'), near(t('h_near_free'), venues, venueCard, '#/search/venues'), tip,
   ];
 }

@@ -232,5 +232,33 @@ def add_reviews() -> int:
     return added
 
 
+# Занятий демо-спортсмена по прошлым неделям (от дальней к прошлой): чтобы графики на главной было на что посмотреть
+HISTORY = [1, 2, 1, 3, 2, 2, 3]
+
+
+def add_history() -> int:
+    with SessionLocal() as db:
+        athlete = db.scalar(select(User).where(User.phone == DEMO_ATHLETE))
+        if athlete is None:
+            return 0
+        monday = utcnow().date() - timedelta(days=utcnow().weekday())
+        old = db.scalars(select(SessionInstance.id).join(SessionRequest, SessionRequest.id == SessionInstance.request_id)
+                         .where(SessionRequest.athlete_id == athlete.id, SessionInstance.status == "done",
+                                SessionInstance.starts_at < utcnow() - timedelta(days=utcnow().weekday() + 1))).all()
+        if len(old) >= 5:
+            return 0  # история уже есть
+        added = 0
+        for i, count in enumerate(HISTORY):
+            start_of_week = monday - timedelta(weeks=len(HISTORY) - i)
+            for k in range(count):
+                phone, sport = (("+491510000011", "tennis"), ("+491510000012", "running"), ("+491510000011", "padel"))[(i + k) % 3]
+                trainer = db.scalar(select(User).where(User.phone == phone))
+                day = start_of_week + timedelta(days=1 + 2 * k)
+                past_session(db, athlete, trainer, sport, (utcnow().date() - day).days)
+                added += 1
+        db.commit()
+        return added
+
+
 upload_avatars()
-print(f"OK: portraits uploaded, trainer reviews added: {add_reviews()}, venue reviews added: {add_venue_reviews()}, open requests: {add_open_requests()}, payouts: {add_payouts()}")
+print(f"OK: portraits uploaded, trainer reviews added: {add_reviews()}, venue reviews added: {add_venue_reviews()}, open requests: {add_open_requests()}, payouts: {add_payouts()}, history: {add_history()}")

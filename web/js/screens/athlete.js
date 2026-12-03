@@ -2,6 +2,7 @@ import { auth, get, post, patch } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
 import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, expText, searchSelect, skeleton, goReplace, infoSheet, avatarEl, ratingEl } from '../ui.js';
 import { coverEl } from '../cover.js';
+import { jumperArt } from '../art.js';
 import { slotPicker } from '../slots.js';
 import { addressPicker, reverse } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
@@ -32,16 +33,15 @@ export function login() {
       }
     }) }, step === 1 ? t('get_code') : t('sign_in'));
     box.replaceChildren(
-      h('div', { class: 'center', style: 'margin:30px 0 26px' }, h('div', { class: 'logo' }, 'Fit', h('i', null, 'Meet')), h('p', { class: 'muted' }, t('tagline'))),
-      h('div', { class: 'card' },
+      h('div', { class: 'authform' },
         step === 1 ? [field(t('phone'), phoneIn)]
           : [h('p', null, t('code_sent').replace('{p}', phone)), devCode && h('p', { class: 'badge lime' }, t('dev_code') + ': ' + devCode), field(t('code'), codeIn)],
-        err, h('div', { class: 'btns' }, btn, step === 2 && h('button', { class: 'btn ghost', onClick: () => { step = 1; draw(); } }, t('change_phone')))),
+        err, h('div', { class: 'btns' }, btn, step === 2 && h('button', { class: 'btn dark', onClick: () => { step = 1; draw(); } }, t('change_phone')))),
     );
     (step === 1 ? phoneIn : codeIn).addEventListener('keydown', (e) => e.key === 'Enter' && btn.click());
   }
   draw();
-  return h('div', null, box);
+  return h('div', { class: 'auth' }, h('div', { class: 'brand' }, 'FitMeet'), jumperArt(), h('h1', null, t('login_title')), box);
 }
 
 export function onboarding() {

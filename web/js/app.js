@@ -9,6 +9,7 @@ import * as P from './screens/profile.js';
 import * as M from './screens/admin.js';
 import * as C from './screens/chat.js';
 import * as H from './screens/home.js';
+import * as G from './screens/goal.js';
 
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
@@ -18,6 +19,7 @@ const routes = [
   [/^\/login$/, A.login, false],
   [/^\/onboarding$/, A.onboarding, false],
   [/^\/home$/, H.home, true],
+  [/^\/goal$/, G.goal, false],
   [/^\/search(?:\/(trainers|venues|map))?$/, A.search, true],
   [/^\/trainer\/(\d+)$/, A.trainerCard, false],
   [/^\/venue\/(\d+)$/, A.venueCard, false],

@@ -521,3 +521,54 @@ h1{font-weight:600}h2{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .mini{border-radius:26px}.hscroll .mini:nth-child(3n+1){background:#E6DEFF}.hscroll .mini:nth-child(3n+2){background:#FFE7C2}.hscroll .mini:nth-child(3n){background:#DCEAFF}
 .stats .stat{background:#fff}.card .stats .stat{background:var(--bg)}
 @media (max-width:370px){.banner .btitle{font-size:28px}.tile .tname{font-size:21px}.days{gap:4px}#nav a{width:50px;height:50px}}
+
+/* ============ Второй макет: вход, шапка, статистика, карта, цель ============ */
+:root{--violet:#8B7DEE;--lemon:#DBF67A;--sky:#D6F1FC;--rose:#FCE0F6}
+.auth{margin:-20px -18px -28px;padding:26px 24px 36px;min-height:100vh;background:var(--violet);color:#fff;display:flex;flex-direction:column;text-align:center}
+.auth .brand{font-weight:700;font-size:20px;letter-spacing:-.02em}
+.jumper{width:100%;max-width:330px;margin:12px auto 4px;aspect-ratio:340/334}
+.auth h1{color:#fff;font-size:36px;font-weight:600;line-height:1.1;margin:6px 0 22px;text-wrap:balance}
+.authform{text-align:left}.authform label.f,.authform p{color:#fff}
+.authform input{border:0;border-radius:999px;padding:17px 22px}
+.authform .btn{padding:17px 22px}
+.authform .btn:not(.dark),.authform .btn:not(.dark):not(.ghost):not(.danger):hover{background:var(--lemon);color:var(--ink)}
+.authform .badge.lime{background:#fff;color:var(--ink)}
+.authform .err:not(:empty){background:#fff;border-radius:16px;padding:10px 14px}
+
+.home .homehead{display:flex;align-items:center;gap:10px;text-align:left}
+.homehead .today{font-size:14px}.homehead .hi{font-size:22px;font-weight:600}
+.round.plain{width:48px;height:48px;box-shadow:var(--sh-sm);text-decoration:none;color:var(--ink)}
+.homehead .bell{width:48px;height:48px;background:#fff;box-shadow:var(--sh-sm)}
+.bpill{position:relative;z-index:1;display:inline-flex;align-items:center;gap:2px;margin-top:12px;background:#fff;border-radius:999px;padding:9px 12px 9px 18px;font-size:14px;font-weight:600}
+.bpill .ico{margin:0;width:16px;height:16px;vertical-align:0}
+
+.hscroll.metrics{margin-top:12px}
+.metric{flex:none;width:156px;scroll-snap-align:start;background:#fff;border-radius:24px;padding:10px;box-shadow:var(--sh-sm)}
+.mhead{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:0 2px 8px;min-width:0}
+.mico{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center}.mico .ico{margin:0;width:16px;height:16px;vertical-align:0}
+.mbody{border-radius:18px;padding:10px}.plot{height:58px;margin-bottom:8px}.plot svg{display:block;overflow:visible}
+.mval b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.mval span{display:block;font-size:11px;color:var(--muted)}
+.metric.lemon .mico{background:var(--lemon)}.metric.lemon .mbody{background:linear-gradient(180deg,#F1FCCB,#E6F9A4)}.metric.lemon .plot{color:#8DBB16}
+.metric.sky .mico{background:#9ADCF6}.metric.sky .mbody{background:var(--sky)}.metric.sky .plot{color:#4CBFEA}
+.metric.rose .mico{background:#F7B3E9}.metric.rose .mbody{background:var(--rose)}.metric.rose .plot{color:#E25FC6}
+
+.mapcard{position:relative;isolation:isolate;height:270px;border-radius:30px;overflow:hidden;background:#ECEAF3;margin:12px 0 16px;box-shadow:var(--sh-sm)}
+.mmap{position:absolute;inset:0;z-index:0}.mmap .leaflet-tile-pane{filter:saturate(.45) brightness(1.06)}
+.pinwrap{background:none;border:0}
+.pin{position:relative;width:44px;height:44px;border-radius:50%;background:#fff;padding:3px;box-shadow:0 6px 14px rgba(23,21,31,.22)}
+.pin .cover.thumb{width:38px;height:38px;border-radius:50%}
+.pin::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}
+.expand{position:absolute;z-index:2;top:12px;right:12px;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:var(--sh-md)}
+.expand .ico{margin:0;width:20px;height:20px;vertical-align:0}
+.mapfoot{position:absolute;z-index:2;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:9px 14px 9px 9px;color:var(--ink);text-decoration:none;box-shadow:var(--sh-md)}
+.mapfoot b{display:block;font-weight:600}
+
+.goalhead{text-align:center;margin:18px 0 20px}.goalhead h1{font-size:30px;line-height:1.15;margin:8px 0 0;text-wrap:balance}
+.gauge{position:relative;max-width:360px;margin:0 auto}.gauge svg{display:block}
+.gval{position:absolute;left:0;right:0;bottom:0;text-align:center;line-height:1}
+.gval b{font-size:52px;font-weight:700;letter-spacing:-.03em}.gval i{font-style:normal;font-size:16px;color:var(--muted)}.gval span{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.legend.center{justify-content:center;margin:14px 0}.lg.v{background:var(--violet)}.lg.l{background:var(--lemon)}
+.lemonnote{display:flex;align-items:center;gap:12px;background:var(--lemon);border-radius:999px;padding:10px 10px 10px 20px;font-weight:600;font-size:15px;margin-bottom:6px}
+.lemonnote .thumbs{font-size:22px}
+.lemonnote .x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.45);display:grid;place-items:center;cursor:pointer;padding:0;color:var(--ink)}
+.lemonnote .x .ico{margin:0;width:18px;height:18px;vertical-align:0}

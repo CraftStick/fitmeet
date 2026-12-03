@@ -30,13 +30,14 @@ export function header() {
   const me = state.me, name = (me.name || '').split(/\s+/)[0];
   return h('div', { class: 'homehead' },
     h('a', { class: 'me', href: '#/profile', 'aria-label': t('nav_profile') }, avatarEl(me.name, me.id, me.avatar_v)),
-    h('div', null, h('h1', { class: 'hi' }, `${greeting()}${name ? ', ' + name : ''}`),
-      h('div', { class: 'today' }, new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date()))),
+    h('div', { class: 'grow' }, h('div', { class: 'today clip' }, `${greeting()} 👋`), h('h1', { class: 'hi clip' }, name || 'FitMeet')),
+    h('a', { class: 'round plain', href: '#/search/trainers', 'aria-label': t('nav_search') }, icon('search')),
     bellLink(state.unread));
 }
 
-export function banner({ title, text, href, faces = [], more = 0 }) {
+export function banner({ title, text, href, action, faces = [], more = 0 }) {
   return h('a', { class: 'banner', href }, bannerArt(), h('div', { class: 'btitle' }, title), h('div', { class: 'bsub' }, text),
+    action && h('span', { class: 'bpill' }, action, icon('chevron')),
     faces.length > 0 && h('div', { class: 'stack' }, faces.map((f) => avatarEl(f.name, f.id, f.avatar_v)), more > 0 && h('span', { class: 'more' }, '+' + more)));
 }
 

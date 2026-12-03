@@ -4,17 +4,13 @@ import { t, locale } from '../i18n.js';
 import { h, ratingEl, statusBadge, fmtTime, fmtDate, parseDt, cash } from '../ui.js';
 import { state } from '../state.js';
 import { needsMe } from './requests.js';
+import { metrics } from '../charts.js';
 import { banner, dayStrip, planGrid, waitCard, section, inThisWeek, sameDay } from './homeparts.js';
 
 // Каждая дата заявки как отдельное занятие, вместе с данными заявки.
 const sessionsOf = (requests) => requests.flatMap((r) => r.instances.map((i) => ({ ...r, ...i, request_id: r.id })));
 
-function stats(sessions, countLabel, priceKey, third) {
-  const week = sessions.filter((s) => s.status !== 'cancelled' && inThisWeek(s));
-  const sum = week.reduce((a, s) => a + s[priceKey], 0);
-  const cell = (value, label) => h('div', { class: 'stat' }, h('b', null, value), h('span', null, label));
-  return h('div', { class: 'stats' }, cell(String(week.length), t(countLabel)), cell(cash(sum, week[0]?.currency || 'EUR'), t('hw_income')), cell(...third(week)));
-}
+const stats = (sessions, wallet) => section(t('st_title'), '#/wallet', null, metrics(sessions, (wallet?.earnings?.items || []).filter((i) => i.state === 'earned'), t('hw_income')));
 
 // Баннер с деньгами: сколько можно вывести, рядом лица тех, кто записан на этой неделе.
 function moneyBanner(wallet, sessions) {
@@ -45,7 +41,7 @@ export async function trainerHome(requests) {
       spare: { title: t('nav_chats'), text: t('h_spare_chats'), href: '#/chats', button: t('h_open') },
       links: [['#/requests', 'doc', t('h_q_requests'), waiting.length], ['#/trainer-profile', 'clock', t('hw_free_time')], ['#/wallet', 'wallet', t('wallet')]],
     }),
-    stats(sessions, 'hw_sessions', 'trainer_price_cents', (week) => [String(new Set(week.map((s) => s.athlete_id)).size), t('hw_athletes')]),
+    stats(sessions, money),
     section(t('hw_my_reviews'), shown && '#/trainer/' + id, t('hw_my_card'), h('div', null,
       shown && shown.reviews_count > 0 && h('div', { class: 'ratingline' }, ratingEl(shown)),
       reviews.length ? reviews.slice(0, 2).map((r) => reviewCard(r)) : h('p', { class: 'muted' }, t('no_reviews')))),
@@ -72,7 +68,7 @@ export async function venueHome(requests) {
       links: [['#/requests', 'doc', t('h_q_requests'), waiting.length], ['#/my-venues', 'building', t('hw_my_venues')], ['#/wallet', 'wallet', t('wallet')]],
     }),
     today.length > 0 && section(t('hw_today'), null, null, h('div', { class: 'card' }, h('ul', { class: 'tl' }, today.map((s) => h('li', null, h('b', null, fmtTime(s.starts_at)), h('span', { class: 'grow' }, `${s.venue_name} · ${s.athlete_name}`)))))),
-    stats(sessions, 'hw_bookings', 'venue_price_cents', (week) => [String(new Set(week.map((s) => s.venue_id)).size), t('hw_busy_venues')]),
+    stats(sessions, money),
     top.length > 0 && section(t('hw_my_venues'), '#/my-venues', null, h('div', null, top.map((v) => h('a', { class: 'card row between', href: '#/venue/' + v.id }, h('div', null, h('div', { class: 'title' }, v.name), h('div', { class: 'muted small' }, v.address)), ratingEl(v))))),
     latest.length > 0 && section(t('hw_venue_reviews'), null, null, h('div', null, latest.map((r) => reviewCard(r, r.venue)))),
   ];
