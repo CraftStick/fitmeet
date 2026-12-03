@@ -95,7 +95,7 @@ export async function home() {
   const trainerCard = (x) => h('a', { class: 'mini', href: '#/trainer/' + x.id }, avatarEl(x.name, x.id, x.avatar_v), h('div', { class: 'b clip' }, x.name),
     h('div', { class: 'muted small clip' }, x.sports.slice(0, 2).map((s) => t('sport_' + s)).join(' · ')), h('div', { class: 'row between' }, h('span', { class: 'price small' }, money(x.price_cents, x.currency)), ratingEl(x, 'tiny')));
   const venueCard = (v) => h('a', { class: 'mini', href: '#/venue/' + v.id }, coverEl(v, 'top'), h('div', { class: 'b clip' }, v.name),
-    h('div', { class: 'muted small clip' }, (v.sports || []).slice(0, 2).map((s) => t('sport_' + s)).join(' · ')), h('div', { class: 'small' }, v.distance_km != null ? `${t('from_you')} ${v.distance_km < 10 ? v.distance_km.toFixed(1) : Math.round(v.distance_km)} ${t('km')}` : ''));
+    h('div', { class: 'muted small clip' }, (v.sports || []).slice(0, 2).map((s) => t('sport_' + s)).join(' · ')), ratingEl(v, 'tiny'), h('div', { class: 'small' }, v.distance_km != null ? `${t('from_you')} ${v.distance_km < 10 ? v.distance_km.toFixed(1) : Math.round(v.distance_km)} ${t('km')}` : ''));
 
   // --- совет дня
   const tip = h('div', { class: 'card tipcard' }, h('span', { class: 'ibox' }, icon('bolt')), h('div', null, h('div', { class: 'small muted' }, t('h_tip')), h('div', { class: 'tiptext' }, tipOfDay())));

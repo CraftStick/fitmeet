@@ -420,3 +420,5 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 .rating.onhero{color:#fff}.rating.onhero em{color:#C9D4C2}
 .rating.tiny{margin:0;font-size:12px}.rating.tiny em{display:none}
 .rtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.atchip{margin:0 0 12px;max-width:100%;text-align:left}
+.nostar{opacity:.25}

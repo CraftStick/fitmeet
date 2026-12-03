@@ -176,6 +176,21 @@ class Review(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class VenueReview(Base):
+    """Отзыв о месте. Не привязан к занятию: на бесплатную площадку ходят и без тренера. Один на человека и место."""
+    __tablename__ = "venue_reviews"
+    __table_args__ = (UniqueConstraint("venue_id", "author_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    venue_id: Mapped[int] = mapped_column(ForeignKey("venues.id"), index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    stars: Mapped[int] = mapped_column(Integer)
+    tags: Mapped[list] = mapped_column(JSON, default=list)
+    text: Mapped[str] = mapped_column(Text, default="")
+    moderation_status: Mapped[str] = mapped_column(String(12), default="pending", index=True)
+    reject_reason: Mapped[str] = mapped_column(String(160), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class VerificationVisit(Base):
     """Очная проверка: курьер-партнёр выезжает к тренеру или площадке."""
     __tablename__ = "verification_visits"

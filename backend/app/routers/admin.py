@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import AuditLog, Review, TrainerProfile, User, VerificationVisit, Venue, VenueClaim, utcnow
+from ..models import AuditLog, Review, TrainerProfile, User, VerificationVisit, Venue, VenueClaim, VenueReview, utcnow
 from ..schemas import ModerationIn, VenueOut, VisitIn, VisitOut, VisitResultIn
 from ..security import admin_user
 from ..delivery import deliver_pending
@@ -26,6 +26,9 @@ def queue(kind: str, db: Session = Depends(get_db)):
         return [{"id": u.id, "name": u.name, "sports": p.sports, "price_cents": p.price_cents, "verified_personally": p.verified_personally} for p, u in rows]
     if kind == "reviews":
         return [{"id": r.id, "trainer_id": r.trainer_id, "stars": r.stars, "tags": r.tags, "text": r.text} for r in db.scalars(select(Review).where(Review.moderation_status == "pending").order_by(Review.id))]
+    if kind == "venue_reviews":
+        rows = db.execute(select(VenueReview, Venue).join(Venue, Venue.id == VenueReview.venue_id).where(VenueReview.moderation_status == "pending").order_by(VenueReview.id))
+        return [{"id": r.id, "venue_id": v.id, "venue_name": v.name, "stars": r.stars, "tags": r.tags, "text": r.text} for r, v in rows]
     if kind == "claims":
         rows = db.execute(select(VenueClaim, Venue, User).join(Venue, Venue.id == VenueClaim.venue_id).join(User, User.id == VenueClaim.user_id).where(VenueClaim.status == "pending").order_by(VenueClaim.id))
         return [{"id": c.id, "venue_id": v.id, "venue_name": v.name, "venue_address": v.address, "user_name": u.name, "user_phone": u.phone, "note": c.note} for c, v, u in rows]
@@ -47,8 +50,8 @@ def moderate(kind: str, item_id: int, body: ModerationIn, db: Session = Depends(
     elif kind == "trainers":
         item = db.get(TrainerProfile, item_id)
         author = item_id
-    elif kind == "reviews":
-        item = db.get(Review, item_id)
+    elif kind in ("reviews", "venue_reviews"):
+        item = db.get(Review if kind == "reviews" else VenueReview, item_id)
         author = item.author_id if item else None
         if item:
             item.reject_reason = body.reason if status == "rejected" else ""

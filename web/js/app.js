@@ -20,6 +20,7 @@ const routes = [
   [/^\/search(?:\/(trainers|venues|map))?$/, A.search, true],
   [/^\/trainer\/(\d+)$/, A.trainerCard, false],
   [/^\/venue\/(\d+)$/, A.venueCard, false],
+  [/^\/venue-review\/(\d+)$/, A.venueReview, false],
   [/^\/book\/(\d+)(?:\/(\d+))?$/, A.booking, false],
   [/^\/review\/(\d+)$/, A.review, false],
   [/^\/requests$/, R.list, true],

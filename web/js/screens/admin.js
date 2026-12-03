@@ -16,9 +16,11 @@ export async function admin(tab = 'venues') {
 }
 
 async function queue(kind) {
-  const rows = await get('/admin/queue/' + kind);
-  if (!rows.length) return [empty(t('queue_empty'))];
-  return rows.map((it) => moderationCard(kind, it));
+  // во вкладке «Отзывы» две очереди: о тренерах и о площадках
+  const kinds = kind === 'reviews' ? ['reviews', 'venue_reviews'] : [kind];
+  const found = await Promise.all(kinds.map(async (k) => (await get('/admin/queue/' + k)).map((it) => moderationCard(k, it))));
+  const cards = found.flat();
+  return cards.length ? cards : [empty(t('queue_empty'))];
 }
 
 function moderationCard(kind, it) {
@@ -34,6 +36,7 @@ function moderationCard(kind, it) {
   if (kind === 'venues') { title = it.name; sub = [t('vt_' + it.type), it.address, it.price_cents ? money(it.price_cents, it.currency) : null, it.sports.map((s) => t('sport_' + s)).join(', ')].filter(Boolean).join(' · '); }
   else if (kind === 'trainers') { title = it.name; sub = `${it.sports.map((s) => t('sport_' + s)).join(', ')} · ${money(it.price_cents)}`; }
   else if (kind === 'claims') { title = it.venue_name; sub = [it.venue_address, `${it.user_name} · ${it.user_phone}`, it.note].filter(Boolean).join(' · '); }
+  else if (kind === 'venue_reviews') { title = `${it.venue_name} · ${'★'.repeat(it.stars)}`; sub = `${(it.tags || []).map((k) => t('tag_' + k)).join(', ')} ${it.text || ''}`; }
   else { title = '★'.repeat(it.stars); sub = `${(it.tags || []).map((k) => t('tag_' + k)).join(', ')} ${it.text || ''}`; }
   const extra = [];
   if (kind === 'venues' || kind === 'trainers') {

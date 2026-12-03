@@ -1,4 +1,4 @@
-"""Портреты тренеров и отзывы для демо. Запускать после seed_demo.py.
+"""Портреты тренеров, отзывы о тренерах и площадках для демо. Запускать после seed_demo.py.
 
     DATABASE_URL=<та же база, что у сервера> python scripts/seed_media.py http://localhost:8000
 
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from app.db import SessionLocal  # noqa: E402
-from app.models import Participation, Review, SessionInstance, SessionRequest, TrainerProfile, User, utcnow  # noqa: E402
+from app.models import Participation, Review, SessionInstance, SessionRequest, TrainerProfile, User, Venue, VenueReview, utcnow  # noqa: E402
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000").rstrip("/") + "/api/v1"
 TRAINERS = {"+491510000011": "anna", "+491510000012": "marco", "+491510000013": "lena"}
@@ -42,6 +42,70 @@ REVIEWS = {
         ("Анна", 4, ["punctual"], "Хорошие занятия, иногда сложно попасть в удобное время.", 47),
     ]),
 }
+
+
+# Выдуманные площадки только для демо: приписывать выдуманные отзывы настоящим заведениям из OSM не нужно
+DEMO_VENUES = [
+    {"name": "Padel Arena", "type": "paid", "address": "Mitte, Berlin", "indoor": True, "lat": 52.5206, "lon": 13.4058, "price_cents": 2200, "hours": "08:00–23:00", "sports": ["padel", "tennis"]},
+    {"name": "Yoga Loft", "type": "fitness_center", "address": "Mitte, Berlin", "indoor": True, "lat": 52.5191, "lon": 13.4032, "price_cents": 1100, "hours": "07:00–21:00", "sports": ["yoga", "fitness"]},
+    {"name": "Футбольная коробка", "type": "free_outdoor", "address": "Mitte, Berlin", "indoor": False, "lat": 52.5214, "lon": 13.4071, "price_cents": 0, "hours": "", "sports": ["football"]},
+]
+
+# площадка -> [(имя автора, оценка, метки, текст, сколько дней назад)]
+VENUE_REVIEWS = {
+    "Padel Arena": [
+        ("Игорь", 5, ["coating", "lighting", "showers"], "Свежее покрытие и яркий свет, вечером играть одно удовольствие.", 3),
+        ("Sophie", 4, ["clean", "equipment"], "Ракетки напрокат в хорошем состоянии. В раздевалке тесновато.", 16),
+        ("Павел", 3, ["crowded"], "Корты отличные, но в выходные всё занято, бронировать надо заранее.", 29),
+    ],
+    "Yoga Loft": [
+        ("Екатерина", 5, ["clean", "spacious"], "Светлый просторный зал, коврики чистые, тихо.", 5),
+        ("Laura", 4, ["clean", "convenient"], "Удобно добираться после работы. Хотелось бы второй душ.", 22),
+    ],
+    "Футбольная коробка": [
+        ("Jonas", 4, ["convenient", "lighting"], "Хорошая бесплатная площадка, по вечерам горит свет.", 2),
+        ("Daniel", 3, ["crowded"], "После шести вечера приходится ждать своей очереди. Сетка на воротах порвана.", 12),
+        ("Игорь", 5, ["spacious"], "Играем тут по субботам, места хватает на две команды.", 25),
+    ],
+    "Tennis Club Mitte": [
+        ("Ольга", 5, ["coating", "showers", "clean"], "Корты ухожены, душ и раздевалки в порядке.", 7),
+        ("Мария", 4, ["convenient"], "Рядом с метро. Цена чуть выше средней, но того стоит.", 31),
+        ("Daniel", 5, ["equipment", "lighting"], "Хорошее освещение на всех кортах.", 44),
+    ],
+    "Fit Studio Berlin": [
+        ("Павел", 5, ["equipment", "spacious"], "Много свободных весов, очередей почти нет.", 8),
+        ("Анна", 3, ["crowded"], "В час пик людно и душно, днём всё отлично.", 18),
+    ],
+    "Tiergarten, Spielwiese": [
+        ("Мария", 5, ["spacious", "convenient"], "Много зелени и места, идеально для йоги на траве.", 10),
+        ("Игорь", 4, ["spacious"], "Отличное место для пробежки. После дождя бывает грязно.", 36),
+    ],
+}
+
+
+def add_venue_reviews() -> int:
+    added = 0
+    with SessionLocal() as db:
+        owner = db.scalar(select(User).where(User.phone == "+491510000021"))
+        for body in DEMO_VENUES:
+            if not db.scalar(select(Venue.id).where(Venue.name == body["name"])):
+                db.add(Venue(**body, owner_id=None if body["type"] == "free_outdoor" else owner.id, submitted_by=owner.id, moderation_status="published"))
+        db.flush()
+        phones: dict[str, str] = {}
+        for venue_name, rows in VENUE_REVIEWS.items():
+            venue = db.scalar(select(Venue).where(Venue.name == venue_name, Venue.source == "user"))
+            if venue is None:
+                continue
+            for name, stars, tags, text, days_ago in rows:
+                phone = phones.setdefault(name, f"+4915100003{len(phones) + 1:02d}")
+                author = user(db, phone, name)
+                if db.scalar(select(VenueReview.id).where(VenueReview.venue_id == venue.id, VenueReview.author_id == author.id)):
+                    continue
+                db.add(VenueReview(venue_id=venue.id, author_id=author.id, stars=stars, tags=tags, text=text,
+                                   moderation_status="published", created_at=utcnow() - timedelta(days=days_ago)))
+                added += 1
+        db.commit()
+    return added
 
 
 def upload_avatars() -> None:
@@ -106,4 +170,4 @@ def add_reviews() -> int:
 
 
 upload_avatars()
-print(f"OK: portraits uploaded, reviews added: {add_reviews()}")
+print(f"OK: portraits uploaded, trainer reviews added: {add_reviews()}, venue reviews added: {add_venue_reviews()}")

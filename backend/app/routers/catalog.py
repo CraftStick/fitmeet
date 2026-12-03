@@ -7,8 +7,8 @@ from ..db import get_db
 from ..geo import box, haversine_km
 from ..config import settings
 from .. import osm
-from ..models import Availability, PushSubscription, Review, TrainerProfile, User, Venue, VenueClaim
-from ..schemas import ClaimIn, MeOut, MePatch, PushSubscriptionIn, RoleIn, SlotIn, SlotOut, TrainerIn, TrainerOut, VenueIn, VenueOut
+from ..models import Availability, PushSubscription, Review, TrainerProfile, User, Venue, VenueClaim, VenueReview
+from ..schemas import ReviewOut, VenueReviewIn, ClaimIn, MeOut, MePatch, PushSubscriptionIn, RoleIn, SlotIn, SlotOut, TrainerIn, TrainerOut, VenueIn, VenueOut
 from ..security import current_user
 
 router = APIRouter(tags=["catalog"])
@@ -44,14 +44,10 @@ def add_role(body: RoleIn, db: Session = Depends(get_db), user: User = Depends(c
 
 
 # ---------- trainers ----------
-def _ratings(db: Session, ids: list[int]) -> dict[int, tuple[float, int]]:
+def _with_ratings(db: Session, items: list, model=Review, key=Review.trainer_id) -> list:
     """Средняя оценка и число опубликованных отзывов, одним запросом на весь список."""
-    q = select(Review.trainer_id, func.avg(Review.stars), func.count()).where(Review.trainer_id.in_(ids), Review.moderation_status == "published").group_by(Review.trainer_id)
-    return {tid: (round(float(avg), 1), n) for tid, avg, n in db.execute(q)}
-
-
-def _with_ratings(db: Session, items: list[TrainerOut]) -> list[TrainerOut]:
-    found = _ratings(db, [t.id for t in items])
+    q = select(key, func.avg(model.stars), func.count()).where(key.in_([i.id for i in items]), model.moderation_status == "published").group_by(key)
+    found = {i: (round(float(avg), 1), n) for i, avg, n in db.execute(q)}
     for t in items:
         t.rating, t.reviews_count = found.get(t.id, (None, 0))
     return items
@@ -142,6 +138,10 @@ def get_my_trainer_profile(db: Session = Depends(get_db), user: User = Depends(c
 
 
 # ---------- venues ----------
+def _rated_venues(db: Session, items: list[VenueOut]) -> list[VenueOut]:
+    return _with_ratings(db, items, VenueReview, VenueReview.venue_id)
+
+
 def _venue_out(v: Venue, lat: float | None, lon: float | None) -> VenueOut:
     out = VenueOut.model_validate(v)
     out.has_owner = v.owner_id is not None
@@ -179,7 +179,7 @@ def list_venues(
         out = [v for v in out if v.distance_km <= radius_km]
         # Сначала площадки, куда можно записаться (есть владелец или бесплатная уличная), потом остальные из OSM; внутри групп по расстоянию
         out.sort(key=lambda v: (v.source == "osm" and not v.has_owner and v.type != "free_outdoor", v.distance_km))
-    return out[offset : offset + limit]
+    return _rated_venues(db, out[offset : offset + limit])
 
 
 @router.get("/me/venues", response_model=list[VenueOut])
@@ -234,7 +234,42 @@ def get_venue(venue_id: int, db: Session = Depends(get_db)):
     v = db.get(Venue, venue_id)
     if v is None or v.moderation_status != "published":
         raise HTTPException(404, "Площадка не найдена")
-    return _venue_out(v, None, None)
+    return _rated_venues(db, [_venue_out(v, None, None)])[0]
+
+
+def _published_venue(db: Session, venue_id: int) -> Venue:
+    v = db.get(Venue, venue_id)
+    if v is None or v.moderation_status != "published":
+        raise HTTPException(404, "Площадка не найдена")
+    return v
+
+
+@router.get("/venues/{venue_id}/reviews", response_model=list[ReviewOut])
+def venue_reviews(venue_id: int, db: Session = Depends(get_db)):
+    _published_venue(db, venue_id)
+    q = select(VenueReview).where(VenueReview.venue_id == venue_id, VenueReview.moderation_status == "published").order_by(VenueReview.created_at.desc()).limit(50)
+    return db.scalars(q).all()
+
+
+@router.get("/venues/{venue_id}/reviews/mine")
+def my_venue_review(venue_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Можно ли ещё оставить отзыв и в каком состоянии уже оставленный."""
+    v = _published_venue(db, venue_id)
+    status = db.scalar(select(VenueReview.moderation_status).where(VenueReview.venue_id == venue_id, VenueReview.author_id == user.id))
+    return {"status": status, "can_review": status is None and v.owner_id != user.id}
+
+
+@router.post("/venues/{venue_id}/reviews", response_model=ReviewOut, status_code=201)
+def post_venue_review(venue_id: int, body: VenueReviewIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    v = _published_venue(db, venue_id)
+    if v.owner_id == user.id:
+        raise HTTPException(403, "Нельзя оценить свою площадку")
+    if db.scalar(select(VenueReview.id).where(VenueReview.venue_id == venue_id, VenueReview.author_id == user.id)):
+        raise HTTPException(409, {"code": "already_reviewed", "message": "Отзыв уже оставлен"})
+    review = VenueReview(venue_id=venue_id, author_id=user.id, stars=body.stars, tags=body.tags, text=body.text)
+    db.add(review)
+    db.commit()
+    return review
 
 
 @router.post("/venues", response_model=VenueOut, status_code=201)

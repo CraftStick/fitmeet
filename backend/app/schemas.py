@@ -164,6 +164,8 @@ class VenueOut(ORM):
     price_known: bool = True
     has_owner: bool = False
     distance_km: float | None = None
+    rating: float | None = None  # средняя оценка по опубликованным отзывам о месте
+    reviews_count: int = 0
 
 
 # ---------- availability ----------
@@ -249,6 +251,12 @@ class ScheduleItem(BaseModel):
 # ---------- reviews, notifications ----------
 class ReviewIn(BaseModel):
     instance_id: int
+    stars: int = Field(ge=1, le=5)
+    tags: list[str] = Field(default_factory=list, max_length=6)
+    text: str = Field(default="", max_length=1000)
+
+
+class VenueReviewIn(BaseModel):
     stars: int = Field(ge=1, le=5)
     tags: list[str] = Field(default_factory=list, max_length=6)
     text: str = Field(default="", max_length=1000)
