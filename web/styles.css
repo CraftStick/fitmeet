@@ -25,7 +25,7 @@ button.card,a.card,.card.tap{cursor:pointer}
 .btn.sm{width:auto;padding:9px 16px;font-size:14px}
 .btns{display:grid;gap:10px;margin-top:14px}.btns.two{grid-template-columns:1fr 1fr}
 label.f{display:block;margin:0 0 14px;font-size:13px;font-weight:600;color:var(--muted)}
-input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:18px;padding:13px 16px;margin-top:6px;outline:none}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:18px;padding:13px 16px;margin-top:8px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--forest)}
 textarea{min-height:90px;resize:vertical}
 input[type=checkbox]{width:auto;margin:0 8px 0 0;accent-color:var(--forest);transform:scale(1.2)}
@@ -465,5 +465,5 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 .midsum{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 .walletlink{text-decoration:none;color:var(--ink)}
 .stats.two{grid-template-columns:1fr 1fr}
-.payform .row{align-items:center}.payform input{margin-top:0}.payform .seg{margin-bottom:12px}
+.payform .row{align-items:center}.payform label.f:has(+.row){margin-bottom:8px}.payform .row input{margin-top:0}.payform .seg{margin-bottom:12px}.payform .row+label.f{margin-top:16px}
 .money{text-decoration:none;color:var(--ink);gap:10px}.money.earned .price{color:var(--emerald)}.money.refunded{opacity:.6}

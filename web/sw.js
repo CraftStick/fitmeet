@@ -1,5 +1,5 @@
 // Service worker: оболочка приложения в кэше + Web Push.
-const CACHE = 'fitmeet-shell-v14';
+const CACHE = 'fitmeet-shell-v16';
 const SHELL = ['/', '/styles.css', '/js/app.js', '/js/api.js', '/js/ui.js', '/js/i18n.js', '/js/state.js', '/js/geo.js', '/js/sports.js', '/js/cover.js', '/js/slots.js', '/js/flow.js', '/js/screens/chat.js', '/js/screens/home.js', '/js/screens/homeparts.js', '/js/screens/homework.js', '/js/screens/wallet.js', '/js/notif_texts.js', '/js/screens/athlete.js', '/js/screens/requests.js', '/js/screens/profile.js', '/js/screens/admin.js', '/manifest.webmanifest', '/icons/icon.svg'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
