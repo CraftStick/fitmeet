@@ -195,6 +195,8 @@ const NOTIF_STYLE = {
   moderation_rejected: ['bad', 'x'],
   verified_personally: ['ok', 'shield'],
   verification_rejected: ['bad', 'shield'],
+  payout_paid: ['ok', 'wallet'],
+  payout_rejected: ['bad', 'wallet'],
   claim_approved: ['ok', 'key'],
   claim_rejected: ['bad', 'key'],
   chat_message: ['info', 'chat'],

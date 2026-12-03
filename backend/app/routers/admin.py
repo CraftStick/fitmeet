@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import AuditLog, Review, TrainerProfile, User, VerificationVisit, Venue, VenueClaim, VenueReview, utcnow
+from ..models import AuditLog, Payout, Review, TrainerProfile, User, VerificationVisit, Venue, VenueClaim, VenueReview, utcnow
 from ..schemas import ModerationIn, VenueOut, VisitIn, VisitOut, VisitResultIn
 from ..security import admin_user
 from ..delivery import deliver_pending
@@ -29,6 +29,9 @@ def queue(kind: str, db: Session = Depends(get_db)):
     if kind == "venue_reviews":
         rows = db.execute(select(VenueReview, Venue).join(Venue, Venue.id == VenueReview.venue_id).where(VenueReview.moderation_status == "pending").order_by(VenueReview.id))
         return [{"id": r.id, "venue_id": v.id, "venue_name": v.name, "stars": r.stars, "tags": r.tags, "text": r.text} for r, v in rows]
+    if kind == "payouts":
+        rows = db.execute(select(Payout, User).join(User, User.id == Payout.user_id).where(Payout.status == "processing").order_by(Payout.id))
+        return [{"id": p.id, "user_name": u.name, "user_phone": u.phone, "amount_cents": p.amount_cents, "currency": p.currency, "method": p.method, "last4": p.last4} for p, u in rows]
     if kind == "claims":
         rows = db.execute(select(VenueClaim, Venue, User).join(Venue, Venue.id == VenueClaim.venue_id).join(User, User.id == VenueClaim.user_id).where(VenueClaim.status == "pending").order_by(VenueClaim.id))
         return [{"id": c.id, "venue_id": v.id, "venue_name": v.name, "venue_address": v.address, "user_name": u.name, "user_phone": u.phone, "note": c.note} for c, v, u in rows]
@@ -42,6 +45,8 @@ def moderate(kind: str, item_id: int, body: ModerationIn, db: Session = Depends(
     status = "published" if body.action == "publish" else "rejected"
     if kind == "claims":
         return _moderate_claim(db, admin, item_id, body)
+    if kind == "payouts":
+        return _moderate_payout(db, admin, item_id, body)
     if kind == "venues":
         item = db.get(Venue, item_id)
         author = item.submitted_by if item else None
@@ -98,6 +103,21 @@ def _moderate_claim(db: Session, admin: User, claim_id: int, body: ModerationIn)
     _audit(db, admin, f"claim_{claim.status}", f"claim:{claim_id}", venue_id=venue.id, reason=body.reason)
     db.commit()
     return {"id": claim_id, "status": claim.status}
+
+
+def _moderate_payout(db: Session, admin: User, payout_id: int, body: ModerationIn) -> dict:
+    payout = db.scalar(select(Payout).where(Payout.id == payout_id).with_for_update())
+    if payout is None:
+        raise HTTPException(404, "Элемент не найден")
+    if payout.status != "processing":
+        raise HTTPException(409, "Уже обработано")
+    payout.status = "paid" if body.action == "publish" else "rejected"  # отклонённая сумма возвращается на баланс сама
+    payout.reject_reason = "" if payout.status == "paid" else body.reason
+    payout.processed_at = utcnow()
+    notify(db, payout.user_id, f"payout_{payout.status}", payout_id=payout.id, amount_cents=payout.amount_cents, reason=payout.reject_reason)
+    _audit(db, admin, f"payout_{payout.status}", f"payout:{payout_id}", amount_cents=payout.amount_cents)
+    db.commit()
+    return {"id": payout_id, "status": payout.status}
 
 
 @router.post("/visits", response_model=VisitOut, status_code=201)

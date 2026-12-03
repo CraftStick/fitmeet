@@ -266,6 +266,23 @@ class ReviewIn(BaseModel):
     text: str = Field(default="", max_length=1000)
 
 
+class PayoutIn(BaseModel):
+    amount_cents: int = Field(gt=0, le=10_000_000)
+    method: Literal["card", "bank"]
+    last4: str = Field(pattern=r"^[0-9]{4}$")  # только последние цифры: полные реквизиты в демо не нужны
+
+
+class PayoutOut(ORM):
+    id: int
+    amount_cents: int
+    currency: str
+    method: str
+    last4: str
+    status: str
+    reject_reason: str = ""
+    created_at: datetime
+
+
 class VenueReviewIn(BaseModel):
     stars: int = Field(ge=1, le=5)
     tags: list[str] = Field(default_factory=list, max_length=6)

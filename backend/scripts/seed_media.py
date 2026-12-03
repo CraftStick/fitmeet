@@ -16,8 +16,9 @@ from sqlalchemy import select
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from app import wallet  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
-from app.models import Participation, Review, SessionInstance, SessionRequest, TrainerProfile, User, Venue, VenueReview, utcnow  # noqa: E402
+from app.models import Participation, Payout, Review, SessionInstance, SessionRequest, TrainerProfile, User, Venue, VenueReview, utcnow  # noqa: E402
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000").rstrip("/") + "/api/v1"
 TRAINERS = {"+491510000011": "anna", "+491510000012": "marco", "+491510000013": "lena"}
@@ -104,6 +105,22 @@ def add_venue_reviews() -> int:
                 db.add(VenueReview(venue_id=venue.id, author_id=author.id, stars=stars, tags=tags, text=text,
                                    moderation_status="published", created_at=utcnow() - timedelta(days=days_ago)))
                 added += 1
+        db.commit()
+    return added
+
+
+def add_payouts() -> int:
+    """Пара выводов для демо: у Анны уже выполненный, у Марко ждёт админа."""
+    plan = [("+491510000011", 9000, "bank", "4821", "paid", 12), ("+491510000012", 3000, "card", "7306", "processing", 1)]
+    added = 0
+    with SessionLocal() as db:
+        for phone, amount, method, last4, status, days_ago in plan:
+            u = db.scalar(select(User).where(User.phone == phone))
+            if u is None or db.scalar(select(Payout.id).where(Payout.user_id == u.id)) or wallet.balance(db, u)["available_cents"] < amount:
+                continue
+            when = utcnow() - timedelta(days=days_ago)
+            db.add(Payout(user_id=u.id, amount_cents=amount, method=method, last4=last4, status=status, created_at=when, processed_at=when if status == "paid" else None))
+            added += 1
         db.commit()
     return added
 
@@ -212,4 +229,4 @@ def add_reviews() -> int:
 
 
 upload_avatars()
-print(f"OK: portraits uploaded, trainer reviews added: {add_reviews()}, venue reviews added: {add_venue_reviews()}, open requests: {add_open_requests()}")
+print(f"OK: portraits uploaded, trainer reviews added: {add_reviews()}, venue reviews added: {add_venue_reviews()}, open requests: {add_open_requests()}, payouts: {add_payouts()}")

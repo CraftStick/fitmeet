@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from . import models  # noqa: F401  (регистрирует таблицы)
 from .config import settings
 from .db import Base, engine
-from .routers import admin, auth, avatars, catalog, chat, requests
+from .routers import admin, auth, avatars, catalog, chat, requests, wallet
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -36,7 +36,7 @@ async def revalidate_static(request, call_next):
     return resp
 
 
-for r in (auth.router, catalog.router, requests.router, chat.router, admin.router, avatars.router):
+for r in (auth.router, catalog.router, requests.router, chat.router, admin.router, avatars.router, wallet.router):
     app.include_router(r, prefix="/api/v1")
 
 

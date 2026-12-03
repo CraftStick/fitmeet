@@ -55,10 +55,16 @@ export const curSymbol = (c = getCurrency()) => ({ EUR: '€', USD: '$', RUB: '�
 // «цена в базе (центы, валюта cur)» <-> «сумма в выбранной валюте»
 export const toShown = (cents, cur = 'EUR') => (cents / 100 / (fx.rates[cur] || 1)) * fx.rates[getCurrency()];
 export const fromShown = (amount) => Math.round((amount / fx.rates[getCurrency()]) * 100);
+const format = (v, digits) => new Intl.NumberFormat(locale(), { style: 'currency', currency: getCurrency(), minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 export const money = (cents, cur = 'EUR') => {
   if (cents === 0) return t('free');
-  const pref = getCurrency(), v = toShown(cents, cur);
-  return new Intl.NumberFormat(locale(), { style: 'currency', currency: pref, maximumFractionDigits: v >= 10 || pref === 'RUB' ? 0 : 2 }).format(v);
+  const v = toShown(cents, cur);
+  return new Intl.NumberFormat(locale(), { style: 'currency', currency: getCurrency(), maximumFractionDigits: v >= 10 || getCurrency() === 'RUB' ? 0 : 2 }).format(v);
+};
+// Деньги в кошельке: без округления до целых, а ноль это «0 €», а не «Бесплатно»
+export const cash = (cents, cur = 'EUR') => {
+  const v = Math.round(toShown(cents, cur) * 100) / 100;
+  return format(v, Number.isInteger(v) ? 0 : 2);
 };
 export const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 export const toMin = (s) => { const [a, b] = s.split(':').map(Number); return a * 60 + b; };
@@ -86,6 +92,7 @@ export function seg(options, current, onPick) {
 const ICONS = {
   calendar: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  wallet: '<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M3.5 10h17M16 14.5h1.5"/>',
   sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',

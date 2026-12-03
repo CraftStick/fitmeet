@@ -265,5 +265,33 @@ export const NOTIF = {
    "Prüfung nicht bestanden",
    "Bitte kontaktieren Sie den Support."
   ]
+ },
+ "payout_paid": {
+  "ru": [
+   "Деньги выведены",
+   "Заявка на вывод выполнена."
+  ],
+  "en": [
+   "Payout sent",
+   "Your payout request has been completed."
+  ],
+  "de": [
+   "Auszahlung erfolgt",
+   "Ihre Auszahlung wurde ausgeführt."
+  ]
+ },
+ "payout_rejected": {
+  "ru": [
+   "Вывод отклонён",
+   "Деньги вернулись на баланс. Причина в кошельке."
+  ],
+  "en": [
+   "Payout rejected",
+   "The money is back on your balance. See the reason in the wallet."
+  ],
+  "de": [
+   "Auszahlung abgelehnt",
+   "Das Geld ist wieder auf Ihrem Guthaben. Den Grund sehen Sie in der Geldbörse."
+  ]
  }
 };

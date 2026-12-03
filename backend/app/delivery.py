@@ -41,6 +41,8 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
     "claim_approved": {"ru": ("Вы владелец площадки", "Модератор подтвердил площадку. Укажите цену и расписание."), "en": ("You own the venue", "A moderator confirmed your venue. Add the price and schedule."), "de": ("Sie sind Betreiber", "Ein Moderator hat Ihre Anlage bestätigt. Tragen Sie Preis und Zeiten ein.")},
     "claim_rejected": {"ru": ("Заявка на площадку отклонена", "Посмотрите причину в приложении."), "en": ("Venue claim rejected", "See the reason in the app."), "de": ("Anfrage zur Anlage abgelehnt", "Den Grund sehen Sie in der App.")},
     "verified_personally": {"ru": ("Проверка пройдена", "Вам выдан значок «Проверен лично»."), "en": ("Verification passed", "You received the “Verified in person” badge."), "de": ("Prüfung bestanden", "Sie haben das Abzeichen „Persönlich geprüft“ erhalten.")},
+    "payout_paid": {"ru": ("Деньги выведены", "Заявка на вывод выполнена."), "en": ("Payout sent", "Your payout request has been completed."), "de": ("Auszahlung erfolgt", "Ihre Auszahlung wurde ausgeführt.")},
+    "payout_rejected": {"ru": ("Вывод отклонён", "Деньги вернулись на баланс. Причина в кошельке."), "en": ("Payout rejected", "The money is back on your balance. See the reason in the wallet."), "de": ("Auszahlung abgelehnt", "Das Geld ist wieder auf Ihrem Guthaben. Den Grund sehen Sie in der Geldbörse.")},
     "verification_rejected": {"ru": ("Проверка не пройдена", "Свяжитесь с поддержкой."), "en": ("Verification failed", "Please contact support."), "de": ("Prüfung nicht bestanden", "Bitte kontaktieren Sie den Support.")},
 }
 
@@ -115,7 +117,7 @@ GROUPS = {
     "requests": ["request_new", "trainer_agreed", "request_for_venue", "venue_agreed", "need_final_confirm", "counter_offer", "request_declined", "request_cancelled", "request_expired"],
     "sessions": ["session_confirmed", "session_cancelled", "session_done"],
     "chat": ["chat_message"],
-    "account": ["moderation_published", "moderation_rejected", "claim_approved", "claim_rejected", "verified_personally", "verification_rejected"],
+    "account": ["moderation_published", "moderation_rejected", "claim_approved", "claim_rejected", "verified_personally", "verification_rejected", "payout_paid", "payout_rejected"],
 }
 GROUP_OF = {t: g for g, types in GROUPS.items() for t in types}
 

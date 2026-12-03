@@ -458,3 +458,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 
 .stat{background:var(--bg,#F3F3EF);border-radius:16px;padding:12px 6px;text-align:center;display:flex;flex-direction:column;gap:2px;min-width:0}
 .stat b{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}.stat span{font-size:11px;font-weight:600;color:var(--muted)}
 .ratingline{margin:0 2px 10px}
+
+/* кошелёк */
+.wallethero{text-align:center}.bigsum{font-size:40px;font-weight:800;margin:4px 0 16px;color:var(--lime);font-variant-numeric:tabular-nums}
+.wallethero .btn:disabled{opacity:.45;cursor:default}
+.midsum{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.walletlink{text-decoration:none;color:var(--ink)}
+.stats.two{grid-template-columns:1fr 1fr}
+.payform .row{align-items:center}.payform input{margin-top:0}.payform .seg{margin-bottom:12px}
+.money{text-decoration:none;color:var(--ink);gap:10px}.money.earned .price{color:var(--emerald)}.money.refunded{opacity:.6}

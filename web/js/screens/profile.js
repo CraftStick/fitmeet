@@ -86,6 +86,7 @@ export async function profile() {
     link('#/trainer-profile', 'dumbbell', hasRole('trainer') ? t('trainer_cabinet') : t('become_trainer')),
     hasRole('venue') || me.is_admin ? link('#/my-venues', 'building', t('venue_cabinet'), t('venue_on')) : link('#/my-venues', 'building', t('have_venue'), t('venue_off')),
     (hasRole('venue') || me.is_admin) && link('#/add-street-venue', 'tree', t('add_street')),
+    link('#/wallet', 'wallet', t(hasRole('trainer') || hasRole('venue') ? 'wallet' : 'my_payments'), t(hasRole('trainer') || hasRole('venue') ? 'wal_sub' : 'my_payments_sub')),
     me.is_admin && link('#/admin', 'shield', t('admin_title'), t('admin_sub')),
     h('h2', null, t('settings')),
     h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('div', { class: 'btns', style: 'margin:0' }, save)),

@@ -192,6 +192,21 @@ class VenueReview(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class Payout(Base):
+    """Вывод средств из кошелька. Деньги имитируются: полные номера карт и счетов не принимаются и не хранятся."""
+    __tablename__ = "payouts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    amount_cents: Mapped[int] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(3), default="EUR")
+    method: Mapped[str] = mapped_column(String(8))  # card|bank
+    last4: Mapped[str] = mapped_column(String(4))  # только чтобы человек узнал, куда выводил
+    status: Mapped[str] = mapped_column(String(12), default="processing", index=True)  # processing|paid|rejected
+    reject_reason: Mapped[str] = mapped_column(String(160), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 class VerificationVisit(Base):
     """Очная проверка: курьер-партнёр выезжает к тренеру или площадке."""
     __tablename__ = "verification_visits"

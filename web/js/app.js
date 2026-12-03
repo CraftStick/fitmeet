@@ -4,6 +4,7 @@ import { h } from './ui.js';
 import { state, loadMe, loadUnread, loadConfig } from './state.js';
 import * as A from './screens/athlete.js';
 import * as R from './screens/requests.js';
+import * as W from './screens/wallet.js';
 import * as P from './screens/profile.js';
 import * as M from './screens/admin.js';
 import * as C from './screens/chat.js';
@@ -28,6 +29,7 @@ const routes = [
   [/^\/chats$/, C.list, true],
   [/^\/chat\/(\d+)$/, C.chat, false],
   [/^\/schedule(?:\/(\d{4}-\d\d-\d\d))?$/, R.schedule, true],
+  [/^\/wallet$/, W.wallet, false],
   [/^\/notifications$/, R.notifications, false],
   [/^\/profile$/, P.profile, true],
   [/^\/trainer-profile$/, P.trainerProfile, false],
