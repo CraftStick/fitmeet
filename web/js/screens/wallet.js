@@ -2,7 +2,6 @@
 import { get, post } from '../api.js';
 import { t } from '../i18n.js';
 import { h, run, toast, empty, topbar, seg, field, cash, curSymbol, toShown, fromShown, fmtDateTime, fmtDate } from '../ui.js';
-import { state } from '../state.js';
 
 const rerender = () => window.dispatchEvent(new Event('fm:rerender'));
 let tab = 'earnings', openForm = false;
@@ -73,12 +72,4 @@ function payoutForm(e, w) {
   return h('div', { class: 'card payform' },
     h('label', { class: 'f' }, `${t('po_sum')}, ${curSymbol()}`), h('div', { class: 'row' }, h('div', { class: 'grow' }, amount), everything),
     h('label', { class: 'f' }, t('po_where')), methods, field(t('po_last4'), last4), h('p', { class: 'muted small' }, t('po_note')), h('div', { class: 'btns' }, send));
-}
-
-// Карточка на главной тренера и владельца: сколько можно вывести.
-export function walletCard(w) {
-  if (!w?.earnings || !state.me) return null;
-  return h('a', { class: 'card row between walletlink', href: '#/wallet' },
-    h('div', null, h('div', { class: 'muted small' }, t('wal_available')), h('div', { class: 'midsum' }, cash(Math.max(w.earnings.available_cents, 0)))),
-    h('span', { class: 'badge lime' }, t('po_btn')));
 }

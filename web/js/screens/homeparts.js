@@ -1,6 +1,7 @@
 // Общие куски главного экрана для всех ролей.
 import { t, locale } from '../i18n.js';
-import { h, icon, bellLink, parseDt, fmtTime, fmtDate } from '../ui.js';
+import { h, icon, bellLink, avatarEl, parseDt, fmtTime, fmtDate } from '../ui.js';
+import { bannerArt, tileArt } from '../art.js';
 import { state } from '../state.js';
 
 export const sameDay = (a, b) => a.toDateString() === b.toDateString();
@@ -26,20 +27,48 @@ function countdown(s) {
 const greeting = () => { const hr = new Date().getHours(); return t(hr < 5 ? 'h_night' : hr < 12 ? 'h_morning' : hr < 18 ? 'h_day' : 'h_evening'); };
 
 export function header() {
-  const name = (state.me.name || '').split(/\s+/)[0];
-  return h('div', { class: 'row between homehead' },
-    h('div', null, h('div', { class: 'hello muted' }, new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())), h('h1', { class: 'hi' }, `${greeting()}${name ? ', ' + name : ''}`)),
+  const me = state.me, name = (me.name || '').split(/\s+/)[0];
+  return h('div', { class: 'homehead' },
+    h('a', { class: 'me', href: '#/profile', 'aria-label': t('nav_profile') }, avatarEl(me.name, me.id, me.avatar_v)),
+    h('div', null, h('h1', { class: 'hi' }, `${greeting()}${name ? ', ' + name : ''}`),
+      h('div', { class: 'today' }, new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date()))),
     bellLink(state.unread));
 }
 
-export function nextCard(next, title, meta, empty) {
-  if (!next) return h('div', { class: 'hero nextcard empty' }, h('div', { class: 'nexttitle' }, empty.title), h('div', { class: 'nextmeta', style: 'margin-bottom:14px' }, empty.text),
-    h('a', { class: 'btn', href: empty.href, style: 'text-decoration:none;display:block;text-align:center' }, empty.button));
-  return h('a', { class: 'hero nextcard', href: '#/request/' + next.request_id },
-    h('div', { class: 'row between' }, h('span', { class: 'chipdark' }, title), h('span', { class: 'chipdark lime' }, countdown(next))),
-    h('div', { class: 'nexttitle' }, t('sport_' + next.sport)),
-    h('div', { class: 'nextwhen' }, whenText(next)),
-    h('div', { class: 'nextmeta' }, [...meta, `${next.duration_min} ${t('min')}`].filter(Boolean).join(' · ')));
+export function banner({ title, text, href, faces = [], more = 0 }) {
+  return h('a', { class: 'banner', href }, bannerArt(), h('div', { class: 'btitle' }, title), h('div', { class: 'bsub' }, text),
+    faces.length > 0 && h('div', { class: 'stack' }, faces.map((f) => avatarEl(f.name, f.id, f.avatar_v)), more > 0 && h('span', { class: 'more' }, '+' + more)));
+}
+
+// Полоска текущей недели: точка над днём, в котором есть занятия.
+export function dayStrip(sessions) {
+  const now = new Date(), mon = mondayOf(now);
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
+  return h('div', { class: 'days' }, days.map((d) => {
+    const n = sessions.filter((s) => s.status !== 'cancelled' && sameDay(parseDt(s.starts_at), d)).length;
+    return h('a', { class: sameDay(d, now) ? 'today' : '', href: `#/schedule/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` },
+      h('i', { class: n ? 'on' : '' }), h('span', null, new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(d)), h('b', null, String(d.getDate())));
+  }));
+}
+
+const shortDate = (s) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(parseDt(s.starts_at));
+const timeRange = (s) => `${fmtTime(s.starts_at)}–${fmtTime(new Date(parseDt(s.starts_at).getTime() + s.duration_min * 6e4).toISOString().slice(0, 19))}`;
+
+function sessionTile(cls, s, o) {
+  return h('a', { class: 'tile ' + cls, href: '#/request/' + s.request_id },
+    h('span', { class: 'tag' }, countdown(s)), h('div', { class: 'tname' }, t('sport_' + s.sport)),
+    h('div', { class: 'tline' }, shortDate(s)), h('div', { class: 'tline' }, timeRange(s)), h('div', { class: 'tline clip' }, o.place(s) || ''),
+    cls === 'main' ? h('div', { class: 'who' }, avatarEl(o.person(s).name, o.person(s).id, o.person(s).avatar_v), h('div', { class: 'grow' }, h('small', null, o.role), h('b', null, o.person(s).name))) : tileArt());
+}
+const emptyTile = (cls, e) => h('a', { class: 'tile ' + cls, href: e.href }, h('div', { class: 'tname' }, e.title), h('div', { class: 'tline' }, e.text), cls === 'second' && tileArt(), h('span', { class: 'go' }, e.button));
+
+// Две ближайшие тренировки плитками и розовая плитка с быстрыми переходами.
+export function planGrid(sessions, o) {
+  const [a, b] = upcoming(sessions);
+  return h('div', null, section(t('h_plan'), '#/schedule', t('h_calendar'), h('div', { class: 'plan', style: 'margin-top:12px' },
+    a ? sessionTile('main', a, o) : emptyTile('main', o.empty),
+    b ? sessionTile('second', b, o) : emptyTile('second', o.spare),
+    h('div', { class: 'tile links' }, o.links.map(([href, ic, label, badge]) => h('a', { class: 'round', href, 'aria-label': label, title: label }, icon(ic), badge ? h('span', { class: 'cnt' }, badge) : null))))));
 }
 
 export function waitCard(waiting, who) {
@@ -51,18 +80,4 @@ export function waitCard(waiting, who) {
       h('span', { class: 'badge lime' }, t('your_turn')), h('span', { class: 'chev' }, icon('chevron')))));
 }
 
-export function weekCard(title, sessions, footer) {
-  const now = new Date(), mon = mondayOf(now);
-  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
-  return h('div', { class: 'card' },
-    h('div', { class: 'row between' }, h('div', { class: 'title' }, title), h('a', { href: '#/schedule', class: 'small link' }, t('h_calendar'))),
-    h('div', { class: 'weekstrip' }, days.map((d) => {
-      const n = sessions.filter((s) => s.status !== 'cancelled' && sameDay(parseDt(s.starts_at), d)).length;
-      return h('a', { class: 'wday' + (sameDay(d, now) ? ' today' : '') + (n ? ' has' : ''), href: `#/schedule/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` },
-        h('span', { class: 'wkn' }, new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(d)), h('span', { class: 'wkd' }, String(d.getDate())), h('i', { class: 'wdot' + (n ? ' on' : '') }));
-    })),
-    footer);
-}
-
-export const quick = (items) => h('div', { class: 'quick' }, items.map(([href, ic, label, badge]) => h('a', { class: 'qbtn', href }, h('span', { class: 'ibox' }, icon(ic)), h('span', null, label), badge ? h('span', { class: 'cnt' }, badge) : null)));
 export const section = (title, more, moreText, body) => h('div', null, h('div', { class: 'row between sect' }, h('h2', null, title), more && h('a', { href: more, class: 'small link' }, moreText || t('h_all'))), body);

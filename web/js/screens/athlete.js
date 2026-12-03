@@ -156,11 +156,11 @@ function drawMap(list, venues, loc) {
   list.replaceChildren(el, venues.length ? h('div', { class: 'legend' }, h('span', null, h('i', { class: 'lg on' }), t('legend_ok')), h('span', null, h('i', { class: 'lg' }), t('legend_osm'))) : empty(t('no_venues'), t('no_results_hint')));
   const map = L.map(el, { attributionControl: false }).setView([loc.lat, loc.lon], 12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
-  L.circleMarker([loc.lat, loc.lon], { radius: 8, color: cssVar('--forest'), fillColor: cssVar('--lime'), fillOpacity: 1 }).addTo(map).bindTooltip(t('you_are_here'));
+  L.circleMarker([loc.lat, loc.lon], { radius: 8, color: cssVar('--dark'), fillColor: cssVar('--accent'), fillOpacity: 1 }).addTo(map).bindTooltip(t('you_are_here'));
   if (venues.length) map.fitBounds(L.latLngBounds([[loc.lat, loc.lon], ...venues.map((v) => [v.lat, v.lon])]).pad(0.2), { maxZoom: 15 });
   for (const v of venues) {
     const pop = h('div', null, h('b', null, v.name), h('div', null, priceText(v)), h('a', { href: '#/venue/' + v.id }, t('details') + ' →'));
-    L.circleMarker([v.lat, v.lon], { radius: 9, weight: 2, color: '#fff', fillColor: unclaimed(v) ? '#8A9084' : cssVar('--forest'), fillOpacity: 0.95 }).addTo(map).bindPopup(pop);
+    L.circleMarker([v.lat, v.lon], { radius: 9, weight: 2, color: '#fff', fillColor: unclaimed(v) ? '#8E8B99' : cssVar('--dark'), fillOpacity: 0.95 }).addTo(map).bindPopup(pop);
   }
   setTimeout(() => map.invalidateSize(), 50);
 }
@@ -225,7 +225,7 @@ function withWhom(x) {
 export async function trainerCard(id) {
   const [x, reviews, slots] = await Promise.all([get('/trainers/' + id), get(`/trainers/${id}/reviews`), get('/availability', { owner_type: 'trainer', owner_id: id })]);
   return h('div', null, topbar(x.name, '#/search'),
-    h('div', { class: 'hero' }, h('div', { class: 'row' }, avatarEl(x.name, x.id, x.avatar_v, '', 'background:var(--lime);color:var(--forest)'), h('div', null, h('div', { class: 'price', style: 'color:#fff' }, money(x.price_cents, x.currency) + ' / ' + t('hour')), h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · ')), ratingEl(x, 'onhero')))),
+    h('div', { class: 'hero' }, h('div', { class: 'row' }, avatarEl(x.name, x.id, x.avatar_v, '', 'background:var(--accent);color:var(--dark)'), h('div', null, h('div', { class: 'price', style: 'color:#fff' }, money(x.price_cents, x.currency) + ' / ' + t('hour')), h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · ')), ratingEl(x, 'onhero')))),
     x.id === state.me.id ? h('div', { class: 'btns', style: 'margin:0 0 14px' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/trainer-profile') }, t('edit_card')))
       : h('div', { class: 'btns', style: 'margin:0 0 14px' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/book/' + id + (fits(x, filters.at) && filters.at.id ? '/' + filters.at.id : '')) }, t('book')), writeButton(id)),
     x.bio && h('div', { class: 'card' }, h('p', { style: 'margin:0' }, x.bio)),

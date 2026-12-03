@@ -32,7 +32,7 @@ export async function profile() {
     photoInput.value = '';
   });
   const removePhoto = () => run(null, async () => { await del('/me/avatar'); await loadMe(); toast(t('photo_removed')); rerender(); }).catch(() => {});
-  const avatarBlock = h('div', { class: 'avwrap' }, avatarEl(me.name || '?', me.id, me.avatar_v, 'big', 'background:var(--lime);color:var(--forest)'),
+  const avatarBlock = h('div', { class: 'avwrap' }, avatarEl(me.name || '?', me.id, me.avatar_v, 'big', 'background:var(--accent);color:var(--dark)'),
     h('button', { type: 'button', class: 'avcam', 'aria-label': t('change_photo'), onClick: () => photoInput.click() }, uiIcon('camera')), photoInput);
   // Язык и валюта применяются сразу после выбора, без кнопки «Сохранить»
   const currency = dropdown(CURRENCIES.map((c) => [c, t('cur_' + c)]), getCurrency(), { onPick: (c) => { setCurrency(c); toast(t('saved')); rerender(); } });

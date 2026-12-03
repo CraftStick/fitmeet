@@ -5,7 +5,7 @@ import { t } from '../i18n.js';
 import { h, icon, money, avatarEl, ratingEl, seg } from '../ui.js';
 import { state, hasRole, getLoc } from '../state.js';
 import { needsMe } from './requests.js';
-import { header, nextCard, waitCard, weekCard, quick, section, upcoming, inThisWeek } from './homeparts.js';
+import { header, banner, dayStrip, planGrid, waitCard, section, inThisWeek } from './homeparts.js';
 import { trainerHome, venueHome } from './homework.js';
 
 const WEEK_GOAL = 3;
@@ -32,12 +32,10 @@ async function athleteHome(requests) {
   ]);
   const sched = all.filter((s) => s.my_party === 'athlete');
   const others = trainers.filter((x) => x.id !== me.id);
-  const next = upcoming(sched)[0];
   const waiting = requests.filter((r) => needsMe(r, 'athlete'));
   const done = sched.filter((s) => (s.status === 'confirmed' || s.status === 'done') && inThisWeek(s)).length;
-  const goal = h('div', { class: 'goal' }, h('div', { class: 'row between small' }, h('span', null, icon('bolt'), t('h_goal').replace('{g}', WEEK_GOAL)), h('b', null, `${Math.min(done, WEEK_GOAL)}/${WEEK_GOAL}`)),
-    h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, Math.round((done / WEEK_GOAL) * 100))}%` })),
-    h('div', { class: 'muted small' }, done >= WEEK_GOAL ? t('h_goal_done') : t('h_goal_left').replace('{n}', WEEK_GOAL - done)));
+  const goal = `${t('h_progress').replace('{d}', Math.min(done, WEEK_GOAL)).replace('{g}', WEEK_GOAL)} ${done >= WEEK_GOAL ? t('h_goal_done') : t('h_goal_left').replace('{n}', WEEK_GOAL - done)}`;
+  const faceOf = (id, name) => ({ id, name, avatar_v: trainers.find((x) => x.id === id)?.avatar_v });
 
   // --- рядом с вами
   const near = (title, rows, cardFn, more) => (rows.length ? section(title, more, null, h('div', { class: 'hscroll' }, rows.slice(0, 6).map(cardFn))) : null);
@@ -50,10 +48,15 @@ async function athleteHome(requests) {
   const tip = h('div', { class: 'card tipcard' }, h('span', { class: 'ibox' }, icon('bolt')), h('div', null, h('div', { class: 'small muted' }, t('h_tip')), h('div', { class: 'tiptext' }, tipOfDay())));
 
   return [
-    nextCard(next, t('h_next'), next ? [next.trainer_name, next.venue_name] : [], { title: t('h_none_title'), text: t('h_none_text'), href: '#/search/trainers', button: t('h_find_trainer') }),
+    banner({ title: t('h_banner'), text: goal, href: '#/search/trainers', faces: others.slice(0, 3), more: Math.max(others.length - 3, 0) }),
+    dayStrip(sched),
     waitCard(waiting, (r) => [r.trainer_name, r.venue_name].filter(Boolean).join(' · ')),
-    weekCard(t('h_week'), sched, goal),
-    quick([['#/search/trainers', 'dumbbell', t('h_q_trainers')], ['#/search/venues', 'building', t('h_q_venues')], ['#/search/map', 'map', t('h_q_map')], ['#/requests', 'doc', t('h_q_requests'), waiting.length]]),
+    planGrid(sched, {
+      role: t('h_trainer'), person: (x) => faceOf(x.trainer_id, x.trainer_name), place: (x) => x.venue_name,
+      empty: { title: t('h_none_title'), text: t('h_none_text'), href: '#/search/trainers', button: t('h_find_trainer') },
+      spare: { title: t('h_q_venues'), text: t('h_spare_venues'), href: '#/search/venues', button: t('h_open') },
+      links: [['#/search/map', 'map', t('h_q_map')], ['#/search/venues', 'building', t('h_q_venues')], ['#/requests', 'doc', t('h_q_requests'), waiting.length]],
+    }),
     near(t('h_near_trainers'), others, trainerCard, '#/search/trainers'), near(t('h_near_free'), venues, venueCard, '#/search/venues'), tip,
   ];
 }

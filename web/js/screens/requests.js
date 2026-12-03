@@ -32,7 +32,7 @@ export async function list() {
   const wait = rows.filter((r) => needsMe(r, listRole)).length;
   return h('div', null, h('div', { class: 'row between' }, h('h1', null, t('requests_title')), bellLink(state.unread)),
     roles.length > 1 && chips(roles.map((r) => [r, t('as_' + r)]), listRole, (r) => { listRole = r; rerender(); }),
-    wait > 0 && h('div', { class: 'card', style: 'background:var(--lime);color:var(--forest);font-weight:700' }, t('waiting_you').replace('{n}', wait)),
+    wait > 0 && h('div', { class: 'card', style: 'background:var(--accent);color:var(--dark);font-weight:700' }, t('waiting_you').replace('{n}', wait)),
     rows.length ? rows.map((r) => {
       const party = partyOf(r, listRole);
       return h('a', { class: 'card', href: '#/request/' + r.id },
