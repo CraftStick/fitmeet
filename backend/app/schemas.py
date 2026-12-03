@@ -75,9 +75,25 @@ class RoleIn(BaseModel):
 
 
 # ---------- trainers ----------
+def check_tz(v: str) -> str:
+    from zoneinfo import ZoneInfo
+
+    try:
+        ZoneInfo(v)
+    except Exception:
+        raise ValueError("Неизвестный часовой пояс")
+    return v
+
+
 class TrainerIn(BaseModel):
     bio: str = Field(default="", max_length=1000)
     experience_months: int = Field(default=0, ge=0, le=840)  # 0 = менее 3 мес
+    tz: str | None = Field(default=None, max_length=40)  # пояс расписания; не прислан — остаётся прежний
+
+    @field_validator("tz")
+    @classmethod
+    def _tz(cls, v: str | None) -> str | None:
+        return None if v is None else check_tz(v)
     price_cents: int = Field(ge=0, le=1_000_000)
     currency: str = Field(default="EUR", pattern="^[A-Z]{3}$")
     radius_km: int = Field(default=5, ge=1, le=100)
@@ -135,13 +151,7 @@ class VenueIn(BaseModel):
     @field_validator("tz")
     @classmethod
     def _tz(cls, v: str) -> str:
-        from zoneinfo import ZoneInfo
-
-        try:
-            ZoneInfo(v)
-        except Exception:
-            raise ValueError("Неизвестный часовой пояс")
-        return v
+        return check_tz(v)
 
 
 class VenueOut(ORM):

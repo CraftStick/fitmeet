@@ -123,6 +123,8 @@ def put_trainer_profile(body: TrainerIn, db: Session = Depends(get_db), user: Us
         if "trainer" not in user.roles:
             user.roles = [*user.roles, "trainer"]
     for key, value in body.model_dump().items():
+        if key == "tz" and value is None:
+            continue
         setattr(profile, key, value)
     profile.experience_years = body.experience_months // 12
     db.commit()

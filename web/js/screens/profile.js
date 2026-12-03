@@ -179,7 +179,7 @@ export async function trainerProfile() {
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!sports.size) throw new Error(t('pick_sport'));
     const bp = await base.get(); setLoc(bp);
-    await put('/trainer-profile', { bio: bio.value, experience_months: exp.get(), price_cents: fromShown(+price.value), currency: 'EUR', radius_km: +radius.value, sports: [...sports], base_lat: bp.lat, base_lon: bp.lon, places: [...places], client_gender: gender.get(), levels: [...levels] });
+    await put('/trainer-profile', { bio: bio.value, experience_months: exp.get(), price_cents: fromShown(+price.value), currency: 'EUR', radius_km: +radius.value, sports: [...sports], base_lat: bp.lat, base_lon: bp.lon, places: [...places], client_gender: gender.get(), levels: [...levels], tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
     await loadMe(); toast(t('saved_moderation')); rerender();
   }) }, t('save'));
   return h('div', null, topbar(t('trainer_cabinet'), '#/profile'),

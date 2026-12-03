@@ -1,7 +1,8 @@
 import { auth, get, post, patch } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, dropdown, expText, searchSelect, skeleton, goReplace, infoSheet, avatarEl, ratingEl } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, expText, searchSelect, skeleton, goReplace, infoSheet, avatarEl, ratingEl } from '../ui.js';
 import { coverEl } from '../cover.js';
+import { slotPicker } from '../slots.js';
 import { addressPicker, reverse } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
@@ -212,6 +213,12 @@ function reviewList(reviews) {
     r.tags.length > 0 && h('div', { class: 'rtags' }, r.tags.filter((k) => known.includes(k)).map((k) => h('span', { class: 'badge' }, t('tag_' + k))))));
 }
 
+// Только ограничения тренера: «Со всеми» пишем, лишь когда их нет ни по полу, ни по уровню.
+function withWhom(x) {
+  const limits = [x.client_gender !== 'any' && t('cg_' + x.client_gender), x.levels.length < 3 && x.levels.map((l) => t('lv_' + l)).join(', ')].filter(Boolean);
+  return limits.join(' · ') || t('cg_any');
+}
+
 export async function trainerCard(id) {
   const [x, reviews, slots] = await Promise.all([get('/trainers/' + id), get(`/trainers/${id}/reviews`), get('/availability', { owner_type: 'trainer', owner_id: id })]);
   return h('div', null, topbar(x.name, '#/search'),
@@ -219,7 +226,7 @@ export async function trainerCard(id) {
     x.bio && h('div', { class: 'card' }, h('p', { style: 'margin:0' }, x.bio)),
     h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' }, h('dt', null, t('experience')), h('dd', null, expText(x.experience_months ?? x.experience_years * 12)), h('dt', null, t('radius')), h('dd', null, `${t('up_to')} ${x.radius_km} ${t('km')}`),
       h('dt', null, t('trains_at')), h('dd', null, x.places.map((p) => t(p === 'indoor' ? 'indoor' : 'outdoor')).join(', ')),
-      h('dt', null, t('trains_whom')), h('dd', null, [t('cg_' + x.client_gender), x.levels.length < 3 ? x.levels.map((l) => t('lv_' + l)).join(', ') : null].filter(Boolean).join(' · ')))),
+      h('dt', null, t('trains_whom')), h('dd', null, withWhom(x)))),
     h('h2', null, t('availability')), h('div', { class: 'card' }, slotsView(slots, t('slots_note'))),
     h('h2', null, `${t('reviews')} (${reviews.length})`),
     reviewList(reviews),
@@ -268,28 +275,36 @@ function claimBox(v, claim) {
 // ---------- заявка ----------
 export async function booking(trainerId, venueId) {
   const loc = getLoc();
-  const [x, near, chosen] = await Promise.all([get('/trainers/' + trainerId), get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 50, limit: 200 }), venueId ? get('/venues/' + venueId) : null]);
+  const [x, near, chosen] = await Promise.all([get('/trainers/' + trainerId), get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 25, limit: 200 }), venueId ? get('/venues/' + venueId) : null]);
   const venues = near.filter(bookable);
   if (chosen && bookable(chosen) && !venues.some((v) => v.id === chosen.id)) venues.unshift(chosen);
-  const nextDay = new Date(Date.now() + 2 * 864e5); nextDay.setHours(18, 0, 0, 0);
-  const local = new Date(nextDay.getTime() - nextDay.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
-
   const sport = h('select', null, x.sports.map((s) => h('option', { value: s }, sportLabel(s))));
-  const venue = h('select', null, h('option', { value: '' }, t('no_venue')), venues.filter((v) => v.sports.some((s) => x.sports.includes(s))).slice(0, 60).map((v) => h('option', { value: v.id, selected: chosen && v.id === chosen.id }, `${v.name} · ${priceText(v)}`)));
-  const when = h('input', { type: 'datetime-local', value: local });
+  const venue = h('select', null, h('option', { value: '' }, t('no_venue')), venues.filter((v) => v.sports.some((s) => x.sports.includes(s)) && x.places.includes(v.indoor ? 'indoor' : 'outdoor')).slice(0, 60).map((v) => h('option', { value: v.id, selected: chosen && v.id === chosen.id }, `${v.name} · ${priceText(v)}`)));
   const dur = h('select', null, [30, 45, 60, 90, 120].map((m) => h('option', { value: m, selected: m === 60 }, `${m} ${t('min')}`)));
-  const level = dropdown([['beginner', t('lv_beginner')], ['intermediate', t('lv_intermediate')], ['advanced', t('lv_advanced')]], state.me?.level || 'beginner');
   const weeks = h('select', null, [1, 2, 4, 8, 12, 26].map((w) => h('option', { value: w }, w === 1 ? t('once') : `${t('weekly')} · ${w} ${t('weeks_n')}`)));
+  // уровень берётся из профиля; предупреждаем заранее, если тренер с ним не работает
+  const levelOk = !state.me?.level || x.levels.includes(state.me.level);
+  const hint = h('p', { class: 'muted small' });
+  const drawHint = () => {
+    const v = venues.find((i) => String(i.id) === venue.value);
+    const approves = v && v.has_owner && v.type !== 'free_outdoor' && (v.price_cents > 0 || v.price_known === false);
+    hint.textContent = t(approves ? 'flow_hint' : 'flow_hint_free');
+  };
+  drawHint();
+  venue.addEventListener('change', drawHint);
+  const slots = slotPicker(trainerId, () => ({ venue_id: venue.value || undefined, duration_min: dur.value, weeks: weeks.value }));
+  for (const el of [venue, dur, weeks]) el.addEventListener('change', () => slots.refresh());
   const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {
-    if (!when.value) throw new Error(t('pick_time'));
-    const r = await post('/requests', { trainer_id: +trainerId, venue_id: venue.value ? +venue.value : null, sport: sport.value, start_at: new Date(when.value).toISOString(), duration_min: +dur.value, weeks: +weeks.value, level: level.get() || undefined });
+    if (!slots.get()) throw new Error(t('pick_slot'));
+    const r = await post('/requests', { trainer_id: +trainerId, venue_id: venue.value ? +venue.value : null, sport: sport.value, start_at: slots.get(), duration_min: +dur.value, weeks: +weeks.value });
     toast(t('request_sent'));
     goReplace('#/request/' + r.id);
   }) }, t('send_request'));
   return h('div', null, topbar(t('booking'), '#/trainer/' + trainerId),
     h('div', { class: 'card row' }, avatarEl(x.name, x.id, x.avatar_v), h('div', { class: 'grow' }, h('div', { class: 'title' }, x.name), h('div', { class: 'muted small' }, money(x.price_cents, x.currency) + ' / ' + t('hour')))),
-    h('div', { class: 'card' }, field(t('sport'), sport), field(t('venue'), venue), field(t('datetime'), when), field(t('duration'), dur), field(t('repeat'), weeks), h('label', { class: 'f' }, t('level_label')), level,
-      x.client_gender !== 'any' && h('p', { class: 'badge warn', style: 'white-space:normal' }, t('cg_' + x.client_gender)), h('p', { class: 'muted small' }, t('flow_hint'))),
+    h('div', { class: 'card' }, field(t('sport'), sport), field(t('venue'), venue), field(t('duration'), dur), field(t('repeat'), weeks), h('label', { class: 'f' }, t('datetime')), slots.el, 
+      levelOk ? null : h('p', { class: 'notice' }, t('level_mismatch_hint').replace('{levels}', x.levels.map((l) => t('lv_' + l)).join(', '))),
+      x.client_gender !== 'any' && h('p', { class: 'notice' }, t('cg_' + x.client_gender)), hint),
     h('div', { class: 'btns' }, btn));
 }
 

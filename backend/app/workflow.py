@@ -11,7 +11,7 @@
   expired         никто не ответил за response_timeout_h
   done            все даты проведены
 
-Для бесплатной уличной площадки (или площадки без владельца) шаг площадки пропускается.
+Для бесплатной площадки (или площадки без владельца) шаг площадки пропускается.
 """
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -47,7 +47,10 @@ def notify(db: Session, user_id: int | None, type_: str, **payload) -> None:
 
 
 def venue_needs_approval(venue: Venue | None) -> bool:
-    return venue is not None and venue.owner_id is not None and venue.type != "free_outdoor"
+    """Согласие спрашиваем только у платной площадки с владельцем: бесплатной согласовывать нечего."""
+    if venue is None or venue.owner_id is None or venue.type == "free_outdoor":
+        return False
+    return venue.price_cents > 0 or not venue.price_known
 
 
 def party_of(req: SessionRequest, venue: Venue | None, user: User) -> str | None:
@@ -64,11 +67,10 @@ def _participation(db: Session, request_id: int, party: str) -> Participation | 
     return db.scalar(select(Participation).where(Participation.request_id == request_id, Participation.party == party))
 
 
-def _local(venue: Venue | None, dt: datetime) -> datetime:
+def _local(tz: str, dt: datetime) -> datetime:
     from datetime import timezone
 
-    tz = ZoneInfo(venue.tz) if venue is not None else ZoneInfo("UTC")
-    return dt.replace(tzinfo=timezone.utc).astimezone(tz)
+    return dt.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(tz))
 
 
 def _covers(db: Session, owner_type: str, owner_id: int, venue: Venue | None, start: datetime, duration: int) -> bool | None:
@@ -76,7 +78,8 @@ def _covers(db: Session, owner_type: str, owner_id: int, venue: Venue | None, st
     rows = db.scalars(select(Availability).where(Availability.owner_type == owner_type, Availability.owner_id == owner_id)).all()
     if not rows:
         return None
-    loc = _local(venue, start)
+    # Время занятия считаем в поясе площадки, без неё — в поясе тренера
+    loc = _local(venue.tz if venue is not None else db.get(TrainerProfile, owner_id).tz, start)
     minute = loc.hour * 60 + loc.minute
     return any(r.weekday == loc.weekday() and r.start_min <= minute and minute + duration <= r.end_min for r in rows)
 
@@ -92,6 +95,22 @@ def check_slot(db: Session, trainer_id: int, venue: Venue | None, start: datetim
         if venue is not None and venue.owner_id is not None and _covers(db, "venue", venue.id, venue, when, duration) is False:
             raise WorkflowError("venue_closed", f"Площадка закрыта на {when:%d.%m %H:%M} UTC")
         _ensure_trainer_free(db, trainer_id, when, duration, exclude_request)
+
+
+def free_starts(db: Session, trainer_id: int, venue: Venue | None, lo: datetime, hi: datetime, duration: int, weeks: int) -> list[datetime]:
+    """Начала занятий по целым часам в [lo, hi), на которые прошла бы заявка: те же проверки, что и при записи."""
+    when = lo.replace(minute=0, second=0, microsecond=0)
+    if when < lo:
+        when += timedelta(hours=1)
+    found = []
+    while when < hi:
+        try:
+            check_slot(db, trainer_id, venue, when, duration, weeks)
+            found.append(when)
+        except WorkflowError:
+            pass
+        when += timedelta(hours=1)
+    return found
 
 
 def _ensure_trainer_free(db: Session, trainer_id: int, when: datetime, duration: int, exclude_request: int | None) -> None:

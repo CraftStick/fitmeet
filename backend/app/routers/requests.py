@@ -6,7 +6,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Notification, Participation, Review, SessionInstance, SessionRequest, User, Venue, utcnow
+from ..models import Notification, Participation, Review, SessionInstance, SessionRequest, TrainerProfile, User, Venue, utcnow
 from ..schemas import (
     DecisionIn,
     InstanceOut,
@@ -21,7 +21,7 @@ from ..schemas import (
     to_utc_naive,
 )
 from ..security import current_user
-from ..workflow import WorkflowError, cancel_instance, cancel_request, create_request, decide, notify, party_of
+from ..workflow import WorkflowError, cancel_instance, cancel_request, create_request, decide, free_starts, notify, party_of
 
 router = APIRouter(tags=["requests"])
 
@@ -52,6 +52,32 @@ def _load(db: Session, req_id: int, user: User, lock: bool = False) -> SessionRe
     if req is None or party_of(req, venue, user) is None:
         raise HTTPException(404, "Заявка не найдена")
     return req
+
+
+@router.get("/trainers/{trainer_id}/slots")
+def trainer_slots(
+    trainer_id: int,
+    from_: datetime = Query(alias="from"),
+    to: datetime = Query(),
+    duration_min: int = Query(default=60, ge=15, le=240),
+    weeks: int = Query(default=1, ge=1, le=26),
+    venue_id: int | None = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    """Свободное время тренера (с учётом площадки и серии) для кнопок на экране записи. Не больше суток за запрос."""
+    profile = db.get(TrainerProfile, trainer_id)
+    if profile is None or profile.moderation_status != "published":
+        raise HTTPException(404, "Тренер не найден")
+    venue = None
+    if venue_id is not None:
+        venue = db.get(Venue, venue_id)
+        if venue is None or venue.moderation_status != "published":
+            raise HTTPException(404, "Площадка не найдена")
+    lo, hi = to_utc_naive(from_), to_utc_naive(to)
+    if not timedelta(0) < hi - lo <= timedelta(hours=26):
+        raise HTTPException(422, "Укажите промежуток не длиннее суток")
+    return [t.isoformat() + "Z" for t in free_starts(db, trainer_id, venue, lo, hi, duration_min, weeks)]
 
 
 @router.post("/requests", response_model=RequestOut, status_code=201)

@@ -53,6 +53,7 @@ class TrainerProfile(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     bio: Mapped[str] = mapped_column(Text, default="")
     experience_years: Mapped[int] = mapped_column(Integer, default=0)  # = experience_months // 12
+    tz: Mapped[str] = mapped_column(String(40), default="Europe/Berlin", server_default="Europe/Berlin")  # пояс, в котором задано расписание тренера
     experience_months: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     price_cents: Mapped[int] = mapped_column(Integer, default=0)
     currency: Mapped[str] = mapped_column(String(3), default="EUR")

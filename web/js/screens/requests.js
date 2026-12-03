@@ -3,6 +3,7 @@ import { t, locale } from '../i18n.js';
 import { h, run, toast, field, empty, topbar, chips, money, initials, fmtDate, fmtTime, fmtDateTime, dayKey, parseDt, statusBadge, STATUS_KIND, bellLink, back, icon } from '../ui.js';
 import { state, hasRole } from '../state.js';
 import { NOTIF } from '../notif_texts.js';
+import { flowEl, flowBar } from '../flow.js';
 
 const rerender = () => window.dispatchEvent(new Event('fm:rerender'));
 const ACTIVE = ['sent', 'counter', 'trainer_agreed', 'venue_agreed'];
@@ -34,7 +35,8 @@ export async function list() {
       return h('a', { class: 'card', href: '#/request/' + r.id },
         h('div', { class: 'row between' }, h('div', { class: 'title' }, t('sport_' + r.sport)), statusBadge(r.status)),
         h('div', { class: 'muted small', style: 'margin:2px 0 6px' }, other(r, party)),
-        h('div', { class: 'row between' }, h('span', null, fmtDateTime(r.start_at), r.weeks > 1 && h('span', { class: 'muted' }, ` · ${r.weeks} ${t('weeks_n')}`)), needsMe(r, party) && h('span', { class: 'badge lime' }, t('your_turn'))));
+        h('div', { class: 'row between' }, h('span', null, fmtDateTime(r.start_at), r.weeks > 1 && h('span', { class: 'muted' }, ` · ${r.weeks} ${t('weeks_n')}`)), needsMe(r, party) && h('span', { class: 'badge lime' }, t('your_turn'))),
+        ACTIVE.includes(r.status) && flowBar(r));
     }) : empty(t('no_requests'), t('no_requests_hint')));
 }
 
@@ -66,10 +68,10 @@ export async function detail(id) {
     const b = h('button', { class: 'btn ghost', onClick: () => run(b, async () => { const c = await post('/chats', { user_id: p.user_id }); location.hash = '#/chat/' + c.id; }) }, icon('chat'), `${t('chat_with')}: ${names[p.party] || t('as_' + p.party)}`);
     return b;
   });
-  const label = (p) => t('as_' + p);
-  const partsFor = r.participations.map((p) => h('li', null, h('span', { class: 'dot ' + p.decision }), h('span', { class: 'grow' }, label(p.party)), h('span', { class: 'muted small' }, t('d_' + p.decision))));
   const future = r.instances;
   return h('div', null, topbar(t('sport_' + r.sport), '#/requests', statusBadge(r.status)),
+    flowEl(r, needsMe(r, party)),
+    r.participations.filter((p) => p.comment).map((p) => h('div', { class: 'card' }, h('b', null, t('as_' + p.party)), h('div', null, p.comment))),
     r.status === 'counter' && r.proposed_start_at && h('div', { class: 'card', style: 'background:#FFE9C7' }, h('b', null, t('counter_offer')), h('div', null, fmtDateTime(r.proposed_start_at))),
     h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' },
       h('dt', null, t('when')), h('dd', null, fmtDateTime(r.start_at)),
@@ -79,7 +81,6 @@ export async function detail(id) {
       h('dt', null, t('as_trainer')), h('dd', null, r.trainer_name),
       r.venue_name && [h('dt', null, t('venue')), h('dd', null, r.venue_name)],
       h('dt', null, t('price')), h('dd', null, [money(r.trainer_price_cents, r.currency), r.venue_price_cents ? ' + ' + money(r.venue_price_cents, r.currency) : ''].join('')))),
-    h('h2', null, t('approvals')), h('div', { class: 'card' }, h('ul', { class: 'tl' }, partsFor)),
     future.length > 1 || (future.length === 1 && r.weeks > 1) ? [h('h2', null, t('dates')), h('div', { class: 'card' }, h('ul', { class: 'tl' }, future.map((i) => instanceRow(i))))] : null,
     h('p', { class: 'muted small' }, t('payment_stub')), h('div', { class: 'btns', style: 'margin:0 0 10px' }, talk), actions);
 }

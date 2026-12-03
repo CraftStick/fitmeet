@@ -108,6 +108,48 @@ def add_venue_reviews() -> int:
     return added
 
 
+def add_open_requests() -> int:
+    """Незакрытые заявки демо-спортсмена на разных шагах согласования, чтобы было что показать на шкале."""
+    c = httpx.Client(timeout=15)
+
+    def login(phone: str) -> dict:
+        code = c.post(f"{BASE}/auth/otp/request", json={"phone": phone}).json()["dev_code"]
+        token = c.post(f"{BASE}/auth/otp/verify", json={"phone": phone, "code": code}).json()["access_token"]
+        return {"Authorization": "Bearer " + token}
+
+    with SessionLocal() as db:
+        athlete = db.scalar(select(User).where(User.phone == DEMO_ATHLETE))
+        if athlete is None:
+            return 0
+        active = ("sent", "counter", "trainer_agreed", "venue_agreed")
+        if db.scalar(select(SessionRequest.id).where(SessionRequest.athlete_id == athlete.id, SessionRequest.status.in_(active))):
+            return 0
+        ids = {name: db.scalar(select(User.id).where(User.phone == phone)) for phone, name in TRAINERS.items()}
+        venues = {v.name: v.id for v in db.scalars(select(Venue).where(Venue.source == "user"))}
+    ath = login(DEMO_ATHLETE)
+    trainers = {"anna": login("+491510000011"), "marco": login("+491510000012")}
+    owner = login("+491510000021")
+    # (тренер, площадка, спорт, через сколько дней, кто уже согласился)
+    plan = [("marco", "Tiergarten, Spielwiese", "running", 8, []),
+            ("anna", "Padel Arena", "padel", 9, ["trainer"]),
+            ("anna", "Tennis Club Mitte", "tennis", 11, ["trainer", "venue"])]
+    added = 0
+    for trainer, venue, sport, days, agreed in plan:
+        day = (utcnow() + timedelta(days=days)).replace(hour=0, minute=0, second=0, microsecond=0)
+        free = c.get(f"{BASE}/trainers/{ids[trainer]}/slots", headers=ath,
+                     params={"from": day.isoformat() + "Z", "to": (day + timedelta(days=1)).isoformat() + "Z", "venue_id": venues[venue]}).json()
+        if not free:
+            continue
+        r = c.post(f"{BASE}/requests", headers=ath, json={"trainer_id": ids[trainer], "venue_id": venues[venue], "sport": sport,
+                                                          "start_at": free[len(free) // 2], "duration_min": 60, "level": "intermediate"})
+        r.raise_for_status()
+        for who in agreed:
+            headers = trainers[trainer] if who == "trainer" else owner
+            c.post(f"{BASE}/requests/{r.json()['id']}/decision", headers=headers, json={"decision": "agree"}).raise_for_status()
+        added += 1
+    return added
+
+
 def upload_avatars() -> None:
     c = httpx.Client(timeout=15)
     for phone, name in TRAINERS.items():
@@ -170,4 +212,4 @@ def add_reviews() -> int:
 
 
 upload_avatars()
-print(f"OK: portraits uploaded, trainer reviews added: {add_reviews()}, venue reviews added: {add_venue_reviews()}")
+print(f"OK: portraits uploaded, trainer reviews added: {add_reviews()}, venue reviews added: {add_venue_reviews()}, open requests: {add_open_requests()}")

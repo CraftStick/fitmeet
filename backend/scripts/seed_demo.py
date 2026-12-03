@@ -64,8 +64,8 @@ def seed_sessions():
 
     ath, _ = login("+491510000010", "Демо Спортсмен")
     owner, _ = login("+491510000021", "Tennis Club Mitte")
-    trainers = {t["name"]: t for t in call("GET", "/trainers", ath, params={"lat": 52.52, "lon": 13.405, "radius_km": 50})}
-    venues = {v["name"]: v for v in call("GET", "/venues", ath, params={"lat": 52.52, "lon": 13.405, "radius_km": 50, "limit": 300})}
+    trainers = {t["name"]: t for t in call("GET", "/trainers", ath, params={"lat": 52.52, "lon": 13.405, "radius_km": 25})}
+    venues = {v["name"]: v for v in call("GET", "/venues", ath, params={"lat": 52.52, "lon": 13.405, "radius_km": 25, "limit": 300})}
     berlin = ZoneInfo("Europe/Berlin")
 
     def when(days: int, hour: int) -> str:
