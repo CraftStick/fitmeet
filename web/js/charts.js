@@ -39,6 +39,7 @@ export function metrics(sessions, money, moneyTitle) {
   const past = sessions.filter(ended);
   const count = byWeek(past, () => 1), mins = byWeek(past, (s) => s.duration_min), sums = byWeek(money, (m) => m.amount_cents);
   const total = (a) => a.reduce((x, y) => x + y, 0);
+  if (![...count, ...sums].some(Boolean)) return h('p', { class: 'card muted', style: 'margin-top:12px' }, t('stats_empty'));
   const unit = t('st_weeks').replace('{n}', WEEKS);
   return h('div', { class: 'hscroll metrics' },
     card('lemon', 'dumbbell', t('st_sessions'), line(count), String(total(count)), unit),
@@ -52,7 +53,7 @@ export function gauge(done, planned, goal) {
   const pt = (f, r) => { const g = Math.PI * (1 - f); return `${160 + r * Math.cos(g)} ${160 - r * Math.sin(g)}`; };
   const arc = (from, to, fill) => (to > from ? `<path d="M${pt(from, 150)}A150 150 0 0 1 ${pt(to, 150)}L${pt(to, 82)}A82 82 0 0 0 ${pt(from, 82)}Z" fill="${fill}"/>` : '');
   const el = h('div', { class: 'gauge' });
-  el.innerHTML = `<svg viewBox="0 0 320 164" width="100%" aria-hidden="true"><defs><pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="6" height="12" fill="#DEDCE6"/></pattern></defs>${arc(0, 1, 'url(#hatch)')}${arc(0, b, '#DBF67A')}${arc(0, a, '#8B7DEE')}</svg>`;
+  el.innerHTML = `<svg viewBox="0 0 320 164" width="100%" aria-hidden="true"><defs><pattern id="planned" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="5" height="12" fill="var(--lemon)"/></pattern></defs>${arc(0, 1, 'var(--line)')}${arc(a, b, 'url(#planned)')}${arc(0, a, 'var(--violet)')}</svg>`;
   el.append(h('div', { class: 'gval' }, h('b', null, String(Math.round(a * 100))), h('i', null, '%'), h('span', null, t('st_progress'))));
   return el;
 }

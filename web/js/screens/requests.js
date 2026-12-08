@@ -6,6 +6,13 @@ import { NOTIF } from '../notif_texts.js';
 import { flowEl, flowBar } from '../flow.js';
 
 const rerender = () => window.dispatchEvent(new Event('fm:rerender'));
+function requestBadge(r) {
+  if (r.status === 'venue_agreed' && !r.participations.some(p => p.party === 'venue')) {
+    return h('span', { class: 'badge warn' }, t('st_ready'));
+  }
+  return statusBadge(r.status);
+}
+
 const ACTIVE = ['sent', 'counter', 'trainer_agreed', 'venue_agreed'];
 let listRole = null, listUser = null;
 
@@ -32,11 +39,11 @@ export async function list() {
   const wait = rows.filter((r) => needsMe(r, listRole)).length;
   return h('div', null, h('div', { class: 'row between' }, h('h1', null, t('requests_title')), bellLink(state.unread)),
     roles.length > 1 && chips(roles.map((r) => [r, t('as_' + r)]), listRole, (r) => { listRole = r; rerender(); }),
-    wait > 0 && h('div', { class: 'card', style: 'background:var(--accent);color:var(--dark);font-weight:700' }, t('waiting_you').replace('{n}', wait)),
+    wait > 0 && h('div', { class: 'card', style: 'background:var(--accent);color:var(--on-accent);font-weight:700' }, t('waiting_you').replace('{n}', wait)),
     rows.length ? rows.map((r) => {
       const party = partyOf(r, listRole);
       return h('a', { class: 'card', href: '#/request/' + r.id },
-        h('div', { class: 'row between' }, h('div', { class: 'title' }, t('sport_' + r.sport)), statusBadge(r.status)),
+        h('div', { class: 'row between' }, h('div', { class: 'title' }, t('sport_' + r.sport)), requestBadge(r)),
         h('div', { class: 'muted small', style: 'margin:2px 0 6px' }, other(r, party)),
         h('div', { class: 'row between' }, h('span', null, fmtDateTime(r.start_at), r.weeks > 1 && h('span', { class: 'muted' }, ` · ${r.weeks} ${t('weeks_n')}`)), needsMe(r, party) && h('span', { class: 'badge lime' }, t('your_turn'))),
         ACTIVE.includes(r.status) && flowBar(r));
@@ -74,10 +81,10 @@ export async function detail(id) {
     return b;
   });
   const future = r.instances;
-  return h('div', null, topbar(t('sport_' + r.sport), '#/requests', statusBadge(r.status)),
+  return h('div', null, topbar(t('sport_' + r.sport), '#/requests', requestBadge(r)),
     flowEl(r, needsMe(r, party)),
     r.participations.filter((p) => p.comment).map((p) => h('div', { class: 'card' }, h('b', null, t('as_' + p.party)), h('div', null, p.comment))),
-    r.status === 'counter' && r.proposed_start_at && h('div', { class: 'card', style: 'background:#FFE9C7' }, h('b', null, t('counter_offer')), h('div', null, fmtDateTime(r.proposed_start_at))),
+    r.status === 'counter' && r.proposed_start_at && h('div', { class: 'card notice' }, h('b', null, t('counter_offer')), h('div', null, fmtDateTime(r.proposed_start_at))),
     h('div', { class: 'card' }, h('dl', { class: 'kv', style: 'margin:0' },
       h('dt', null, t('when')), h('dd', null, fmtDateTime(r.start_at)),
       h('dt', null, t('duration')), h('dd', null, `${r.duration_min} ${t('min')}`),
@@ -120,8 +127,10 @@ export async function schedule(day) {
     }
     return cache.get(key);
   };
-  const monthName = (d) => new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' }).format(d);
-  const weekdays = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(new Date(2024, 0, 1 + i)));
+  const monthName = (d) => new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' }).format(d).replace(/\s+г\.$/u, '\u00a0г.');
+  const dayName = new Intl.DateTimeFormat(locale(), { weekday: 'short' });
+  const dayLabel = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long' });
+  const weekdays = Array.from({ length: 7 }, (_, i) => dayName.format(new Date(2024, 0, 1 + i)));
 
   const grid = h('div', { class: 'calgrid' });
   const title = h('div', { class: 'caltitle' });
@@ -147,7 +156,7 @@ export async function schedule(day) {
       const date = new Date(view.getFullYear(), view.getMonth(), d), list = byDay.get(dk(date)) || [];
       const kinds = [...new Set(list.map((x) => STATUS_KIND[x.status] || ''))].slice(0, 3);
       cells.push(h('button', { type: 'button', class: 'calcell' + (dk(date) === dk(now) ? ' today' : '') + (dk(date) === dk(selected) ? ' sel' : '') + (list.length ? ' has' : ''),
-        'aria-label': new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long' }).format(date) + (list.length ? `, ${list.length}` : ''),
+        'aria-label': dayLabel.format(date) + (list.length ? `, ${list.length}` : ''),
         onClick: () => { selected = date; draw(); } },
       h('span', null, String(d)), list.length ? h('span', { class: 'dots' }, kinds.map((k) => h('i', { class: 'dot ' + k }))) : null));
     }
@@ -216,14 +225,17 @@ function dayLabel(iso) {
 
 export async function notifications() {
   const rows = await get('/notifications');
+  const actionTypes = new Set(['request_new', 'request_for_venue', 'need_final_confirm', 'counter_offer']);
+  const ids = [...new Set(rows.filter((n) => !n.read_at && actionTypes.has(n.type)).map((n) => n.payload?.request_id).filter(Boolean))].slice(0, 10);
+  const actionable = new Map(await Promise.all(ids.map(async (id) => [id, await get(`/requests/${id}`).catch(() => null)])));
   const markAll = h('button', { class: 'btn ghost sm', onClick: () => run(markAll, async () => { await post('/notifications/read', {}); rerender(); }) }, t('mark_read'));
   const text = (n) => {
     const [title, body] = (NOTIF[n.type] && (NOTIF[n.type][locale()] || NOTIF[n.type].ru)) || [t('notif_generic'), ''];
     if (n.type === 'chat_message' && n.payload && n.payload.sender_name) return [n.payload.sender_name, t('chat_new_from')];
     return [title, body];
   };
-  const open = (n) => {
-    if (!n.read_at) post('/notifications/read', { ids: [n.id] }).catch(() => {});
+  const open = (n, unread) => {
+    if (unread.length) post('/notifications/read', { ids: unread }).catch(() => {});
     const p = n.payload || {};
     if (p.request_id) location.hash = '#/request/' + p.request_id;
     else if (p.chat_id) location.hash = '#/chat/' + p.chat_id;
@@ -233,17 +245,41 @@ export async function notifications() {
   };
   const list = h('div');
   let lastDay = '';
+  const groups = new Map();
   for (const n of rows) {
+    const id = n.payload?.request_id;
+    const key = id ? `${dayKey(n.created_at)}:${n.type}:${id}` : n.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(n);
+  }
+  const renderedActions = new Set();
+  for (const group of groups.values()) {
+    const [n] = group;
+    const unread = group.filter((item) => !item.read_at).map((item) => item.id);
     const k = dayKey(n.created_at);
     if (k !== lastDay) { list.append(h('div', { class: 'day' }, dayLabel(n.created_at))); lastDay = k; }
     const [kind, ico] = NOTIF_STYLE[n.type] || ['info', 'bell'];
     const [title, body] = text(n);
-    list.append(h('button', { class: 'ntf' + (n.read_at ? '' : ' unread'), onClick: () => open(n) },
-      h('span', { class: 'ntf-ico ' + kind }, icon(ico), !n.read_at && h('i', { class: 'ntf-dot' })),
+    const id = n.payload?.request_id;
+    const request = actionable.get(id);
+    let action;
+    if (unread.length && actionTypes.has(n.type) && request && !renderedActions.has(id) && needsMe(request, partyOf(request))) {
+      renderedActions.add(id);
+      const key = { counter: 'accept_counter', venue_agreed: 'confirm_final', trainer_agreed: 'venue_agree' }[request.status] || 'agree';
+      action = h('button', { class: 'btn sm', onClick: () => run(action, async () => {
+        const start = request.status === 'counter' ? request.proposed_start_at : request.start_at;
+        if (!confirm(`${t(key)}: ${t('sport_' + request.sport)} · ${fmtDateTime(start)}?`)) return;
+        await post(`/requests/${id}/decision`, { decision: 'agree' });
+        await post('/notifications/read', { ids: unread }).catch(() => {});
+        toast(t('done_toast')); rerender();
+      }) }, t(key));
+    }
+    list.append(h('div', { class: 'ntf-group' }, h('button', { class: 'ntf' + (unread.length ? ' unread' : ''), onClick: () => open(n, unread) },
+      h('span', { class: 'ntf-ico ' + kind }, icon(ico), unread.length && h('i', { class: 'ntf-dot' })),
       h('span', { class: 'ntf-main' },
-        h('span', { class: 'ntf-top' }, h('b', null, title), h('time', null, fmtTime(n.created_at))),
+        h('span', { class: 'ntf-top' }, h('b', null, title + (group.length > 1 ? ` ×${group.length}` : '')), h('time', null, fmtTime(n.created_at))),
         body && h('span', { class: 'ntf-body' }, body),
-        n.payload && n.payload.reason && h('span', { class: 'ntf-reason' }, t('reason') + ': ' + n.payload.reason))));
+        n.payload && n.payload.reason && h('span', { class: 'ntf-reason' }, t('reason') + ': ' + n.payload.reason))), action && h('div', { class: 'ntf-act' }, action)));
   }
   return h('div', null,
     topbar(t('notifications_title'), '#/requests'),

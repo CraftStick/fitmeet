@@ -1,6 +1,7 @@
+import { internationalPhone, countryFlag } from '../phone.js';
 import { auth, get, post, patch } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
-import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, expText, searchSelect, skeleton, goReplace, infoSheet, avatarEl, ratingEl } from '../ui.js';
+import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, expText, searchSelect, goReplace, infoSheet, avatarEl, ratingEl } from '../ui.js';
 import { coverEl } from '../cover.js';
 import { jumperArt } from '../art.js';
 import { slotPicker } from '../slots.js';
@@ -11,16 +12,18 @@ const rerender = () => window.dispatchEvent(new Event('fm:rerender'));
 
 // ---------- вход ----------
 export function login() {
-  let phone = '+49', step = 1, devCode = '';
+  let phone = '', step = 1, devCode = '';
   const box = h('div');
   function draw() {
     const err = h('div', { class: 'err' });
-    const phoneIn = h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', value: phone, placeholder: '+491512345678' });
+    const phoneIn = h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'tel', value: phone, placeholder: t('phone_placeholder') });
+    const flag = h('span', { class: 'phone-flag', 'aria-hidden': true }, countryFlag(phone));
+    phoneIn.addEventListener('input', () => { flag.textContent = countryFlag(phoneIn.value); });
     const codeIn = h('input', { class: 'otp', inputmode: 'numeric', maxlength: 4, autocomplete: 'one-time-code', value: devCode, placeholder: '••••' });
     const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {
       err.textContent = '';
       if (step === 1) {
-        phone = phoneIn.value.trim();
+        phone = internationalPhone(phoneIn.value);
         const r = await post('/auth/otp/request', { phone });
         devCode = r.dev_code || '';
         step = 2; draw();
@@ -34,14 +37,14 @@ export function login() {
     }) }, step === 1 ? t('get_code') : t('sign_in'));
     box.replaceChildren(
       h('div', { class: 'authform' },
-        step === 1 ? [field(t('phone'), phoneIn)]
+        step === 1 ? [field(t('phone'), h('span', { class: 'phone-field' }, flag, phoneIn))]
           : [h('p', null, t('code_sent').replace('{p}', phone)), devCode && h('p', { class: 'badge lime' }, t('dev_code') + ': ' + devCode), field(t('code'), codeIn)],
         err, h('div', { class: 'btns' }, btn, step === 2 && h('button', { class: 'btn dark', onClick: () => { step = 1; draw(); } }, t('change_phone')))),
     );
     (step === 1 ? phoneIn : codeIn).addEventListener('keydown', (e) => e.key === 'Enter' && btn.click());
   }
   draw();
-  return h('div', { class: 'auth' }, h('div', { class: 'brand' }, 'FitMeet'), jumperArt(), h('h1', null, t('login_title')), box);
+  return h('div', { class: 'auth' }, h('div', { class: 'brand' }, 'FitMeet'), jumperArt(), h('h1', null, t('login_title')), box, h('footer', { class: 'authfoot' }, t('login_footer')));
 }
 
 export function onboarding() {
@@ -64,12 +67,20 @@ const filters = { sport: '', radius: 5, verified: false, place: '', price: '', t
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const sportLabel = (s) => t('sport_' + s);
 
-export function search(tab = 'trainers') {
+export async function search(tab = 'trainers') {
   const root = h('div');
   const loc = getLoc();
   const head = h('div');
   const list = h('div');
-  if (!loc.label && loc.lat !== 52.52) reverse(loc.lat, loc.lon).then((r) => { if (r.label) { setLoc({ ...loc, label: r.label }); rerender(); } });
+  const address = h('span', { class: 'locline' }, icon('pin'), loc.label || t('loc_unnamed'));
+  if (!loc.label && loc.lat !== 52.52) {
+    reverse(loc.lat, loc.lon).then(({ label }) => {
+      const current = getLoc();
+      if (!label || current.lat !== loc.lat || current.lon !== loc.lon) return;
+      setLoc({ ...current, label });
+      address.replaceChildren(icon('pin'), label);
+    }).catch(() => {});
+  }
 
   const sportSel = searchSelect(SPORTS.map((k) => [k, sportLabel(k)]), filters.sport, { allLabel: t('all_sports'), onPick: (v) => { filters.sport = v; if (filters.at) { filters.at = null; rerender(); } else draw(); } });
   // Панель фильтров: сначала радиус поиска (с пояснением), затем остальные фильтры
@@ -99,7 +110,7 @@ export function search(tab = 'trainers') {
 
   head.append(
     h('h1', null, t('search_title')),
-    h('div', { style: 'margin-bottom:10px' }, h('span', { class: 'locline' }, icon('pin'), loc.label || t('loc_unnamed'))),
+    h('div', { style: 'margin-bottom:10px' }, address),
     seg([['trainers', t('trainers')], ['venues', t('venues')], ['map', t('map')]], tab, (k) => (location.hash = '#/search/' + k)),
     h('div', { class: 'row filterrow' }, h('div', { class: 'grow' }, sportSel), fb.toggle),
     fb.panel,
@@ -107,25 +118,38 @@ export function search(tab = 'trainers') {
       `${filters.at.name}: ${filters.at.sports.map(sportLabel).join(', ')} ✕`) : '',
   );
   const osmNote = h('div', { class: 'osmnote', hidden: true });
-  let shown = 50;
+  // Постраничная догрузка: не просим у API больше 300 объектов и не теряем хвост выдачи.
+  const PAGE = 30, MAX = 300;
+  let loaded = [], exhausted = false, loadedKey = '';
+  async function load(key, path, params) {
+    if (key !== loadedKey) { loaded = []; exhausted = false; loadedKey = key; }
+    if (exhausted) return loaded;
+    const batch = await get(path, { ...params, limit: Math.min(PAGE, MAX - loaded.length), offset: loaded.length });
+    loaded.push(...batch);
+    if (batch.length < PAGE || loaded.length >= MAX) exhausted = true;
+    return loaded;
+  }
+  const more = () => (exhausted ? [] : [h('button', { class: 'btn ghost', onClick: (e) => run(e.currentTarget, draw) }, t('show_more'))]);
   root.append(head, osmNote, list);
 
   async function draw() {
-    list.replaceChildren(...skeleton(4));
     const base = { lat: loc.lat, lon: loc.lon, radius_km: filters.radius, sport: filters.sport || undefined };
     if (tab === 'trainers') {
-      const found = await get('/trainers', { ...base, place: filters.tplace || undefined, for_gender: state.me?.gender || undefined });
+      const params = { ...base, place: filters.tplace || undefined, for_gender: state.me?.gender || undefined };
+      const found = await load('t|' + JSON.stringify([params, filters.at]), '/trainers', params);
       const at = filters.at;
       const rows = found.filter((x) => x.id !== state.me.id && (!at || fits(x, at)));
-      list.replaceChildren(...(rows.length ? rows.map(trainerRow) : [empty(t('no_trainers'), t('no_results_hint'))]));
+      list.replaceChildren(...(rows.length ? rows.map(trainerRow) : [empty(t('no_trainers'), t('no_results_hint'))]), ...more());
+    } else if (tab === 'venues') {
+      const params = { ...base, indoor: filters.place ? filters.place === 'indoor' : undefined, free: filters.price ? filters.price === 'free' : undefined };
+      const rows = await load('v|' + JSON.stringify(params), '/venues', params);
+      list.replaceChildren(
+        ...((hasRole('venue') || state.me?.is_admin) ? [h('button', { class: 'btn dark', style: 'margin-bottom:12px', onClick: () => (location.hash = '#/add-street-venue') }, '+ ' + t('add_street'))] : []),
+        ...(rows.length ? rows.map(venueRow) : [empty(t('no_venues'), t('no_results_hint'))]),
+        ...more());
     } else {
-      const rows = await get('/venues', { ...base, limit: tab === 'map' ? 300 : shown, indoor: filters.place ? filters.place === 'indoor' : undefined, free: filters.price ? filters.price === 'free' : undefined });
-      if (tab === 'venues') {
-        list.replaceChildren(
-          ...((hasRole('venue') || state.me?.is_admin) ? [h('button', { class: 'btn dark', style: 'margin-bottom:12px', onClick: () => (location.hash = '#/add-street-venue') }, '+ ' + t('add_street'))] : []),
-          ...(rows.length ? rows.map(venueRow) : [empty(t('no_venues'), t('no_results_hint'))]),
-          ...(rows.length >= shown ? [h('button', { class: 'btn ghost', onClick: () => { shown += 50; draw(); } }, t('show_more'))] : []));
-      } else drawMap(list, rows, loc);
+      const rows = await get('/venues', { ...base, limit: 300, indoor: filters.place ? filters.place === 'indoor' : undefined, free: filters.price ? filters.price === 'free' : undefined });
+      drawMap(list, rows, loc);
     }
   }
 
@@ -140,12 +164,12 @@ export function search(tab = 'trainers') {
       const r = await post(`/venues/osm/sync?lat=${loc.lat}&lon=${loc.lon}&radius_km=${filters.radius}`);
       synced.add(key);
       osmNote.hidden = true;
-      if (r.imported > 0 && root.isConnected) draw();
+      if (r.imported > 0 && root.isConnected) { loadedKey = ''; draw(); }
     } catch {
       osmNote.replaceChildren(h('span', null, t('osm_failed')), h('button', { class: 'chip', onClick: sync }, t('retry')));
     }
   }
-  draw().catch((e) => toast(e.message, true));
+  await draw();
   sync();
   return root;
 }
@@ -154,8 +178,8 @@ function drawMap(list, venues, loc) {
   if (!window.L) { list.replaceChildren(empty(t('map_unavailable'))); return; }
   const el = h('div', { class: 'map' });
   list.replaceChildren(el, venues.length ? h('div', { class: 'legend' }, h('span', null, h('i', { class: 'lg on' }), t('legend_ok')), h('span', null, h('i', { class: 'lg' }), t('legend_osm'))) : empty(t('no_venues'), t('no_results_hint')));
-  const map = L.map(el, { attributionControl: false }).setView([loc.lat, loc.lon], 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+  const map = L.map(el).setView([loc.lat, loc.lon], 12);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' }).addTo(map);
   L.circleMarker([loc.lat, loc.lon], { radius: 8, color: cssVar('--dark'), fillColor: cssVar('--accent'), fillOpacity: 1 }).addTo(map).bindTooltip(t('you_are_here'));
   if (venues.length) map.fitBounds(L.latLngBounds([[loc.lat, loc.lon], ...venues.map((v) => [v.lat, v.lon])]).pad(0.2), { maxZoom: 15 });
   for (const v of venues) {
@@ -169,9 +193,12 @@ const dist = (d) => (d == null ? '' : `${t('from_you')} ${d < 10 ? d.toFixed(1) 
 
 function trainerRow(x) {
   return h('a', { class: 'card', href: '#/trainer/' + x.id },
-    h('div', { class: 'row' }, avatarEl(x.name, x.id, x.avatar_v),
+    h('div', { class: 'row' }, avatarEl(x.name, x.id, x.avatar_v, 'portrait'),
       h('div', { class: 'grow' }, h('div', { class: 'title' }, x.name),
-        h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · ')), ratingEl(x)),
+        h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · ')),
+        x.bio && h('div', { class: 'muted small trainer-bio' }, x.bio),
+        ratingEl(x) || h('div', { class: 'muted small' }, t('no_reviews')),
+        x.verified_personally && h('span', { class: 'vbadge' }, icon('shield'), t('verified'))),
       h('div', { style: 'text-align:right' }, h('div', { class: 'price' }, money(x.price_cents, x.currency)), h('div', { class: 'muted small' }, dist(x.distance_km)))));
 }
 
@@ -192,6 +219,10 @@ export function slotsView(slots, note) {
   if (!slots.length) return h('p', { class: 'muted small' }, t('no_slots'));
   const byDay = {};
   slots.forEach((s) => (byDay[s.weekday] ||= []).push(`${hhmm(s.start_min)}–${hhmm(s.end_min)}`));
+  const hours = Object.values(byDay).map((ranges) => ranges.sort().join(', '));
+  if (hours.length === 7 && hours.every((value) => value === hours[0])) {
+    return h('div', null, h('dl', { class: 'kv' }, h('dt', null, t('daily')), h('dd', null, hours[0])), note && h('p', { class: 'muted small' }, note));
+  }
   return h('div', null, h('dl', { class: 'kv' }, Object.keys(byDay).sort().map((d) => [h('dt', null, t('wd_' + d)), h('dd', null, byDay[d].join(', '))])), note && h('p', { class: 'muted small' }, note));
 }
 
@@ -254,10 +285,10 @@ export async function venueCard(id) {
       filters.at = { id: bookable(v) ? v.id : null, name: v.name, sports: v.sports, place: v.indoor ? 'indoor' : 'outdoor' };
       location.hash = '#/search/trainers';
     } }, t('find_trainer_here'))),
-    h('h2', null, `${t('reviews')} (${v.reviews_count})`),
+    h('h2', null, v.reviews_count ? `${t('reviews')} (${v.reviews_count})` : t('reviews')),
     mine?.can_review && h('button', { class: 'btn ghost', style: 'margin-bottom:12px', onClick: () => (location.hash = '#/venue-review/' + id) }, t('write_review')),
     mine?.status === 'pending' && h('p', null, h('span', { class: 'badge warn' }, t('review_pending'))),
-    reviewList(reviews),
+    (reviews.length || (!mine?.can_review && mine?.status !== 'pending')) && reviewList(reviews),
     v.source === 'osm' && h('p', { class: 'muted small center', style: 'margin-top:14px' }, t('osm_credit') + ' ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '© OpenStreetMap')));
 }
 
@@ -271,7 +302,7 @@ function claimBox(v, claim) {
   }) }, t('claim_send'));
   form.append(field(t('claim_note'), note), h('div', { class: 'btns' }, send));
   const open = h('button', { class: 'btn dark', onClick: () => { form.hidden = !form.hidden; } }, t('claim_btn'));
-  return h('div', { class: 'card', style: 'background:#fff' },
+  return h('div', { class: 'card' },
     h('b', null, t('unclaimed_title')), h('p', { class: 'muted', style: 'margin:6px 0 12px' }, t('unclaimed_text')),
     claim.status === 'pending' ? h('span', { class: 'badge warn' }, t('claim_pending'))
       : [claim.status === 'rejected' && h('p', { class: 'err' }, t('claim_rejected') + (claim.reject_reason ? ': ' + claim.reject_reason : '')), open, form]);
@@ -294,7 +325,7 @@ export async function booking(trainerId, venueId) {
   const dur = h('select', null, [30, 45, 60, 90, 120].map((m) => h('option', { value: m, selected: m === 60 }, `${m} ${t('min')}`)));
   const weeks = h('select', null, [1, 2, 4, 8, 12, 26].map((w) => h('option', { value: w }, w === 1 ? t('once') : `${t('weekly')} · ${w} ${t('weeks_n')}`)));
   // уровень берётся из профиля; предупреждаем заранее, если тренер с ним не работает
-  const levelOk = !state.me?.level || x.levels.includes(state.me.level);
+  const levelOk = x.levels.length === 3 || x.levels.includes(state.me.level);
   const hint = h('p', { class: 'muted small' });
   const drawHint = () => {
     const v = venues.find((i) => String(i.id) === venue.value);
@@ -312,10 +343,11 @@ export async function booking(trainerId, venueId) {
     toast(t('request_sent'));
     goReplace('#/request/' + r.id);
   }) }, t('send_request'));
+  btn.disabled = !levelOk;
   return h('div', null, topbar(t('booking'), '#/trainer/' + trainerId),
     h('div', { class: 'card row' }, avatarEl(x.name, x.id, x.avatar_v), h('div', { class: 'grow' }, h('div', { class: 'title' }, x.name), h('div', { class: 'muted small' }, money(x.price_cents, x.currency) + ' / ' + t('hour')))),
     h('div', { class: 'card' }, field(t('sport'), sport), field(t('venue'), venue), field(t('duration'), dur), field(t('repeat'), weeks), h('label', { class: 'f' }, t('datetime')), slots.el, 
-      levelOk ? null : h('p', { class: 'notice' }, t('level_mismatch_hint').replace('{levels}', x.levels.map((l) => t('lv_' + l)).join(', '))),
+      levelOk ? null : h('a', { class: 'notice', href: '#/settings' }, t('level_mismatch_hint').replace('{levels}', x.levels.map((l) => t('lv_' + l)).join(', '))),
       x.client_gender !== 'any' && h('p', { class: 'notice' }, t('cg_' + x.client_gender)), hint),
     h('div', { class: 'btns' }, btn));
 }

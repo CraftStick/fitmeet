@@ -28,7 +28,7 @@ export async function goal() {
   const left = Math.max(WEEK_GOAL - done, 0);
   const percent = Math.round((Math.min(done, WEEK_GOAL) / WEEK_GOAL) * 100);
   const note = h('div', { class: 'lemonnote' }, h('span', { class: 'thumbs' }, '👍'),
-    h('span', { class: 'grow' }, !left ? t('g_all_done') : planned ? t('g_more_planned').replace('{p}', 100 - percent).replace('{n}', planned) : t('g_more').replace('{p}', 100 - percent)),
+    h('span', { class: 'grow' }, !left ? t('g_all_done') : t('goal_left').replace('{n}', left)),
     h('button', { class: 'x', 'aria-label': t('close'), onClick: () => note.remove() }, icon('x')));
   return h('div', null,
     h('div', { class: 'row between' }, back('#/home'), h('a', { class: 'round plain', href: '#/search/trainers', 'aria-label': t('h_find_trainer') }, icon('plus'))),

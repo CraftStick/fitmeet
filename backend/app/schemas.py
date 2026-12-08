@@ -58,6 +58,13 @@ class MeOut(ORM):
 
 
 class MePatch(BaseModel):
+    @field_validator("name", "home_label", "locale", "notif_channels", "notif_mute")
+    @classmethod
+    def require_value(cls, value):
+        if value is None:
+            raise ValueError("Укажите значение")
+        return value
+
     name: str | None = Field(default=None, max_length=120)
     home_lat: float | None = Field(default=None, ge=-90, le=90)
     home_lon: float | None = Field(default=None, ge=-180, le=180)
@@ -95,7 +102,7 @@ class TrainerIn(BaseModel):
     def _tz(cls, v: str | None) -> str | None:
         return None if v is None else check_tz(v)
     price_cents: int = Field(ge=0, le=1_000_000)
-    currency: str = Field(default="EUR", pattern="^[A-Z]{3}$")
+    currency: Literal["EUR"] = "EUR"
     radius_km: int = Field(default=5, ge=1, le=100)
     sports: list[str] = Field(min_length=1, max_length=10)
     base_lat: float = Field(ge=-90, le=90)
@@ -135,7 +142,7 @@ class VenueIn(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     price_cents: int = Field(default=0, ge=0, le=1_000_000)
-    currency: str = Field(default="EUR", pattern="^[A-Z]{3}$")
+    currency: Literal["EUR"] = "EUR"
     hours: str = Field(default="", max_length=80)
     tz: str = Field(default="Europe/Berlin", max_length=40)
     sports: list[str] = Field(min_length=1, max_length=10)
@@ -176,6 +183,7 @@ class VenueOut(ORM):
     distance_km: float | None = None
     rating: float | None = None  # средняя оценка по опубликованным отзывам о месте
     reviews_count: int = 0
+    photo_v: int = 0  # 0 — фото нет
 
 
 # ---------- availability ----------

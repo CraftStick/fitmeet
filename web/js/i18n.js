@@ -17,6 +17,18 @@ export function t(key) {
 
 import { SPORT_K } from './sports.js';
 const K = {
+  phone_placeholder: ['+ Код страны и номер', '+ Country code and number', '+ Ländervorwahl und Nummer'],
+  venue_lookup: ['Название или адрес', 'Name or address', 'Name oder Adresse'],
+  st_ready: ['Ждёт подтверждения', 'Awaiting confirmation', 'Bestätigung ausstehend'],
+  fee: ['Комиссия сервиса', 'Service fee', 'Servicegebühr'],
+  theme: ['Оформление', 'Appearance', 'Darstellung'],
+  theme_auto: ['Как в системе', 'System', 'System'],
+  theme_light: ['Светлое', 'Light', 'Hell'],
+  theme_dark: ['Тёмное', 'Dark', 'Dunkel'],
+  daily: ['Ежедневно', 'Every day', 'Täglich'],
+  login_footer: ['Тренеры, площадки и расписание в одном месте', 'Coaches, venues and your schedule in one place', 'Trainer, Sportstätten und Termine an einem Ort'],
+  stats_empty: ['Статистика появится после первой тренировки', 'Your stats will appear after your first session', 'Die Statistik erscheint nach deiner ersten Einheit'],
+  goal_left: ['До цели осталось занятий: {n}', 'Sessions left to reach your goal: {n}', 'Verbleibende Einheiten bis zum Ziel: {n}'],
   ...SPORT_K,
   // навигация
   nav_search: ['Поиск', 'Search', 'Suche'], nav_requests: ['Заявки', 'Requests', 'Anfragen'], nav_chats: ['Чаты', 'Chats', 'Chats'], nav_schedule: ['Расписание', 'Schedule', 'Kalender'],
@@ -45,9 +57,9 @@ const K = {
   become_trainer: ['Стать тренером', 'Become a trainer', 'Trainer werden'],
   nav_home: ['Главная', 'Home', 'Start'], h_now: ['Уже идёт', 'Happening now', 'Läuft gerade'], h_in_min: ['через {n} мин', 'in {n} min', 'in {n} Min.'], h_in_hours: ['через {n} ч {m} мин', 'in {n} h {m} min', 'in {n} Std. {m} Min.'], h_in_days: ['через {n} дн.', 'in {n} days', 'in {n} Tagen'],
   h_night: ['Доброй ночи', 'Good night', 'Gute Nacht'], h_morning: ['Доброе утро', 'Good morning', 'Guten Morgen'], h_day: ['Добрый день', 'Good afternoon', 'Guten Tag'], h_evening: ['Добрый вечер', 'Good evening', 'Guten Abend'],
-  h_next: ['Ближайшее занятие', 'Next session', 'Nächster Termin'], h_none_title: ['Пока нет занятий', 'No sessions yet', 'Noch keine Termine'], h_none_text: ['Найдите тренера и площадку, договоритесь о времени, остальное приложение возьмёт на себя.', 'Find a trainer and a venue, agree on a time, the app takes care of the rest.', 'Finden Sie Trainer und Anlage, vereinbaren Sie eine Zeit, den Rest übernimmt die App.'], h_find_trainer: ['Найти тренера', 'Find a trainer', 'Trainer finden'],
+  h_next: ['Ближайшее занятие', 'Next session', 'Nächster Termin'], h_none_title: ['Пока нет занятий', 'No sessions yet', 'Noch keine Termine'], h_none_text: ['Выберите тренера для первого занятия.', 'Choose a coach for your first session.', 'Wähle einen Trainer für dein erstes Training.'], h_find_trainer: ['Найти тренера', 'Find a trainer', 'Trainer finden'],
   h_plan: ['Ваш план', 'Your plan', 'Ihr Plan'], h_banner: ['Цель недели', 'Weekly goal', 'Wochenziel'], h_progress: ['Занятий: {d} из {g}.', '{d} of {g} sessions.', '{d} von {g} Einheiten.'], h_open: ['Открыть', 'Open', 'Öffnen'], h_athlete: ['Спортсмен', 'Athlete', 'Sportler'], h_trainer: ['Тренер', 'Trainer', 'Trainer'],
-  h_spare_venues: ['Залы, корты и уличные места', 'Gyms, courts and outdoor spots', 'Studios, Plätze und Outdoor-Spots'], h_spare_chats: ['Переписка с учениками', 'Messages with athletes', 'Nachrichten an Sportler'], h_spare_venue_add: ['Новый зал, корт или поле', 'A new gym, court or pitch', 'Neues Studio, Court oder Feld'],
+  h_spare_venues: ['Залы и корты рядом', 'Gyms and courts nearby', 'Studios und Plätze in der Nähe'], h_spare_chats: ['Переписка с учениками', 'Messages with athletes', 'Nachrichten an Sportler'], h_spare_venue_add: ['Новый зал, корт или поле', 'A new gym, court or pitch', 'Neues Studio, Court oder Feld'],
   login_title: ['Ваш пропуск в мир спорта!', 'Your passport to fitness!', 'Ihr Pass in die Welt des Sports!'], h_progress_open: ['Прогресс', 'Progress', 'Fortschritt'], h_planned: ['Впереди: {n}.', '{n} planned.', 'Geplant: {n}.'],
   st_title: ['Моя статистика', 'My stats', 'Meine Statistik'], st_sessions: ['Занятия', 'Sessions', 'Einheiten'], st_minutes: ['Минуты', 'Minutes', 'Minuten'], st_spent: ['Расходы', 'Spent', 'Ausgaben'], st_weeks: ['за {n} нед.', 'in {n} wks', 'in {n} Wo.'], st_progress: ['Выполнено', 'Progress', 'Fortschritt'],
   g_great: ['Отличная работа!', 'Great work!', 'Tolle Arbeit!'], g_start: ['Всё впереди', 'It all starts now', 'Los geht’s'], g_title_done: ['Цель недели выполнена 🔥', 'Weekly goal reached 🔥', 'Wochenziel erreicht 🔥'], g_title_almost: ['Цель недели почти выполнена 🔥', 'Your weekly goal is almost done 🔥', 'Wochenziel fast geschafft 🔥'], g_title_go: ['Идём к цели недели', 'Working towards your weekly goal', 'Auf dem Weg zum Wochenziel'],

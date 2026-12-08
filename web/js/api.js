@@ -5,6 +5,10 @@ const KEY = 'fm_tokens';
 let tokens = JSON.parse(localStorage.getItem(KEY) || 'null');
 
 export const auth = {
+  async logout() {
+    if (tokens) await send('POST', '/auth/logout', { body: { refresh_token: tokens.refresh_token } });
+    auth.set(null);
+  },
   get loggedIn() { return !!tokens; },
   set(t) { tokens = t; t ? localStorage.setItem(KEY, JSON.stringify(t)) : localStorage.removeItem(KEY); },
 };
@@ -44,8 +48,9 @@ async function send(method, path, { body, params, bearer } = {}) {
 let refreshing = null;
 async function refresh() {
   if (!tokens) return false;
+  const session = tokens;
   refreshing ||= send('POST', '/auth/refresh', { body: { refresh_token: tokens.refresh_token } })
-    .then((t) => { auth.set(t); return true; })
+    .then((t) => { if (tokens !== session) return false; auth.set(t); return true; })
     .catch(() => { auth.set(null); return false; })
     .finally(() => { refreshing = null; });
   return refreshing;

@@ -122,6 +122,9 @@ def put_trainer_profile(body: TrainerIn, db: Session = Depends(get_db), user: Us
         db.add(profile)
         if "trainer" not in user.roles:
             user.roles = [*user.roles, "trainer"]
+    if set(profile.sports or []) != set(body.sports):
+        profile.moderation_status = "pending"
+        profile.verified_personally = False
     for key, value in body.model_dump().items():
         if key == "tz" and value is None:
             continue
@@ -295,6 +298,10 @@ def update_venue(venue_id: int, body: VenueIn, db: Session = Depends(get_db), us
     v = db.get(Venue, venue_id)
     if v is None or v.owner_id != user.id:
         raise HTTPException(404, "Площадка не найдена")
+    if (v.address, v.lat, v.lon) != (body.address, body.lat, body.lon):
+        v.moderation_status = "pending"
+        v.verified_personally = False
+        v.reject_reason = ""
     for key, value in body.model_dump().items():
         if key != "type":
             setattr(v, key, value)

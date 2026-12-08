@@ -103,6 +103,8 @@ def test_claim_flow(env, monkeypatch):
     # теперь владелец правит площадку и указывает цену, а заявки на неё идут через его согласие
     upd = w.owner.c.patch(f"/api/v1/venues/{gym['id']}", json={"name": "McFit Mitte", "type": "fitness_center", "address": "Torstr. 1", "lat": 52.52, "lon": 13.4, "price_cents": 900, "sports": ["tennis"]}, headers=w.owner.h).json()
     assert upd["price_known"] is True and upd["has_owner"] is True
+    assert upd["moderation_status"] == "pending"
+    assert w.admin.post(f"/admin/moderation/venues/{gym['id']}", {"action": "publish"}).status_code == 200
     w.owner.put("/availability", [{"weekday": 1, "start_min": 8 * 60, "end_min": 22 * 60}], params={"owner_type": "venue", "owner_id": gym["id"]})
     req = w.athlete.post("/requests", {"trainer_id": w.trainer.me["id"], "venue_id": gym["id"], "sport": "tennis", "start_at": next_tuesday_utc().isoformat()})
     assert req.status_code == 201 and "venue" in {p["party"] for p in req.json()["participations"]}

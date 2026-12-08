@@ -43,10 +43,10 @@ function moderationCard(kind, it) {
   if (kind === 'venues' || kind === 'trainers') {
     const partner = h('input', { placeholder: t('courier_ph') });
     const assign = h('button', { class: 'btn ghost sm', onClick: () => run(assign, async () => { await post('/admin/visits', { target_type: kind === 'venues' ? 'venue' : 'trainer', target_id: it.id, courier_partner: partner.value.trim() }); toast(t('visit_assigned')); rerender(); }) }, t('assign_visit'));
-    extra.push(h('div', { class: 'row', style: 'margin-top:10px' }, h('div', { class: 'grow' }, partner), assign));
+    extra.push(h('div', { class: 'row visit-fields', style: 'margin-top:10px' }, h('div', { class: 'grow' }, partner), assign));
   }
   return h('div', { class: 'card' }, h('div', { class: 'row between' }, h('div', { class: 'title' }, title), it.verified_personally ? h('span', { class: 'badge lime' }, '✓ ' + t('verified')) : h('span', { class: 'badge warn' }, t('st_pending'))),
-    h('div', { class: 'muted small' }, sub), extra, rejectBox, h('div', { class: 'btns two' }, pub, rej));
+    h('div', { class: 'muted small' }, sub), extra, rejectBox, h('div', { class: 'btns two moderation-actions' }, pub, rej));
 }
 
 async function visits() {
@@ -55,6 +55,6 @@ async function visits() {
   return h('div', null, rows.map((v) => {
     const done = h('button', { class: 'btn sm', onClick: () => run(done, async () => { await post(`/admin/visits/${v.id}/result`, { result: 'done' }); toast(t('visit_done')); rerender(); }) }, t('visit_pass'));
     const fail = h('button', { class: 'btn danger sm', onClick: () => run(fail, async () => { await post(`/admin/visits/${v.id}/result`, { result: 'rejected' }); toast(t('rejected')); rerender(); }) }, t('visit_fail'));
-    return h('div', { class: 'card' }, h('div', { class: 'title' }, `${t('as_' + (v.target_type === 'venue' ? 'venue' : 'trainer'))} #${v.target_id}`), h('div', { class: 'muted small' }, v.courier_partner), h('div', { class: 'btns two' }, done, fail));
+    return h('div', { class: 'card' }, h('div', { class: 'title' }, `${t('as_' + (v.target_type === 'venue' ? 'venue' : 'trainer'))} #${v.target_id}`), h('div', { class: 'muted small' }, v.courier_partner), h('div', { class: 'btns two moderation-actions' }, done, fail));
   }));
 }

@@ -13,7 +13,7 @@
 
 Для бесплатной площадки (или площадки без владельца) шаг площадки пропускается.
 """
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import or_, select
@@ -68,8 +68,6 @@ def _participation(db: Session, request_id: int, party: str) -> Participation | 
 
 
 def _local(tz: str, dt: datetime) -> datetime:
-    from datetime import timezone
-
     return dt.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(tz))
 
 
@@ -79,14 +77,24 @@ def _covers(db: Session, owner_type: str, owner_id: int, venue: Venue | None, st
     if not rows:
         return None
     # Время занятия считаем в поясе площадки, без неё — в поясе тренера
-    loc = _local(venue.tz if venue is not None else db.get(TrainerProfile, owner_id).tz, start)
+    loc = _local(venue.tz if owner_type == "venue" else db.get(TrainerProfile, owner_id).tz, start)
     minute = loc.hour * 60 + loc.minute
     return any(r.weekday == loc.weekday() and r.start_min <= minute and minute + duration <= r.end_min for r in rows)
 
 
-def check_slot(db: Session, trainer_id: int, venue: Venue | None, start: datetime, duration: int, weeks: int, exclude_request: int | None = None) -> None:
+def weekly_starts(db, trainer_id, start, weeks):
+    zone = db.get(TrainerProfile, trainer_id).tz
+    local = _local(zone, start)
     for i in range(weeks):
-        when = start + timedelta(days=7 * i)
+        when = local + timedelta(weeks=i)
+        utc = when.astimezone(timezone.utc).replace(tzinfo=None) if i else start
+        if _local(zone, utc).hour != when.hour:
+            raise WorkflowError("dst_gap", "Выберите другое время из-за перевода часов")
+        yield utc
+
+
+def check_slot(db: Session, trainer_id: int, venue: Venue | None, start: datetime, duration: int, weeks: int, exclude_request: int | None = None, athlete_id: int | None = None) -> None:
+    for when in weekly_starts(db, trainer_id, start, weeks):
         if when <= utcnow():
             raise WorkflowError("past", "Время занятия уже прошло", 422)
         ok = _covers(db, "trainer", trainer_id, venue, when, duration)
@@ -94,10 +102,10 @@ def check_slot(db: Session, trainer_id: int, venue: Venue | None, start: datetim
             raise WorkflowError("trainer_unavailable", f"У тренера нет свободного слота на {when:%d.%m %H:%M} UTC")
         if venue is not None and venue.owner_id is not None and _covers(db, "venue", venue.id, venue, when, duration) is False:
             raise WorkflowError("venue_closed", f"Площадка закрыта на {when:%d.%m %H:%M} UTC")
-        _ensure_trainer_free(db, trainer_id, when, duration, exclude_request)
+        _ensure_free(db, trainer_id, athlete_id, venue, when, duration, exclude_request)
 
 
-def free_starts(db: Session, trainer_id: int, venue: Venue | None, lo: datetime, hi: datetime, duration: int, weeks: int) -> list[datetime]:
+def free_starts(db: Session, trainer_id: int, venue: Venue | None, lo: datetime, hi: datetime, duration: int, weeks: int, athlete_id: int | None = None) -> list[datetime]:
     """Начала занятий по целым часам в [lo, hi), на которые прошла бы заявка: те же проверки, что и при записи."""
     when = lo.replace(minute=0, second=0, microsecond=0)
     if when < lo:
@@ -105,7 +113,7 @@ def free_starts(db: Session, trainer_id: int, venue: Venue | None, lo: datetime,
     found = []
     while when < hi:
         try:
-            check_slot(db, trainer_id, venue, when, duration, weeks)
+            check_slot(db, trainer_id, venue, when, duration, weeks, athlete_id=athlete_id)
             found.append(when)
         except WorkflowError:
             pass
@@ -113,19 +121,27 @@ def free_starts(db: Session, trainer_id: int, venue: Venue | None, lo: datetime,
     return found
 
 
-def _ensure_trainer_free(db: Session, trainer_id: int, when: datetime, duration: int, exclude_request: int | None) -> None:
+def _ensure_free(db: Session, trainer_id: int, athlete_id: int | None, venue: Venue | None, when: datetime, duration: int, exclude_request: int | None) -> None:
     lo, hi = when - timedelta(days=1), when + timedelta(days=1)
+    people = [trainer_id] if athlete_id is None else [trainer_id, athlete_id]
+    conflicts = [SessionRequest.trainer_id.in_(people), SessionRequest.athlete_id.in_(people)]
+    if venue_needs_approval(venue):
+        conflicts.append(SessionRequest.venue_id == venue.id)
     rows = db.execute(
         select(SessionInstance, SessionRequest)
         .join(SessionRequest, SessionRequest.id == SessionInstance.request_id)
-        .where(SessionRequest.trainer_id == trainer_id, SessionInstance.status == "confirmed", SessionInstance.starts_at > lo, SessionInstance.starts_at < hi)
+        .where(or_(*conflicts), SessionInstance.status == "confirmed", SessionInstance.starts_at > lo, SessionInstance.starts_at < hi)
     ).all()
     end = when + timedelta(minutes=duration)
     for inst, other in rows:
         if exclude_request is not None and other.id == exclude_request:
             continue
         if inst.starts_at < end and inst.starts_at + timedelta(minutes=other.duration_min) > when:
-            raise WorkflowError("slot_taken", f"Время {when:%d.%m %H:%M} UTC у тренера уже занято")
+            if trainer_id in (other.trainer_id, other.athlete_id):
+                raise WorkflowError("slot_taken", "У тренера уже есть занятие в это время")
+            if athlete_id in (other.trainer_id, other.athlete_id):
+                raise WorkflowError("athlete_busy", "У вас уже есть занятие в это время")
+            raise WorkflowError("venue_busy", "Площадка занята в это время")
 
 
 def create_request(db: Session, athlete: User, trainer_id: int, venue_id: int | None, sport: str, start_at: datetime, duration_min: int, weeks: int, level: str | None = None) -> SessionRequest:
@@ -142,7 +158,9 @@ def create_request(db: Session, athlete: User, trainer_id: int, venue_id: int | 
             raise WorkflowError("gender_required", f"Тренер занимается только с {who}. Укажите пол в профиле", 422)
         if athlete.gender != profile.client_gender:
             raise WorkflowError("gender_mismatch", f"Тренер занимается только с {who}", 422)
-    level = level or athlete.level
+    level = athlete.level or level
+    if not level and len(set(profile.levels)) < 3:
+        raise WorkflowError("level_required", "Укажите уровень подготовки в настройках", 422)
     if level and level not in (profile.levels or []):
         raise WorkflowError("level_mismatch", "Тренер не работает с вашим уровнем подготовки", 422)
     venue = None
@@ -159,7 +177,9 @@ def create_request(db: Session, athlete: User, trainer_id: int, venue_id: int | 
         place = "indoor" if venue.indoor else "outdoor"
         if place not in (profile.places or []):
             raise WorkflowError("place_mismatch", "Тренер занимается только " + ("в зале" if place == "outdoor" else "на улице"), 422)
-    check_slot(db, trainer_id, venue, start_at, duration_min, weeks)
+    if profile.currency != "EUR" or (venue and venue.price_cents and venue.currency != "EUR"):
+        raise WorkflowError("currency", "Укажите цену в евро", 422)
+    check_slot(db, trainer_id, venue, start_at, duration_min, weeks, athlete_id=athlete.id)
 
     req = SessionRequest(
         athlete_id=athlete.id, trainer_id=trainer_id, venue_id=venue_id, sport=sport,
@@ -195,7 +215,13 @@ def decide(db: Session, req: SessionRequest, user: User, decision: str, proposed
         raise WorkflowError("bad_decision", "Допустимо: agree, decline, counter", 422)
     part = _participation(db, req.id, party)
     now = utcnow()
-    needs_venue = venue_needs_approval(venue)
+    venue_part = _participation(db, req.id, "venue")
+    needs_venue = venue_part is not None
+    if venue_part and venue_part.user_id in (req.trainer_id, req.athlete_id):
+        needs_venue = False
+        if decision == "agree":
+            venue_part.decision = "agreed"
+            venue_part.decided_at = now
 
     if party == "trainer":
         if req.status != "sent":
@@ -215,7 +241,7 @@ def decide(db: Session, req: SessionRequest, user: User, decision: str, proposed
         else:
             if proposed_start_at is None:
                 raise WorkflowError("proposed_required", "Укажите новое время", 422)
-            check_slot(db, req.trainer_id, venue, proposed_start_at, req.duration_min, req.weeks, exclude_request=req.id)
+            check_slot(db, req.trainer_id, venue, proposed_start_at, req.duration_min, req.weeks, exclude_request=req.id, athlete_id=req.athlete_id)
             part.decision = "countered"
             req.proposed_start_at = proposed_start_at
             _touch(req, "counter")
@@ -240,7 +266,7 @@ def decide(db: Session, req: SessionRequest, user: User, decision: str, proposed
     else:  # athlete
         if req.status == "counter":
             if decision == "agree":
-                check_slot(db, req.trainer_id, venue, req.proposed_start_at, req.duration_min, req.weeks, exclude_request=req.id)
+                check_slot(db, req.trainer_id, venue, req.proposed_start_at, req.duration_min, req.weeks, exclude_request=req.id, athlete_id=req.athlete_id)
                 req.start_at, req.proposed_start_at = req.proposed_start_at, None
                 _participation(db, req.id, "trainer").decision = "agreed"
                 _touch(req, "trainer_agreed" if needs_venue else "venue_agreed")
@@ -275,10 +301,15 @@ def decide(db: Session, req: SessionRequest, user: User, decision: str, proposed
 
 def _confirm(db: Session, req: SessionRequest, part: Participation) -> None:
     venue = db.get(Venue, req.venue_id) if req.venue_id else None
-    check_slot(db, req.trainer_id, venue, req.start_at, req.duration_min, req.weeks, exclude_request=req.id)
+    # Разные заявки могут конкурировать за одних участников и одну площадку.
+    people = [req.athlete_id, req.trainer_id]
+    db.execute(select(User.id).where(User.id.in_(people)).order_by(User.id).with_for_update()).all()
+    if venue:
+        db.execute(select(Venue.id).where(Venue.id == venue.id).with_for_update()).all()
+    check_slot(db, req.trainer_id, venue, req.start_at, req.duration_min, req.weeks, exclude_request=req.id, athlete_id=req.athlete_id)
     part.decision = "agreed"
-    for i in range(req.weeks):
-        db.add(SessionInstance(request_id=req.id, starts_at=req.start_at + timedelta(days=7 * i)))
+    for when in weekly_starts(db, req.trainer_id, req.start_at, req.weeks):
+        db.add(SessionInstance(request_id=req.id, starts_at=when))
     _touch(req, "confirmed")
     notify(db, req.trainer_id, "session_confirmed", request_id=req.id)
     if venue_needs_approval(venue):

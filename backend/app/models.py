@@ -94,6 +94,9 @@ class Venue(Base):
     verified_personally: Mapped[bool] = mapped_column(Boolean, default=False)
     reject_reason: Mapped[str] = mapped_column(String(160), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    photo: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)  # фото площадки, уже уменьшенное на клиенте
+    photo_mime: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    photo_v: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # версия: меняется при смене фото, сбрасывает кэш
 
 
 class Availability(Base):
@@ -289,3 +292,9 @@ class Message(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     deleted_all: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")  # удалено у всех: текст стёрт
     hidden_for: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")  # кто удалил у себя
+
+
+class RevokedSession(Base):
+    __tablename__ = "revoked_sessions"
+    sid: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)

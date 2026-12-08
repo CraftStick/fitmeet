@@ -34,7 +34,12 @@ function kind(v) {
 }
 
 export function coverEl(v, cls = '') {
-  const el = h('div', { class: ('cover ' + cls).trim() });
+  const el = h('div', { class: ('cover ' + (cls === 'banner' ? 'wide' : cls)).trim() });
   el.innerHTML = (cls === 'thumb' ? MINI : SCENES)[kind(v)]; // только свои постоянные строки, данных пользователя здесь нет
+  if (v.photo_v) {
+    const image = h('img', { src: `/api/v1/venues/${v.id}/photo?v=${v.photo_v}`, alt: '', loading: 'lazy' });
+    image.addEventListener('error', () => image.remove());
+    el.append(image);
+  }
   return el;
 }

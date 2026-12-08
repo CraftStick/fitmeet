@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -84,7 +84,7 @@ def trainer_slots(
     lo, hi = to_utc_naive(from_), to_utc_naive(to)
     if not timedelta(0) < hi - lo <= timedelta(hours=26):
         raise HTTPException(422, "Укажите промежуток не длиннее суток")
-    return [t.isoformat() + "Z" for t in free_starts(db, trainer_id, venue, lo, hi, duration_min, weeks)]
+    return [t.isoformat() + "Z" for t in free_starts(db, trainer_id, venue, lo, hi, duration_min, weeks, user.id)]
 
 
 @router.post("/requests", response_model=RequestOut, status_code=201)
@@ -117,6 +117,9 @@ def get_request(req_id: int, db: Session = Depends(get_db), user: User = Depends
 
 @router.post("/requests/{req_id}/decision", response_model=RequestOut)
 def post_decision(req_id: int, body: DecisionIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    if db.get_bind().dialect.name == "sqlite":
+        # SQLite не поддерживает FOR UPDATE. Берём блокировку записи до чтения статуса.
+        db.execute(update(SessionRequest).where(SessionRequest.id == req_id).values(status=SessionRequest.status))
     req = _load(db, req_id, user, lock=True)
     proposed = to_utc_naive(body.proposed_start_at) if body.proposed_start_at else None
     _wf(decide, db, req, user, body.decision, proposed, body.comment)

@@ -17,7 +17,7 @@ export async function home() {
   const roles = [...(hasRole('trainer') ? ['trainer'] : []), ...(hasRole('venue') ? ['venue'] : []), 'athlete'];
   const saved = localStorage.getItem(KEY);
   const role = roles.includes(saved) ? saved : roles[0]; // тренеру и владельцу сначала показываем рабочую главную
-  const lists = Object.fromEntries(await Promise.all(roles.map(async (r) => [r, await get('/requests', { role: r }).catch(() => [])])));
+  const lists = Object.fromEntries(await Promise.all(roles.map(async (r) => [r, await get('/requests', { role: r })])));
   const count = (r) => lists[r].filter((x) => needsMe(x, r)).length;
   const switcher = roles.length > 1 && h('div', { class: 'roleseg' }, seg(roles.map((r) => [r, t('as_' + r) + (r !== role && count(r) ? ` · ${count(r)}` : '')]), role, (r) => { localStorage.setItem(KEY, r); window.dispatchEvent(new Event('fm:rerender')); }));
   const body = role === 'trainer' ? await trainerHome(lists.trainer) : role === 'venue' ? await venueHome(lists.venue) : await athleteHome(lists.athlete);
@@ -28,13 +28,13 @@ async function athleteHome(requests) {
   const loc = getLoc(), me = state.me;
   const [{ sessions: sched, paid }, trainers, venues] = await Promise.all([
     athleteStats(),
-    get('/trainers', { lat: loc.lat, lon: loc.lon, radius_km: 25, for_gender: me.gender || undefined }).catch(() => []),
-    get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 25, free: true, limit: 6 }).catch(() => []),
+    get('/trainers', { lat: loc.lat, lon: loc.lon, radius_km: 5, for_gender: me.gender || undefined }),
+    get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 5, free: true, limit: 6 }),
   ]);
   const others = trainers.filter((x) => x.id !== me.id);
   const waiting = requests.filter((r) => needsMe(r, 'athlete'));
-  const { done, planned } = weekProgress(sched);
-  const goal = t('h_progress').replace('{d}', done).replace('{g}', WEEK_GOAL) + (planned ? ' ' + t('h_planned').replace('{n}', planned) : '');
+  const { done } = weekProgress(sched);
+  const goal = t('h_progress').replace('{d}', done).replace('{g}', WEEK_GOAL);
   const faceOf = (id, name) => ({ id, name, avatar_v: trainers.find((x) => x.id === id)?.avatar_v });
 
   // --- рядом с вами

@@ -1,14 +1,14 @@
 // Общие куски главного экрана для всех ролей.
 import { t, locale } from '../i18n.js';
 import { h, icon, bellLink, avatarEl, parseDt, fmtTime } from '../ui.js';
-import { bannerArt, tileArt } from '../art.js';
+import { bannerArt } from '../art.js';
 import { state } from '../state.js';
 
 export const sameDay = (a, b) => a.toDateString() === b.toDateString();
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 export const mondayOf = (d) => { const x = startOfDay(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 export const inThisWeek = (s) => { const d = parseDt(s.starts_at), mon = mondayOf(new Date()); return d >= mon && d < new Date(mon.getTime() + 7 * 864e5); };
-export const upcoming = (list) => list.filter((s) => s.status === 'confirmed' && parseDt(s.starts_at) >= Date.now() - 36e5).sort((a, b) => parseDt(a.starts_at) - parseDt(b.starts_at));
+export const upcoming = (list) => list.filter((s) => s.status === 'confirmed' && parseDt(s.starts_at).getTime() + s.duration_min * 60000 > Date.now()).sort((a, b) => parseDt(a.starts_at) - parseDt(b.starts_at));
 
 function countdown(s) {
   const mins = Math.round((parseDt(s.starts_at) - Date.now()) / 60000);
@@ -24,7 +24,7 @@ export function header() {
   const me = state.me, name = (me.name || '').split(/\s+/)[0];
   return h('div', { class: 'homehead' },
     h('a', { class: 'me', href: '#/profile', 'aria-label': t('nav_profile') }, avatarEl(me.name, me.id, me.avatar_v)),
-    h('div', { class: 'grow' }, h('div', { class: 'today clip' }, `${greeting()} 👋`), h('h1', { class: 'hi clip' }, name || 'FitMeet')),
+    h('div', { class: 'grow' }, h('div', { class: 'today clip' }, greeting()), h('h1', { class: 'hi clip' }, name || 'FitMeet')),
     h('a', { class: 'round plain', href: '#/search/trainers', 'aria-label': t('nav_search') }, icon('search')),
     bellLink(state.unread));
 }
@@ -38,11 +38,12 @@ export function banner({ title, text, href, action, faces = [], more = 0 }) {
 // Полоска текущей недели: точка над днём, в котором есть занятия.
 export function dayStrip(sessions) {
   const now = new Date(), mon = mondayOf(now);
+  const dayName = new Intl.DateTimeFormat(locale(), { weekday: 'short' });
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
   return h('div', { class: 'days' }, days.map((d) => {
     const n = sessions.filter((s) => s.status !== 'cancelled' && sameDay(parseDt(s.starts_at), d)).length;
     return h('a', { class: sameDay(d, now) ? 'today' : '', href: `#/schedule/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` },
-      h('i', { class: n ? 'on' : '' }), h('span', null, new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(d)), h('b', null, String(d.getDate())));
+      h('i', { class: n ? 'on' : '' }), h('span', null, dayName.format(d)), h('b', null, String(d.getDate())));
   }));
 }
 
@@ -53,14 +54,14 @@ function sessionTile(cls, s, o) {
   return h('a', { class: 'tile ' + cls, href: '#/request/' + s.request_id },
     h('span', { class: 'tag' }, countdown(s)), h('div', { class: 'tname' }, t('sport_' + s.sport)),
     h('div', { class: 'tline' }, shortDate(s)), h('div', { class: 'tline' }, timeRange(s)), h('div', { class: 'tline clip' }, o.place(s) || ''),
-    cls === 'main' ? h('div', { class: 'who' }, avatarEl(o.person(s).name, o.person(s).id, o.person(s).avatar_v), h('div', { class: 'grow' }, h('small', null, o.role), h('b', null, o.person(s).name))) : tileArt());
+    cls === 'main' ? h('div', { class: 'who' }, avatarEl(o.person(s).name, o.person(s).id, o.person(s).avatar_v), h('div', { class: 'grow' }, h('small', null, o.role), h('b', null, o.person(s).name))) : null);
 }
-const emptyTile = (cls, e) => h('a', { class: 'tile ' + cls, href: e.href }, h('div', { class: 'tname' }, e.title), h('div', { class: 'tline' }, e.text), cls === 'second' && tileArt(), h('span', { class: 'go' }, e.button));
+const emptyTile = (cls, e) => h('a', { class: 'tile ' + cls, href: e.href }, h('div', { class: 'tname' }, e.title), h('div', { class: 'tline' }, e.text), h('span', { class: 'go' }, e.button));
 
 // Две ближайшие тренировки плитками и розовая плитка с быстрыми переходами.
 export function planGrid(sessions, o) {
   const [a, b] = upcoming(sessions);
-  return h('div', null, section(t('h_plan'), '#/schedule', t('h_calendar'), h('div', { class: 'plan', style: 'margin-top:12px' },
+  return h('div', null, section(t('h_plan'), '#/schedule', t('h_calendar'), h('div', { class: a ? 'plan' : 'plan plan-empty', style: 'margin-top:12px' },
     a ? sessionTile('main', a, o) : emptyTile('main', o.empty),
     b ? sessionTile('second', b, o) : emptyTile('second', o.spare),
     h('div', { class: 'tile links' }, o.links.map(([href, ic, label, badge]) => h('a', { class: 'round', href, 'aria-label': label, title: label }, icon(ic), badge ? h('span', { class: 'cnt' }, badge) : null))))));

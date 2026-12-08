@@ -2,13 +2,14 @@ import { auth, get, post, put, patch, del, putBlob } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
 import { CURRENCIES, getCurrency, setCurrency, curSymbol, toShown, fromShown, h, run, toast, field, empty, topbar, chips, seg, money, hhmm, toMin, statusBadge, multi, single, expPicker, dropdown, icon as uiIcon, goReplace, avatarEl, squareJpeg } from '../ui.js';
 import { addressPicker } from '../geo.js';
+import { coverEl } from '../cover.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
 
 const rerender = () => window.dispatchEvent(new Event('fm:rerender'));
 const sportLabel = (s) => t('sport_' + s);
 
 // ---------- профиль ----------
-export async function profile() {
+export async function profile(showSettings = false) {
   const me = state.me;
   const name = h('input', { value: me.name, autocomplete: 'name' });
   const email = h('input', { type: 'email', value: me.email || '', placeholder: 'you@example.com', autocomplete: 'email' });
@@ -80,20 +81,34 @@ export async function profile() {
   });
 
   const link = (href, icon, title, sub) => h('a', { class: 'card', href }, h('div', { class: 'row' }, h('span', { class: 'ibox' }, uiIcon(icon)), h('div', { class: 'grow' }, h('div', { class: 'title' }, title), sub && h('div', { class: 'muted small' }, sub)), h('span', { class: 'chev' }, uiIcon('chevron'))));
-  return h('div', null, h('h1', null, t('profile_title')),
-    h('div', { class: 'hero' }, h('div', { class: 'row' }, avatarBlock, h('div', null, h('div', { class: 'title', style: 'color:#fff' }, me.name), h('div', { class: 'muted small' }, me.phone),
+  if (!showSettings) return h('div', null, h('h1', null, t('profile_title')),
+    h('div', { class: 'hero' }, h('div', { class: 'row' }, avatarBlock, h('div', null, h('div', { class: 'title' }, me.name), h('div', { class: 'muted small' }, me.phone),
       h('div', { class: 'photolinks' }, h('button', { type: 'button', class: 'plink', onClick: () => photoInput.click() }, t('change_photo')), me.avatar_v ? h('button', { type: 'button', class: 'plink dim', onClick: removePhoto }, t('remove_photo')) : null)))),
     link('#/trainer-profile', 'dumbbell', hasRole('trainer') ? t('trainer_cabinet') : t('become_trainer')),
     hasRole('venue') || me.is_admin ? link('#/my-venues', 'building', t('venue_cabinet'), t('venue_on')) : link('#/my-venues', 'building', t('have_venue'), t('venue_off')),
     (hasRole('venue') || me.is_admin) && link('#/add-street-venue', 'tree', t('add_street')),
     link('#/wallet', 'wallet', t(hasRole('trainer') || hasRole('venue') ? 'wallet' : 'my_payments'), t(hasRole('trainer') || hasRole('venue') ? 'wal_sub' : 'my_payments_sub')),
     me.is_admin && link('#/admin', 'shield', t('admin_title'), t('admin_sub')),
-    h('h2', null, t('settings')),
+    link('#/settings', 'sliders', t('settings')));
+  const theme = dropdown(['auto', 'light', 'dark'].map((key) => [key, t('theme_' + key)]), document.documentElement.dataset.theme || 'auto', { onPick: (key) => {
+    localStorage.setItem('fm_theme', key);
+    document.documentElement.dataset.theme = key;
+  } });
+  return h('div', null, topbar(t('settings'), '#/profile'),
+    h('div', { class: 'card' }, h('label', { class: 'f' }, t('theme')), theme),
     h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('div', { class: 'btns', style: 'margin:0' }, save)),
     h('div', { class: 'card' }, h('label', { class: 'f' }, t('language')), locEl, h('label', { class: 'f' }, t('currency_label')), currency, h('label', { class: 'f' }, t('my_location')), myLoc.el, h('p', { class: 'muted small', style: 'margin:8px 0 18px' }, t('my_location_hint')), h('label', { class: 'f' }, t('gender_label')), gender, h('label', { class: 'f' }, t('level_label')), level),
     h('h2', null, t('notif_channels')), h('div', { class: 'card' }, ...('serviceWorker' in navigator ? [pushRow, pushSubs, h('div', { class: 'sep' })] : []), mailRow, mailSubs),
-    h('div', { class: 'btns' }, h('button', { class: 'btn danger', onClick: () => { auth.set(null); state.me = null; location.hash = '#/login'; } }, t('logout'))));
+    h('div', { class: 'btns' }, h('button', { class: 'btn danger', onClick: (event) => run(event.currentTarget, async () => {
+      await disablePush();
+      await auth.logout();
+      state.me = null;
+      state.unread = state.chatUnread = 0;
+      location.hash = '#/login';
+    }) }, t('logout'))));
 }
+
+export const settings = () => profile(true);
 
 // Вид спорта: человек печатает, приложение предлагает подходящие из списка
 function sportPicker(set) {
@@ -127,7 +142,7 @@ function switchRow(title, sub, checked, onChange) {
 }
 
 async function disablePush() {
-  if (!('serviceWorker' in navigator)) return;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = reg && (await reg.pushManager.getSubscription());
   if (!sub) return;
@@ -230,6 +245,11 @@ async function venueFormImpl(id, streetOnly) {
       field(`${t('price_hour')}, ${curSymbol()}`, price), field(t('hours'), hours)].filter(Boolean)));
   };
   drawType();
+  const photoPath = v && `/me/venues/${v.id}/photo`;
+  const photo = v && h('input', { type: 'file', accept: 'image/*', hidden: true, onChange: (e) => {
+    const file = e.target.files[0];
+    if (file) run(null, async () => { await putBlob(photoPath, await squareJpeg(file, 768)); rerender(); });
+  } });
   const save = h('button', { class: 'btn', onClick: () => run(save, async () => {
     if (!sports.size) throw new Error(t('pick_sport'));
     const spot = await place.get();
@@ -241,6 +261,9 @@ async function venueFormImpl(id, streetOnly) {
   return h('div', null, topbar(streetOnly ? t('add_street') : v ? v.name : t('add_venue'), streetOnly ? '#/search/venues' : '#/my-venues'),
     streetOnly && h('p', { class: 'muted' }, t('street_intro')),
     v && h('div', { class: 'card row between' }, h('span', null, t('status')), statusBadge(v.moderation_status)),
+    v && h('div', { class: 'card' }, coverEl(v, 'banner'), photo,
+      h('div', { class: 'btns' }, h('button', { class: 'btn ghost', onClick: () => photo.click() }, t('change_photo')),
+        v.photo_v && h('button', { class: 'btn ghost', onClick: () => run(null, async () => { await del(photoPath); rerender(); }) }, t('remove_photo')))),
     v?.moderation_status === 'rejected' && v.reject_reason && h('div', { class: 'card', style: 'background:#FBDADB' }, t('reason') + ': ' + v.reject_reason),
     h('div', { class: 'card' }, typeEl, field(t('name'), name), h('label', { class: 'f' }, t('address')), place.el, h('div', { style: 'height:14px' }), priceBox, h('label', { class: 'f' }, t('sports')), spEl, h('div', { class: 'btns' }, save)),
     v && v.type !== 'free_outdoor' && availabilityEditor('venue', v.id, slots, t('venue_slots_note').replace('{tz}', v.tz)));

@@ -1,3 +1,4 @@
+from pathlib import Path
 from .conftest import Api, setup_world
 
 
@@ -170,7 +171,7 @@ def test_delete_message_for_me_and_for_everyone(env):
     assert w.owner.delete(f"/chats/{cid}/messages/{m1}").status_code == 404  # чужой чат
 
 
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 200  # достаточно для проверки типа по первым байтам
+JPEG = (Path(__file__).resolve().parents[1] / "scripts/demo_media/anna.jpg").read_bytes()
 
 
 def test_avatar_upload_read_and_delete(env):

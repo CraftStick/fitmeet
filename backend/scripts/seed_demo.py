@@ -100,4 +100,4 @@ def seed_sessions():
 
 seed_sessions()
 if not ONLY_SESSIONS:
-    print("OK: demo data created. Admin +490000000001, athlete: any new number, demo athlete +491510000010 (with sessions).")
+    print("OK: demo data created. Admin +490000000001, demo athlete +491510000010 (with sessions).")

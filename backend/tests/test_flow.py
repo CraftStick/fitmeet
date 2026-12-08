@@ -1,3 +1,4 @@
+from pathlib import Path
 from datetime import timedelta
 
 from app.models import SessionInstance, SessionRequest, utcnow
@@ -128,6 +129,53 @@ def test_double_booking_blocked_at_confirmation(env):
     assert w.athlete.post(f"/requests/{a}/decision", {"decision": "agree"}).json()["status"] == "confirmed"
     second = other.post(f"/requests/{b}/decision", {"decision": "agree"})
     assert second.status_code == 409 and second.json()["detail"]["code"] == "slot_taken"
+
+
+def _second_trainer(env, phone: str, name: str):
+    w = setup_world(env)
+    t = Api(env.client, phone, name)
+    assert t.put("/trainer-profile", {"sports": ["tennis"], "price_cents": 3000, "base_lat": 52.52, "base_lon": 13.40}).status_code == 200
+    assert t.put("/availability", [{"weekday": 1, "start_min": 17 * 60, "end_min": 21 * 60}], params={"owner_type": "trainer", "owner_id": t.me["id"]}).status_code == 200
+    assert w.admin.post(f"/admin/moderation/trainers/{t.me['id']}", {"action": "publish"}).status_code == 200
+    return w, t
+
+
+def test_venue_double_booking_across_trainers(env):
+    w, other = _second_trainer(env, "+491510000004", "Второй тренер")
+    a1 = Api(env.client, "+491510000005", "Спортсмен 1")
+    a2 = Api(env.client, "+491510000006", "Спортсмен 2")
+    when = next_tuesday_utc().isoformat()
+    r1 = a1.post("/requests", {"trainer_id": w.trainer.me["id"], "venue_id": w.venue["id"], "sport": "tennis", "start_at": when}).json()["id"]
+    r2 = a2.post("/requests", {"trainer_id": other.me["id"], "venue_id": w.venue["id"], "sport": "tennis", "start_at": when}).json()["id"]
+    for rid, tr in ((r1, w.trainer), (r2, other)):
+        assert tr.post(f"/requests/{rid}/decision", {"decision": "agree"}).status_code == 200
+        assert w.owner.post(f"/requests/{rid}/decision", {"decision": "agree"}).status_code == 200
+    assert a1.post(f"/requests/{r1}/decision", {"decision": "agree"}).json()["status"] == "confirmed"
+    second = a2.post(f"/requests/{r2}/decision", {"decision": "agree"})
+    assert second.status_code == 409 and second.json()["detail"]["code"] == "venue_busy"
+
+
+def test_athlete_cannot_book_two_trainers_at_same_time(env):
+    w, other = _second_trainer(env, "+491510000007", "Третий тренер")
+    when = next_tuesday_utc().isoformat()
+    r1 = w.athlete.post("/requests", {"trainer_id": w.trainer.me["id"], "venue_id": w.venue["id"], "sport": "tennis", "start_at": when}).json()["id"]
+    r2 = w.athlete.post("/requests", {"trainer_id": other.me["id"], "venue_id": w.venue["id"], "sport": "tennis", "start_at": when}).json()["id"]
+    for rid, tr in ((r1, w.trainer), (r2, other)):
+        assert tr.post(f"/requests/{rid}/decision", {"decision": "agree"}).status_code == 200
+        assert w.owner.post(f"/requests/{rid}/decision", {"decision": "agree"}).status_code == 200
+    assert w.athlete.post(f"/requests/{r1}/decision", {"decision": "agree"}).json()["status"] == "confirmed"
+    second = w.athlete.post(f"/requests/{r2}/decision", {"decision": "agree"})
+    assert second.status_code == 409 and second.json()["detail"]["code"] == "athlete_busy"
+
+
+def test_trainer_owning_venue_needs_no_separate_venue_step(env):
+    w = setup_world(env)
+    v = w.trainer.post("/venues", {"name": "Свой корт", "type": "paid", "lat": 52.53, "lon": 13.38, "price_cents": 1200, "sports": ["tennis"]}).json()
+    assert w.admin.post(f"/admin/moderation/venues/{v['id']}", {"action": "publish"}).status_code == 200
+    rid = w.athlete.post("/requests", {"trainer_id": w.trainer.me["id"], "venue_id": v["id"], "sport": "tennis", "start_at": next_tuesday_utc().isoformat()}).json()["id"]
+    # тренер он же владелец площадки: одно согласие закрывает оба шага
+    assert w.trainer.post(f"/requests/{rid}/decision", {"decision": "agree"}).json()["status"] == "venue_agreed"
+    assert w.athlete.post(f"/requests/{rid}/decision", {"decision": "agree"}).json()["status"] == "confirmed"
 
 
 def test_past_time_rejected(env):
@@ -284,6 +332,26 @@ def test_refresh_token_cannot_be_used_as_access(env):
     assert c.get("/api/v1/me", headers={"Authorization": f"Bearer {new['access_token']}"}).status_code == 200
 
 
+def test_old_otp_code_cannot_be_reused_after_new_request(env):
+    c = env.client
+    phone = "+491511230001"
+    first = c.post("/api/v1/auth/otp/request", json={"phone": phone}).json()["dev_code"]
+    second = c.post("/api/v1/auth/otp/request", json={"phone": phone}).json()["dev_code"]
+    assert c.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": second}).status_code == 200
+    # старый код (и повторно уже использованный) больше не проходит
+    assert c.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": first}).status_code == 400
+    assert c.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": second}).status_code == 400
+
+
+def test_logout_revokes_session(env):
+    c = env.client
+    code = c.post("/api/v1/auth/otp/request", json={"phone": "+491511230002"}).json()["dev_code"]
+    t = c.post("/api/v1/auth/otp/verify", json={"phone": "+491511230002", "code": code}).json()
+    assert c.post("/api/v1/auth/logout", json={"refresh_token": t["refresh_token"]}).status_code == 200
+    assert c.post("/api/v1/auth/refresh", json={"refresh_token": t["refresh_token"]}).status_code == 401
+    assert c.get("/api/v1/me", headers={"Authorization": f"Bearer {t['access_token']}"}).status_code == 401
+
+
 def test_my_venues_includes_unpublished(env):
     w = setup_world(env)
     mine = w.owner.get("/me/venues").json()
@@ -316,3 +384,26 @@ def test_venue_filters_indoor_and_price(env):
     assert names(free="true") == ["Парк"]
     assert names(free="false") == ["Fit Studio", "Tennis Club Mitte"]
     assert names(indoor="false", free="false") == ["Tennis Club Mitte"]
+
+
+JPEG_VENUE = (Path(__file__).resolve().parents[1] / "scripts/demo_media/anna.jpg").read_bytes()
+
+
+def test_venue_photo_upload_read_and_delete(env):
+    w = setup_world(env)
+    vid = w.venue["id"]
+    c, h = w.owner.c, w.owner.h
+    assert c.get(f"/api/v1/venues/{vid}/photo").status_code == 404
+    assert w.athlete.get("/venues").json()[0]["photo_v"] == 0
+    assert c.put(f"/api/v1/me/venues/{vid}/photo", content=JPEG_VENUE, headers={**h, "Content-Type": "image/jpeg"}).status_code == 200
+    ver = w.athlete.get(f"/venues/{vid}").json()["photo_v"]
+    assert ver > 0
+    pub = c.get(f"/api/v1/venues/{vid}/photo")  # открыто без входа, для <img>
+    assert pub.status_code == 200 and pub.headers["content-type"] == "image/jpeg" and pub.headers["x-content-type-options"] == "nosniff"
+    # чужую площадку менять нельзя, свою без входа тоже
+    assert c.put(f"/api/v1/me/venues/{vid}/photo", content=JPEG_VENUE, headers=w.athlete.h).status_code == 404
+    assert c.put(f"/api/v1/me/venues/{vid}/photo", content=JPEG_VENUE).status_code == 401
+    assert c.put(f"/api/v1/me/venues/{vid}/photo", content=b"<svg onload=alert(1)>", headers=h).status_code == 415
+    assert c.delete(f"/api/v1/me/venues/{vid}/photo", headers=h).json()["photo_v"] == 0
+    assert w.athlete.get(f"/venues/{vid}").json()["photo_v"] == 0
+    assert c.get(f"/api/v1/venues/{vid}/photo").status_code == 404
