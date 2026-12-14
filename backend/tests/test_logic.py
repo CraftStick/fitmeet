@@ -12,6 +12,7 @@ def _body(w, **extra):
 def test_venue_must_offer_the_sport(env):
     w = setup_world(env)
     w.trainer.put("/trainer-profile", {"sports": ["tennis", "boxing"], "price_cents": 4000, "base_lat": 52.52, "base_lon": 13.40})
+    w.admin.verify_trainer(w.trainer.me["id"])
     w.admin.post(f"/admin/moderation/trainers/{w.trainer.me['id']}", {"action": "publish"})
     r = w.athlete.post("/requests", _body(w, sport="boxing"))
     assert r.status_code == 422 and r.json()["detail"]["code"] == "venue_sport"

@@ -74,7 +74,7 @@ def trainer_slots(
 ):
     """Свободное время тренера (с учётом площадки и серии) для кнопок на экране записи. Не больше суток за запрос."""
     profile = db.get(TrainerProfile, trainer_id)
-    if profile is None or profile.moderation_status != "published":
+    if profile is None or profile.moderation_status != "published" or not profile.verified_personally:
         raise HTTPException(404, "Тренер не найден")
     venue = None
     if venue_id is not None:
@@ -216,3 +216,68 @@ def read_notifications(body: ReadIn, db: Session = Depends(get_db), user: User =
         n.read_at = utcnow()
     db.commit()
     return {"read": len(rows)}
+
+
+@router.get("/session-options")
+def session_options(
+    start: datetime, end: datetime, lat: float = Query(ge=-90, le=90),
+    lon: float = Query(ge=-180, le=180), radius: float = Query(gt=0, le=25),
+    budget: int = Query(ge=0), sport: str | None = None,
+    db: Session = Depends(get_db), user: User = Depends(current_user),
+):
+    """Часовые занятия. Альтернатива меняет только бюджет или только расстояние."""
+    from ..geo import box, haversine_km
+
+    start, end = to_utc_naive(start), to_utc_naive(end)
+    if not timedelta(hours=1) <= end - start <= timedelta(days=1):
+        raise HTTPException(422, "Допустимый интервал — от часа до суток")
+    la0, la1, lo0, lo1 = box(lat, lon, 25)
+    venues = db.scalars(select(Venue).where(
+        Venue.lat.between(la0, la1), Venue.lon.between(lo0, lo1),
+        Venue.moderation_status == "published", Venue.price_known.is_(True),
+        Venue.currency == "EUR", or_(Venue.owner_id.is_not(None), Venue.type == "free_outdoor"),
+    )).all()
+    trainers = db.execute(select(TrainerProfile, User.name).join(User).where(
+        TrainerProfile.moderation_status == "published", TrainerProfile.verified_personally.is_(True),
+        TrainerProfile.currency == "EUR", TrainerProfile.user_id != user.id,
+    )).all()
+    candidates = []
+    for trainer, name in trainers:
+        if trainer.base_lat is None or trainer.base_lon is None or trainer.client_gender not in ("any", user.gender):
+            continue
+        if user.level not in trainer.levels and (user.level or len(set(trainer.levels)) < 3):
+            continue
+        for venue in venues:
+            sports = [s for s in trainer.sports if s in venue.sports and (not sport or s == sport)]
+            if not sports or ("indoor" if venue.indoor else "outdoor") not in trainer.places:
+                continue
+            if haversine_km(trainer.base_lat, trainer.base_lon, venue.lat, venue.lon) > trainer.radius_km:
+                continue
+            distance = haversine_km(lat, lon, venue.lat, venue.lon)
+            total = trainer.price_cents + venue.price_cents
+            if distance > 25 or (distance > radius and total > budget):
+                continue
+            reason = "radius" if distance > radius else "budget" if total > budget else ""
+            candidates.append((reason, total, distance, trainer, name, venue, sports[0]))
+    candidates.sort(key=lambda c: (c[0], c[2] if c[0] == "radius" else c[1], c[2], c[3].user_id, c[5].id))
+    results, alternatives = [], []
+    alt_reason = None
+    for reason, total, distance, trainer, name, venue, kind in candidates:
+        if reason and results:
+            break
+        slots = free_starts(db, trainer.user_id, venue, start, end - timedelta(hours=1) + timedelta(seconds=1), 60, 1, user.id)
+        if not slots:
+            continue
+        # Если подходящих нет, меняем ровно одно условие: показываем варианты только одного типа.
+        if reason:
+            if alt_reason is None:
+                alt_reason = reason
+            elif reason != alt_reason:
+                continue
+        row = dict(trainer_id=trainer.user_id, trainer=name, venue_id=venue.id, venue=venue.name,
+                   sport=kind, starts_at=slots[0].isoformat() + "Z", distance=distance,
+                   total=total, trainer_price=trainer.price_cents, venue_price=venue.price_cents, reason=reason)
+        (alternatives if reason else results).append(row)
+        if len(results) == 3 or len(alternatives) == 3:
+            break
+    return results or alternatives

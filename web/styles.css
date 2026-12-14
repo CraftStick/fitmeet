@@ -152,7 +152,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:44px;background:var
 .kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
 .tl{list-style:none;padding:0;margin:8px 0}
 .tl li{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
-.tl li:last-child{border:0}.tl .grow{white-space:nowrap}.tl .btn.sm{padding:7px 14px;font-size:13px}
+.tl li:last-child{border:0}.tl .grow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl .btn.sm{padding:7px 14px;font-size:13px}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--knob);flex:none}.dot.agreed{background:var(--emerald)}.dot.declined{background:var(--red)}.dot.countered{background:var(--amber)}
 
 /* ---------- нижнее меню: плавающая таблетка с подписями ---------- */
@@ -444,7 +444,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:44px;background:var
 .tile .tname{font-size:25px;font-weight:600;line-height:1.1;letter-spacing:-.02em;margin-bottom:8px;overflow-wrap:break-word;hyphens:auto}
 .tile .tline{font-size:15px;line-height:1.5;position:relative;z-index:1}
 .tile .who{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:16px;min-width:0}
-.tile .who .avatar{width:44px;height:44px;font-size:15px;box-shadow:none}.tile .who small{display:block;font-size:13px;color:var(--tile-muted)}.tile .who b{font-weight:600;line-height:1.2;display:block}
+.tile .who .avatar{width:44px;height:44px;font-size:15px;box-shadow:none}.tile .who small{display:block;font-size:13px;color:var(--tile-muted)}.tile .who b{font-weight:600;line-height:1.2;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile .go{margin-top:auto;align-self:stretch;display:grid;place-items:center;min-height:40px;background:#17151F;color:#fff;border-radius:999px;padding:8px 6px;font-size:13px;font-weight:600;text-align:center}
 .tile .tline:has(+.go){margin-bottom:12px}
 .nextcard{display:block;color:#fff;text-decoration:none;padding:20px}
@@ -507,9 +507,12 @@ select{appearance:none;-webkit-appearance:none;padding-right:44px;background:var
 .money{text-decoration:none;color:var(--ink);gap:10px}.money.earned .price{color:var(--emerald)}.money.refunded{opacity:.6}
 
 /* ---------- телефон с флагом, узкие интервалы, модерация ---------- */
-.phone-field{display:flex;align-items:center;gap:10px;margin-top:8px}
-.phone-field input{margin-top:0;flex:1 1 auto;min-width:0}
-.phone-flag{flex:none;width:30px;text-align:center;font-size:21px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.phone-field{display:flex;align-items:center;margin-top:8px;padding-inline:14px 4px;background:#fff;border-radius:20px;box-shadow:inset 0 0 0 1px rgba(23,21,31,.12)}
+.phone-field:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.authform .phone-field input{flex:1;min-width:0;margin:0;padding:14px 10px;border-radius:0;background:transparent;line-height:1.4}
+.authform .phone-field input:focus{box-shadow:none;outline:0}
+.phone-flag{width:34px;flex:none;border-right:1px solid #dedde3;text-align:left;font:20px/1.2 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.phone-flag:empty::before{content:"🌐";filter:grayscale(1);opacity:.65}
 .slot input{flex:1 1 0;min-width:0;padding:9px 10px;font-size:14px}
 .slot>.chip{flex:none;min-width:38px;padding:9px 10px}
 .visit-fields{flex-wrap:wrap}.visit-fields .grow{flex:1 1 160px;min-width:0}.visit-fields .btn{flex:none;white-space:nowrap}
@@ -539,3 +542,12 @@ select{appearance:none;-webkit-appearance:none;padding-right:44px;background:var
   #nav a svg{width:19px;height:19px}
   .jumper{width:min(100%,42dvh)}
 }
+
+.match-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.match-pair input{min-width:0}
+.match-link{display:block;text-decoration:none;text-align:center;margin:0 0 16px}
+.match-form .btn{margin-top:6px}
+.match-results{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.match-option{margin:0;display:flex;flex-direction:column;gap:4px}
+.match-option .price{font-size:22px}
+.match-option .badge{font-variant-numeric:tabular-nums}

@@ -17,7 +17,20 @@ export function t(key) {
 
 import { SPORT_K } from './sports.js';
 const K = {
-  phone_placeholder: ['+ Код страны и номер', '+ Country code and number', '+ Ländervorwahl und Nummer'],
+  match_title:['Подобрать занятие','Find a session','Training finden'],
+  match_find:['Показать варианты','Show options','Angebote anzeigen'],
+  match_day:['День занятия','Session date','Trainingstag'],
+  match_from:['Свободен с','Available from','Zeit ab'], match_until:['До','Until','Bis'],
+  match_budget:['Бюджет на час','Hourly budget','Budget pro Stunde'],
+  match_window:['Для занятия нужен хотя бы час.','Allow at least one hour.','Plane mindestens eine Stunde ein.'],
+  match_hint:['Укажите, когда вы свободны, — покажем занятия рядом, которые помещаются в это время.','Tell us when you are free and we will show nearby sessions that fit.','Sagen Sie, wann Sie Zeit haben – wir zeigen passende Angebote in der Nähe.'],
+  match_none:['Свободных вариантов нет. Попробуйте другое время или вид спорта.','No sessions available. Try another time or sport.','Keine freien Termine. Andere Zeit oder Sportart wählen.'],
+  match_alt_budget:['В рамках бюджета всё занято. Вот ближайшие варианты по цене:','Nothing free within your budget. Here are the closest options by price:','Im Budget ist alles belegt. Hier die nächstgelegenen Optionen nach Preis:'],
+  match_alt_radius:['В выбранном радиусе мест нет. Ближайшие варианты чуть дальше:','Nothing within your radius. The closest options are a bit farther away:','Im gewählten Radius ist nichts frei. Die nächsten Optionen liegen etwas weiter:'],
+  match_breakdown:['тренер {t} · площадка {v}','trainer {t} · venue {v}','Trainer {t} · Anlage {v}'],
+  m_unit:['м','m','m'],
+  match_radius_alt:['Чуть дальше','Farther away','Weiter entfernt'], match_budget_alt:['Выше бюджета','Above budget','Über dem Budget'],
+  phone_placeholder: ['Номер телефона', 'Phone number', 'Telefonnummer'],
   venue_lookup: ['Название или адрес', 'Name or address', 'Name oder Adresse'],
   st_ready: ['Ждёт подтверждения', 'Awaiting confirmation', 'Bestätigung ausstehend'],
   fee: ['Комиссия сервиса', 'Service fee', 'Servicegebühr'],
@@ -182,7 +195,7 @@ const K = {
   push_not_configured: ['На сервере не настроены push-ключи', 'Push keys are not configured on the server', 'Auf dem Server sind keine Push-Schlüssel konfiguriert'], push_denied: ['Разрешение на уведомления не выдано', 'Notification permission was not granted', 'Benachrichtigungen wurden nicht erlaubt'], push_on: ['Push включены', 'Push enabled', 'Push aktiviert'],
   trainer_cabinet: ['Кабинет тренера', 'Trainer account', 'Trainer-Konto'], trainer_on: ['Профиль создан', 'Profile created', 'Profil angelegt'], trainer_off: ['Станьте тренером на платформе', 'Become a trainer on the platform', 'Werden Sie Trainer auf der Plattform'],
   venue_cabinet: ['Кабинет площадки', 'Venue account', 'Anlagen-Konto'], venue_on: ['Мои площадки и расписание', 'My venues and opening hours', 'Meine Anlagen und Zeiten'], venue_off: ['Добавьте корт, зал или студию', 'Add a court, gym or studio', 'Platz, Halle oder Studio hinzufügen'],
-  admin_title: ['Модерация', 'Moderation', 'Moderation'], admin_sub: ['Проверка людей, мест и отзывов', 'People, places and reviews', 'Personen, Orte und Bewertungen'],
+  admin_title: ['Модерация', 'Moderation', 'Moderation'], admin_only: ['Раздел доступен только администратору', 'This section is for administrators only', 'Dieser Bereich ist nur für Administratoren'], admin_sub: ['Проверка людей, мест и отзывов', 'People, places and reviews', 'Personen, Orte und Bewertungen'],
   // тренер
   bio: ['О себе', 'About you', 'Über Sie'], bio_ph: ['Опыт, подход, кому подойдёт', 'Experience, approach, who it suits', 'Erfahrung, Ansatz, für wen geeignet'], price_hour: ['Цена за час', 'Price per hour', 'Preis pro Stunde'], currency_label: ['Валюта', 'Currency', 'Währung'], cur_EUR: ['Евро €', 'Euro €', 'Euro €'], cur_USD: ['Доллар $', 'US dollar $', 'US-Dollar $'], cur_RUB: ['Рубль ₽', 'Russian ruble ₽', 'Russischer Rubel ₽'], radius_km: ['Выезжаю до, км', 'I travel up to, km', 'Ich fahre bis zu, km'], up_to: ['до', 'up to', 'bis zu'],
   base_point: ['Базовая точка', 'Base point', 'Standort'], pick_sport: ['Выберите хотя бы один вид спорта', 'Pick at least one sport', 'Mindestens eine Sportart wählen'], trainer_intro: ['Заполните профиль. Он появится в поиске после проверки.', 'Fill in your profile. It appears in search after review.', 'Profil ausfüllen. Es erscheint nach der Prüfung in der Suche.'],

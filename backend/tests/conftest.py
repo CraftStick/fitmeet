@@ -50,6 +50,10 @@ class Api:
         self.h = {"Authorization": f"Bearer {tokens['access_token']}"}
         self.me = client.patch("/api/v1/me", json={"name": name}, headers=self.h).json()
 
+    def verify_trainer(self, uid):
+        visit = self.post("/admin/visits", {"target_type": "trainer", "target_id": uid, "courier_partner": "Test"})
+        assert self.post(f"/admin/visits/{visit.json()['id']}/result", {"result": "done"}).status_code == 200
+
     def get(self, url, **kw):
         return self.c.get("/api/v1" + url, headers=self.h, **kw)
 
@@ -61,6 +65,9 @@ class Api:
 
     def put(self, url, json=None, **kw):
         return self.c.put("/api/v1" + url, json=json, headers=self.h, **kw)
+
+    def patch(self, url, json=None, **kw):
+        return self.c.patch("/api/v1" + url, json=json, headers=self.h, **kw)
 
 
 def next_tuesday_utc(hour_local: int = 18, min_days: int = 3) -> datetime:
@@ -82,6 +89,7 @@ def setup_world(env, free_venue: bool = False):
 
     assert trainer.put("/trainer-profile", {"sports": ["tennis"], "price_cents": 4000, "base_lat": 52.52, "base_lon": 13.40}).status_code == 200
     assert trainer.put("/availability", [{"weekday": 1, "start_min": 17 * 60, "end_min": 21 * 60}], params={"owner_type": "trainer", "owner_id": trainer.me["id"]}).status_code == 200
+    admin.verify_trainer(trainer.me["id"])
     assert admin.post(f"/admin/moderation/trainers/{trainer.me['id']}", {"action": "publish"}).status_code == 200
 
     if free_venue:

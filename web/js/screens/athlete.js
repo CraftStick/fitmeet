@@ -63,7 +63,7 @@ export function onboarding() {
 // ---------- поиск ----------
 let filtersOpen = false;
 const synced = new Set(); // районы, которые уже подгрузили из OpenStreetMap в этой сессии
-const filters = { sport: '', radius: 5, verified: false, place: '', price: '', tplace: '', tlevel: '', at: null }; // at: площадка, для которой ищем тренера
+const filters = { sport: '', radius: 5, place: '', price: '', tplace: '', tlevel: '', at: null }; // at: площадка, для которой ищем тренера
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const sportLabel = (s) => t('sport_' + s);
 
@@ -197,8 +197,7 @@ function trainerRow(x) {
       h('div', { class: 'grow' }, h('div', { class: 'title' }, x.name),
         h('div', { class: 'muted small' }, x.sports.map(sportLabel).join(' · ')),
         x.bio && h('div', { class: 'muted small trainer-bio' }, x.bio),
-        ratingEl(x) || h('div', { class: 'muted small' }, t('no_reviews')),
-        x.verified_personally && h('span', { class: 'vbadge' }, icon('shield'), t('verified'))),
+        ratingEl(x) || h('div', { class: 'muted small' }, t('no_reviews'))),
       h('div', { style: 'text-align:right' }, h('div', { class: 'price' }, money(x.price_cents, x.currency)), h('div', { class: 'muted small' }, dist(x.distance_km)))));
 }
 
@@ -309,14 +308,18 @@ function claimBox(v, claim) {
 }
 
 // ---------- заявка ----------
-export async function booking(trainerId, venueId) {
+export async function booking(trainerId, venueId, startMillis, sportKey) {
   if (+trainerId === state.me.id) { goReplace('#/trainer/' + trainerId); return h('div'); }
   const loc = getLoc();
   const [x, near, chosen] = await Promise.all([get('/trainers/' + trainerId), get('/venues', { lat: loc.lat, lon: loc.lon, radius_km: 25, limit: 200 }), venueId ? get('/venues/' + venueId) : null]);
   const venues = near.filter(bookable);
-  if (chosen && bookable(chosen) && !venues.some((v) => v.id === chosen.id)) venues.unshift(chosen);
+  if (chosen && bookable(chosen)) {
+    const index = venues.findIndex(v => v.id === chosen.id);
+    if (index >= 0) venues.splice(index, 1);
+    venues.unshift(chosen);
+  }
   const usable = (v, kind) => v.sports.includes(kind) && x.places.includes(v.indoor ? 'indoor' : 'outdoor');
-  const wanted = (chosen && x.sports.find((k) => usable(chosen, k))) || x.sports[0];
+  const wanted = (sportKey && x.sports.includes(decodeURIComponent(sportKey)) && decodeURIComponent(sportKey)) || (chosen && x.sports.find((k) => usable(chosen, k))) || x.sports[0];
   const sport = h('select', null, x.sports.map((k) => h('option', { value: k, selected: k === wanted }, sportLabel(k))));
   const venue = h('select');
   const fillVenues = (keep) => venue.replaceChildren(h('option', { value: '' }, t('no_venue')),
@@ -334,7 +337,7 @@ export async function booking(trainerId, venueId) {
   };
   drawHint();
   venue.addEventListener('change', drawHint);
-  const slots = slotPicker(trainerId, () => ({ venue_id: venue.value || undefined, duration_min: dur.value, weeks: weeks.value }));
+  const slots = slotPicker(trainerId, () => ({ venue_id: venue.value || undefined, duration_min: dur.value, weeks: weeks.value }), Number(startMillis));
   sport.addEventListener('change', () => { fillVenues(venue.value); drawHint(); slots.refresh(); });
   for (const el of [venue, dur, weeks]) el.addEventListener('change', () => slots.refresh());
   const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {

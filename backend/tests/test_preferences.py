@@ -53,6 +53,7 @@ def test_trainer_search_filters(env):
     w = setup_world(env)
     other = Api(env.client, "+491510000077", "Вторая")
     other.put("/trainer-profile", {"sports": ["tennis"], "price_cents": 3000, "base_lat": 52.52, "base_lon": 13.40, "places": ["indoor"], "client_gender": "female", "levels": ["beginner"]})
+    w.admin.verify_trainer(other.me["id"])
     w.admin.post(f"/admin/moderation/trainers/{other.me['id']}", {"action": "publish"})
     names = lambda **p: sorted(t["name"] for t in w.athlete.get("/trainers", params=p).json())
     assert names() == ["Анна Мюллер", "Вторая"]

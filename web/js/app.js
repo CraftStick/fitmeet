@@ -1,3 +1,4 @@
+import { match } from './screens/match.js';
 import { auth } from './api.js';
 import { t, setLocale, locale } from './i18n.js';
 import { h } from './ui.js';
@@ -25,6 +26,8 @@ const routes = [
   [/^\/trainer\/(\d+)$/, A.trainerCard, false],
   [/^\/venue\/(\d+)$/, A.venueCard, false],
   [/^\/venue-review\/(\d+)$/, A.venueReview, false],
+  [/^\/match$/, match, false],
+  [/^\/book\/(\d+)\/(\d+)\/(\d+)\/([^/]+)$/, A.booking, false],
   [/^\/book\/(\d+)(?:\/(\d+))?$/, A.booking, false],
   [/^\/review\/(\d+)$/, A.review, false],
   [/^\/requests$/, R.list, true],

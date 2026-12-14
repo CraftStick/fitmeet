@@ -1,14 +1,17 @@
 import { get, post } from '../api.js';
 import { t } from '../i18n.js';
 import { h, run, toast, field, empty, topbar, chips, money, cash, statusBadge } from '../ui.js';
+import { state } from '../state.js';
 
 const rerender = () => window.dispatchEvent(new Event('fm:rerender'));
 const REASONS = ['reason_photo', 'reason_docs', 'reason_dup', 'reason_wrong_place', 'reason_rules'];
 
 export async function admin(tab = 'venues') {
+  const head = topbar(t('admin_title'), '#/profile');
+  if (!state.me?.is_admin) return h('div', null, head, empty(t('admin_only')));
+  if (!['venues', 'trainers', 'claims', 'reviews', 'payouts', 'visits'].includes(tab)) tab = 'venues';
   const tabs = chips([['venues', t('q_venues')], ['trainers', t('q_trainers')], ['claims', t('q_claims')], ['reviews', t('q_reviews')], ['payouts', t('q_payouts')], ['visits', t('q_visits')]], tab, (k) => (location.hash = '#/admin/' + k));
   const body = h('div');
-  const head = topbar(t('admin_title'), '#/profile');
   if (tab === 'visits') body.append(await visits());
   else body.append(...(await queue(tab)));
   const maint = h('button', { class: 'btn ghost sm', onClick: () => run(maint, async () => { const r = await post('/admin/maintenance/run'); toast(t('maint_done').replace('{a}', r.expired).replace('{b}', r.done)); }) }, t('run_maintenance'));
@@ -27,7 +30,7 @@ function moderationCard(kind, it) {
   const reason = h('input', { placeholder: t('reason_ph'), maxlength: 160 });
   const chipRow = h('div', { class: 'chips', style: 'margin-top:8px' }, REASONS.map((k) => h('button', { class: 'chip', onClick: () => (reason.value = t(k)) }, t(k))));
   const rejectBox = h('div', { hidden: true }, chipRow, reason);
-  const pub = h('button', { class: 'btn', onClick: () => run(pub, async () => { await post(`/admin/moderation/${kind}/${it.id}`, { action: 'publish' }); toast(t(kind === 'payouts' ? 'po_paid' : 'published')); rerender(); }) }, kind === 'claims' ? t('claim_approve') : kind === 'payouts' ? t('po_mark_paid') : t('publish'));
+  const pub = h('button', { class: 'btn', disabled: kind === 'trainers' && !it.verified_personally, onClick: () => run(pub, async () => { await post(`/admin/moderation/${kind}/${it.id}`, { action: 'publish' }); toast(t(kind === 'payouts' ? 'po_paid' : 'published')); rerender(); }) }, kind === 'claims' ? t('claim_approve') : kind === 'payouts' ? t('po_mark_paid') : t('publish'));
   const rej = h('button', { class: 'btn danger', onClick: () => {
     if (rejectBox.hidden) { rejectBox.hidden = false; return; }
     run(rej, async () => { if (!reason.value.trim()) throw new Error(t('reason_required')); await post(`/admin/moderation/${kind}/${it.id}`, { action: 'reject', reason: reason.value.trim() }); toast(t('rejected')); rerender(); });

@@ -1,6 +1,6 @@
 """Профиль пользователя, тренеры, площадки, доступность."""
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, case, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -80,11 +80,9 @@ def list_trainers(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
-    q = select(TrainerProfile, User).join(User, User.id == TrainerProfile.user_id).where(TrainerProfile.moderation_status == "published")
+    q = select(TrainerProfile, User).join(User, User.id == TrainerProfile.user_id).where(TrainerProfile.moderation_status == "published", TrainerProfile.verified_personally.is_(True))
     if max_price_cents is not None:
         q = q.where(TrainerProfile.price_cents <= max_price_cents)
-    if verified:
-        q = q.where(TrainerProfile.verified_personally.is_(True))
     if lat is not None and lon is not None:
         la0, la1, lo0, lo1 = box(lat, lon, radius_km)
         q = q.where(TrainerProfile.base_lat.between(la0, la1), TrainerProfile.base_lon.between(lo0, lo1))
@@ -107,7 +105,7 @@ def list_trainers(
 @router.get("/trainers/{trainer_id}", response_model=TrainerOut)
 def get_trainer(trainer_id: int, db: Session = Depends(get_db)):
     profile = db.get(TrainerProfile, trainer_id)
-    if profile is None or profile.moderation_status != "published":
+    if profile is None or profile.moderation_status != "published" or not profile.verified_personally:
         raise HTTPException(404, "Тренер не найден")
     return _with_ratings(db, [_trainer_out(profile, db.get(User, trainer_id), None, None)])[0]
 
@@ -188,10 +186,38 @@ def list_venues(
 
 
 @router.get("/me/venues", response_model=list[VenueOut])
-def my_venues(db: Session = Depends(get_db), user: User = Depends(current_user)):
+def my_venues(
+    q: str | None = None,
+    limit: int = Query(default=50, ge=1, le=300),
+    offset: int = Query(default=0, ge=0),
+    sort: str = Query(default="id", pattern="^(id|reviews)$"),
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
     """Площадки, которые добавил или которыми владеет пользователь, в том числе ещё на модерации."""
-    q = select(Venue).where((Venue.owner_id == user.id) | (Venue.submitted_by == user.id)).order_by(Venue.id)
-    return _rated_venues(db, [_venue_out(v, None, None) for v in db.scalars(q)])
+    stmt = select(Venue).where((Venue.owner_id == user.id) | (Venue.submitted_by == user.id))
+    term = (q or "").strip()
+    if term:
+        stmt = stmt.where(or_(Venue.name.ilike(f"%{term}%"), Venue.address.ilike(f"%{term}%")))
+    if sort == "reviews":
+        reviews = select(func.count(VenueReview.id)).where(
+            VenueReview.venue_id == Venue.id, VenueReview.moderation_status == "published",
+        ).scalar_subquery()
+        stmt = stmt.order_by(reviews.desc(), Venue.id)
+    else:
+        # Свои добавленные площадки — выше импортированных из OSM, новые — первыми.
+        stmt = stmt.order_by(case((Venue.source == "osm", 1), else_=0), Venue.id.desc())
+    rows = db.scalars(stmt.offset(offset).limit(limit))
+    return _rated_venues(db, [_venue_out(v, None, None) for v in rows])
+
+
+@router.get("/me/venues/{venue_id}", response_model=VenueOut)
+def my_venue(venue_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Своя площадка по id, включая ещё не опубликованную."""
+    v = db.scalar(select(Venue).where(Venue.id == venue_id, (Venue.owner_id == user.id) | (Venue.submitted_by == user.id)))
+    if v is None:
+        raise HTTPException(404, "Площадка не найдена")
+    return _rated_venues(db, [_venue_out(v, None, None)])[0]
 
 
 @router.post("/venues/osm/sync")
@@ -296,7 +322,8 @@ def create_venue(body: VenueIn, db: Session = Depends(get_db), user: User = Depe
 @router.patch("/venues/{venue_id}", response_model=VenueOut)
 def update_venue(venue_id: int, body: VenueIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
     v = db.get(Venue, venue_id)
-    if v is None or v.owner_id != user.id:
+    # бесплатную уличную площадку ведёт тот, кто её предложил: владельца у неё нет
+    if v is None or not (v.owner_id == user.id or (v.owner_id is None and v.submitted_by == user.id)):
         raise HTTPException(404, "Площадка не найдена")
     if (v.address, v.lat, v.lon) != (body.address, body.lat, body.lon):
         v.moderation_status = "pending"

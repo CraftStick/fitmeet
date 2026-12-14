@@ -148,7 +148,7 @@ def create_request(db: Session, athlete: User, trainer_id: int, venue_id: int | 
     if trainer_id == athlete.id:
         raise WorkflowError("self_booking", "Нельзя записаться к самому себе", 422)
     profile = db.get(TrainerProfile, trainer_id)
-    if profile is None or profile.moderation_status != "published":
+    if profile is None or profile.moderation_status != "published" or not profile.verified_personally:
         raise WorkflowError("trainer_not_found", "Тренер не найден", 404)
     if sport not in (profile.sports or []):
         raise WorkflowError("sport_mismatch", "Тренер не ведёт этот вид спорта", 422)

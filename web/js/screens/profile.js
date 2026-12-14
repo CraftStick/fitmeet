@@ -216,17 +216,52 @@ export async function trainerProfile() {
 
 // ---------- площадки ----------
 export async function myVenues() {
-  const rows = await get('/me/venues');
+  const PAGE = 24;
+  const lookup = h('input', { type: 'search', placeholder: t('venue_lookup'), autocomplete: 'off' });
+  const list = h('div');
+  const more = h('button', { class: 'btn ghost', hidden: true }, t('show_more'));
+  let rows = [], done = false, busy = false, seq = 0, timer = null;
+  const render = () => {
+    const searching = lookup.value.trim().length > 0;
+    list.replaceChildren(...(rows.length ? rows.map((v) => h('a', { class: 'card', href: '#/venue-form/' + v.id },
+      h('div', { class: 'row between' }, h('div', { class: 'title' }, v.name), statusBadge(v.moderation_status)),
+      h('div', { class: 'muted small' }, [t('vt_' + v.type), v.address].filter(Boolean).join(' · ')))) : [empty(searching ? t('no_venues') : t('no_my_venues'), searching ? t('no_results_hint') : t('no_my_venues_hint'))]));
+    more.hidden = done;
+  };
+  const load = async (reset) => {
+    if (busy && !reset) return;
+    const mine = ++seq;
+    if (reset) { rows = []; done = false; }
+    busy = true; more.disabled = true;
+    try {
+      const batch = await get('/me/venues', { q: lookup.value.trim() || undefined, limit: PAGE, offset: rows.length });
+      if (mine !== seq) return;  // пока грузили, изменился запрос — ответ уже неактуален
+      rows.push(...batch);
+      if (batch.length < PAGE) done = true;
+      render();
+    } finally {
+      if (mine === seq) { busy = false; more.disabled = false; }
+    }
+  };
+  more.onclick = () => { if (!busy) load(false).catch((e) => toast(e.message, true)); };
+  lookup.oninput = () => { clearTimeout(timer); timer = setTimeout(() => load(true).catch((e) => toast(e.message, true)), 250); };
+  await load(true);
   return h('div', null, topbar(t('venue_cabinet'), '#/profile'),
     h('div', { class: 'btns', style: 'margin:0 0 14px' }, h('button', { class: 'btn', onClick: () => (location.hash = '#/venue-form') }, '+ ' + t('add_venue')),
-      rows.length ? h('a', { class: 'btn ghost', href: '#/requests', style: 'display:block;text-align:center;text-decoration:none' }, t('open_requests')) : null),
-    rows.length ? rows.map((v) => h('a', { class: 'card', href: '#/venue-form/' + v.id },
-      h('div', { class: 'row between' }, h('div', { class: 'title' }, v.name), statusBadge(v.moderation_status)), h('div', { class: 'muted small' }, [t('vt_' + v.type), v.address].filter(Boolean).join(' · ')))) : empty(t('no_my_venues'), t('no_my_venues_hint')));
+      h('a', { class: 'btn ghost', href: '#/requests', style: 'display:block;text-align:center;text-decoration:none' }, t('open_requests'))),
+    h('div', { class: 'card' }, field(t('nav_search'), lookup)),
+    list, more);
 }
 
 async function venueFormImpl(id, streetOnly) {
-  const v = id ? (await get('/me/venues')).find((x) => x.id === +id) : null;
-  if (id && !v) throw new Error(t('not_found'));
+  let v = null;
+  if (id) {
+    try { v = await get('/me/venues/' + id); }
+    catch (e) {
+      if (e.status === 404) { toast(t('not_found'), true); goReplace('#/my-venues'); return h('div'); }
+      throw e;
+    }
+  }
   const slots = v && v.type !== 'free_outdoor' ? await get('/availability', { owner_type: 'venue', owner_id: v.id }) : [];
   const loc = getLoc();
   let indoor = v?.indoor ?? false;

@@ -49,6 +49,7 @@ async function athleteHome(requests) {
 
   return [
     banner({ title: t('h_banner'), text: goal, href: '#/goal', action: t('h_progress_open'), faces: others.slice(0, 3), more: Math.max(others.length - 3, 0) }),
+    h('a', { class:'btn match-link', href:'#/match' }, t('match_title')),
     dayStrip(sched),
     waitCard(waiting, (r) => [r.trainer_name, r.venue_name].filter(Boolean).join(' · ')),
     planGrid(sched, {

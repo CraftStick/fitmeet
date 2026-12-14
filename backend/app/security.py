@@ -21,10 +21,11 @@ DEMO_PHONES = frozenset({
     "+491510000010", "+491510000011", "+491510000012", "+491510000013",
     "+491510000022", "+490000000001",
 })
+DEMO_PREFIXES = ("+4915100001",)  # +491510000100–199: запас тестовых профилей для демо
 
 
 def require_login_phone(phone: str) -> None:
-    if settings.demo_mode and phone not in DEMO_PHONES and phone != settings.demo_owner_phone:
+    if settings.demo_mode and phone not in DEMO_PHONES and phone != settings.demo_owner_phone and not phone.startswith(DEMO_PREFIXES):
         raise HTTPException(403, "Вход доступен только по тестовым номерам")
 
 

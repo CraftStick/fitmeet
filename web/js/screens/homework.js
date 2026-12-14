@@ -49,7 +49,7 @@ export async function trainerHome(requests) {
 }
 
 export async function venueHome(requests) {
-  const [venues, money] = await Promise.all([get('/me/venues').catch(() => []), get('/wallet').catch(() => null)]);
+  const [venues, money] = await Promise.all([get('/me/venues', { limit: 3, sort: 'reviews' }).catch(() => []), get('/wallet').catch(() => null)]);
   const rated = venues.filter((v) => v.reviews_count > 0).sort((a, b) => b.reviews_count - a.reviews_count);
   const top = (rated.length ? rated : venues).slice(0, 3);
   const latest = (await Promise.all(rated.slice(0, 3).map(async (v) => (await get(`/venues/${v.id}/reviews`).catch(() => [])).map((r) => ({ ...r, venue: v.name })))))

@@ -240,7 +240,12 @@ export async function notifications() {
     if (p.request_id) location.hash = '#/request/' + p.request_id;
     else if (p.chat_id) location.hash = '#/chat/' + p.chat_id;
     else if (n.type === 'session_done') location.hash = '#/schedule';
-    else if (p.venue_id) location.hash = '#/venue/' + p.venue_id;
+    else if (p.payout_id) location.hash = '#/wallet';
+    else if (n.type.startsWith('moderation_')) {
+      if (p.kind === 'trainers') location.hash = '#/trainer-profile';
+      else if (p.kind === 'venues') location.hash = '#/my-venues';
+      else rerender();
+    } else if (p.venue_id) location.hash = '#/venue/' + p.venue_id;
     else rerender();
   };
   const list = h('div');
@@ -282,7 +287,7 @@ export async function notifications() {
         n.payload && n.payload.reason && h('span', { class: 'ntf-reason' }, t('reason') + ': ' + n.payload.reason))), action && h('div', { class: 'ntf-act' }, action)));
   }
   return h('div', null,
-    topbar(t('notifications_title'), '#/requests'),
+    topbar(t('notifications_title'), '#/home'),
     rows.some((n) => !n.read_at) && h('div', { class: 'row', style: 'justify-content:flex-end;margin:4px 0 -4px' }, markAll),
     rows.length ? list : h('div', { class: 'empty' }, h('div', { class: 'ntf-ico info big' }, icon('bell')), h('b', null, t('no_notifications')), t('no_notifications_hint')));
 }

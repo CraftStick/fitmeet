@@ -136,6 +136,7 @@ def _second_trainer(env, phone: str, name: str):
     t = Api(env.client, phone, name)
     assert t.put("/trainer-profile", {"sports": ["tennis"], "price_cents": 3000, "base_lat": 52.52, "base_lon": 13.40}).status_code == 200
     assert t.put("/availability", [{"weekday": 1, "start_min": 17 * 60, "end_min": 21 * 60}], params={"owner_type": "trainer", "owner_id": t.me["id"]}).status_code == 200
+    w.admin.verify_trainer(t.me["id"])
     assert w.admin.post(f"/admin/moderation/trainers/{t.me['id']}", {"action": "publish"}).status_code == 200
     return w, t
 
@@ -271,6 +272,10 @@ def test_user_submitted_street_venue_needs_moderation_and_rejection_needs_reason
     w = setup_world(env)
     v = w.athlete.post("/venues", {"name": "Двор", "type": "free_outdoor", "lat": 52.5, "lon": 13.4, "sports": ["workout"]}).json()
     assert v["moderation_status"] == "pending"
+    # бесплатную площадку без владельца может править тот, кто её предложил
+    upd = w.athlete.patch(f"/venues/{v['id']}", {"name": "Двор у дома", "type": "free_outdoor", "lat": 52.5, "lon": 13.4, "sports": ["workout"]})
+    assert upd.status_code == 200 and upd.json()["name"] == "Двор у дома"
+    assert w.athlete.get(f"/me/venues/{v['id']}").json()["name"] == "Двор у дома"
     assert all(x["id"] != v["id"] for x in w.athlete.get("/venues").json())
     assert w.admin.post(f"/admin/moderation/venues/{v['id']}", {"action": "reject"}).status_code == 422
     assert w.admin.post(f"/admin/moderation/venues/{v['id']}", {"action": "reject", "reason": "Дубликат"}).status_code == 200
@@ -287,9 +292,12 @@ def test_free_venue_cannot_have_price(env):
 def test_verification_visit_sets_personal_badge(env):
     w = setup_world(env)
     tid = w.trainer.me["id"]
-    assert w.athlete.get(f"/trainers/{tid}").json()["verified_personally"] is False
+    w.trainer.c.patch("/api/v1/me", json={"name": "Новое имя"}, headers=w.trainer.h)
+    assert w.admin.post(f"/admin/moderation/trainers/{tid}", {"action": "publish"}).status_code == 409
+    assert w.athlete.get(f"/trainers/{tid}").status_code == 404
     visit = w.admin.post("/admin/visits", {"target_type": "trainer", "target_id": tid, "courier_partner": "Berlin Verify GmbH"}).json()
     w.admin.post(f"/admin/visits/{visit['id']}/result", {"result": "done"})
+    assert w.admin.post(f"/admin/moderation/trainers/{tid}", {"action": "publish"}).status_code == 200
     assert w.athlete.get(f"/trainers/{tid}").json()["verified_personally"] is True
     assert any(n["type"] == "verified_personally" for n in w.trainer.get("/notifications").json())
 
@@ -360,6 +368,18 @@ def test_my_venues_includes_unpublished(env):
     ids = {v["id"]: v["moderation_status"] for v in w.owner.get("/me/venues").json()}
     assert ids[pending["id"]] == "pending"
     assert w.athlete.get("/me/venues").json() == []
+
+
+def test_my_venues_search_pagination_and_detail(env):
+    w = setup_world(env)
+    pending = w.owner.post("/venues", {"name": "Новый корт", "type": "paid", "lat": 52.5, "lon": 13.4, "price_cents": 900, "sports": ["tennis"]}).json()
+    first = w.owner.get("/me/venues", params={"limit": 1}).json()
+    assert len(first) == 1 and first[0]["id"] == pending["id"]  # новые свои площадки — первыми
+    found = w.owner.get("/me/venues", params={"q": "Новый"}).json()
+    assert [v["id"] for v in found] == [pending["id"]]
+    assert w.owner.get(f"/me/venues/{pending['id']}").json()["name"] == "Новый корт"
+    # чужая площадка не раскрывается даже по прямому id
+    assert w.athlete.get(f"/me/venues/{pending['id']}").status_code == 404
 
 
 def test_admin_lists_assigned_visits(env):

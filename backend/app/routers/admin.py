@@ -66,6 +66,8 @@ def moderate(kind: str, item_id: int, body: ModerationIn, db: Session = Depends(
         raise HTTPException(404, "Элемент не найден")
     if item.moderation_status != "pending":
         raise HTTPException(409, "Уже обработано")
+    if kind == "trainers" and status == "published" and not item.verified_personally:
+        raise HTTPException(409, "Сначала завершите личную проверку тренера")
     item.moderation_status = status
     notify(db, author, f"moderation_{status}", kind=kind, item_id=item_id, reason=body.reason)
     _audit(db, admin, f"moderation_{status}", f"{kind}:{item_id}", reason=body.reason)
@@ -144,6 +146,7 @@ def visit_result(visit_id: int, body: VisitResultIn, db: Session = Depends(get_d
         target.verified_personally = True
         notify(db, owner, "verified_personally", target_type=visit.target_type)
     else:
+        target.verified_personally = False
         target.moderation_status = "rejected"
         notify(db, owner, "verification_rejected", target_type=visit.target_type)
     _audit(db, admin, "visit_result", f"visit:{visit_id}", result=body.result)

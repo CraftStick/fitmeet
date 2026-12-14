@@ -5,7 +5,7 @@ import { h } from './ui.js';
 
 const DAYS = 14;
 
-export function slotPicker(trainerId, params) {
+export function slotPicker(trainerId, params, initialStart) {
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const days = Array.from({ length: DAYS }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
   let day = null, picked = null, seq = 0;
@@ -37,7 +37,7 @@ export function slotPicker(trainerId, params) {
 
   async function show(i) {
     const mine = ++seq;
-    day = i; drawDays(); message(t('loading_slots'));
+    picked = null; day = i; drawDays(); message(t('loading_slots'));
     strip.children[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     try {
       const list = await load(i);
@@ -60,6 +60,16 @@ export function slotPicker(trainerId, params) {
     if (mine === seq) show(0);
   }
 
-  refresh();
+  if (initialStart) {
+    const date = new Date(initialStart);
+    const index = days.findIndex(d => d.toDateString() === date.toDateString());
+    if (index >= 0) {
+      show(index).then(() => load(index)).then(list => {
+        if (seq !== 1 || day !== index) return;
+        picked = list.find(s => Date.parse(s) === initialStart) || null;
+        drawTimes(list);
+      }).catch(() => {});
+    } else refresh();
+  } else refresh();
   return { el: h('div', { class: 'slotpick' }, strip, times), get: () => picked, refresh };
 }
