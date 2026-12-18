@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="../../web/icons/icon.svg">
+  <title>FitMeet — макеты v2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="gallery">
+    <aside class="sidebar">
+      <div class="brand"><img src="../../web/icons/icon.svg" alt=""> FitMeet</div>
+      <p class="sub">Интерактивные макеты ключевых экранов. Токены совпадают с <code>web/styles.css</code>.</p>
+      <div class="controls">
+        <div>
+          <label>Устройство</label>
+          <div class="seg" id="deviceSeg">
+            <button data-device="mobile" class="on">Телефон</button>
+            <button data-device="desktop">Компьютер</button>
+          </div>
+        </div>
+        <div>
+          <label>Тема</label>
+          <div class="seg" id="themeSeg">
+            <button data-theme="light" class="on">Светлая</button>
+            <button data-theme="dark">Тёмная</button>
+          </div>
+        </div>
+      </div>
+      <div class="screen-list" id="screenList"></div>
+      <p class="sub" style="margin-top:auto;padding-top:12px">ТЗ: <code>docs/SPEC.md</code><br>Старые макеты: <code>design/*.dc.html</code></p>
+    </aside>
+    <main class="stage">
+      <div class="stage-meta">
+        <div><b id="screenTitle"></b><span id="screenNote" style="margin-left:8px"></span></div>
+        <span class="pill" id="frameMeta">390 × 844 · светлая</span>
+      </div>
+      <div id="stage"></div>
+    </main>
+  </div>
+  <script type="module" src="mockups.js"></script>
+</body>
+</html>

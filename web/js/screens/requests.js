@@ -94,8 +94,10 @@ export async function detail(id) {
       r.venue_name && [h('dt', null, t('venue')), h('dd', null, r.venue_name)],
       h('dt', null, t('price')), h('dd', null, [money(r.trainer_price_cents, r.currency), r.venue_price_cents ? ' + ' + money(r.venue_price_cents, r.currency) : ''].join('')))),
     future.length > 1 || (future.length === 1 && r.weeks > 1) ? [h('h2', null, t('dates')), h('div', { class: 'card' }, h('ul', { class: 'tl' }, future.map((i) => instanceRow(i))))] : null,
+    actions.children.length ? h('div', { class: 'actionbox' }, actions) : null,
     party === 'athlete' && r.instances.filter((i) => i.status === 'done').slice(-1).map((i) => h('div', { class: 'btns two', style: 'margin:0 0 12px;grid-template-columns:1fr' }, reviewControl(i.id, i.reviewed))),
-    h('p', { class: 'muted small' }, t('payment_stub')), h('div', { class: 'btns', style: 'margin:0 0 10px' }, talk), actions);
+    h('p', { class: 'muted small' }, t('payment_stub')),
+    talk.length ? h('div', { class: 'btns', style: 'margin:0' }, talk) : null);
 }
 
 const reviewControl = (instanceId, reviewed) => (reviewed ? h('span', { class: 'badge ok', style: 'align-self:center;justify-self:center' }, t('review_done'))

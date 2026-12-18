@@ -4,6 +4,7 @@
 
 - [`backend/`](backend/README.md): API на FastAPI и PostgreSQL, миграции, воркер, тесты.
 - [`web/`](web/README.md): веб-приложение (PWA) на чистом JS, раздаётся тем же сервером.
-- [`design/`](design/README.md): кликабельный макет.
+- [`docs/SPEC.md`](docs/SPEC.md): актуальное техническое задание.
+- [`design/`](design/README.md): интерактивные макеты и описание дизайн-системы.
 
 Рабочее название FitMeet временное.

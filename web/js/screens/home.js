@@ -5,7 +5,7 @@ import { t } from '../i18n.js';
 import { h, icon, money, avatarEl, ratingEl, seg } from '../ui.js';
 import { state, hasRole, getLoc } from '../state.js';
 import { needsMe } from './requests.js';
-import { header, banner, dayStrip, planGrid, waitCard, section } from './homeparts.js';
+import { header, dayStrip, planGrid, waitCard, section } from './homeparts.js';
 import { WEEK_GOAL, weekProgress, athleteStats } from './goal.js';
 import { metrics } from '../charts.js';
 import { trainerHome, venueHome } from './homework.js';
@@ -46,19 +46,27 @@ async function athleteHome(requests) {
 
   // --- совет дня
   const tip = h('div', { class: 'card tipcard' }, h('span', { class: 'ibox' }, icon('bolt')), h('div', null, h('div', { class: 'small muted' }, t('h_tip')), h('div', { class: 'tiptext' }, tipOfDay())));
-
+  const plan = planGrid(sched, {
+    role: t('h_trainer'), person: (x) => faceOf(x.trainer_id, x.trainer_name), place: (x) => x.venue_name,
+    empty: { title: t('h_none_title'), text: t('h_none_text'), href: '#/search/trainers', button: t('h_find_trainer') },
+    spare: { title: t('h_q_venues'), text: t('h_spare_venues'), href: '#/search/venues', button: t('h_open') },
+    links: [['#/search/map', 'map', t('h_q_map')], ['#/search/venues', 'building', t('h_q_venues')], ['#/requests', 'doc', t('h_q_requests'), waiting.length]],
+  });
   return [
-    banner({ title: t('h_banner'), text: goal, href: '#/goal', action: t('h_progress_open'), faces: others.slice(0, 3), more: Math.max(others.length - 3, 0) }),
-    h('a', { class:'btn match-link', href:'#/match' }, t('match_title')),
-    dayStrip(sched),
-    waitCard(waiting, (r) => [r.trainer_name, r.venue_name].filter(Boolean).join(' · ')),
-    planGrid(sched, {
-      role: t('h_trainer'), person: (x) => faceOf(x.trainer_id, x.trainer_name), place: (x) => x.venue_name,
-      empty: { title: t('h_none_title'), text: t('h_none_text'), href: '#/search/trainers', button: t('h_find_trainer') },
-      spare: { title: t('h_q_venues'), text: t('h_spare_venues'), href: '#/search/venues', button: t('h_open') },
-      links: [['#/search/map', 'map', t('h_q_map')], ['#/search/venues', 'building', t('h_q_venues')], ['#/requests', 'doc', t('h_q_requests'), waiting.length]],
-    }),
-    section(t('st_title'), '#/goal', null, metrics(sched, paid, t('st_spent'))),
-    near(t('h_near_trainers'), others, trainerCard, '#/search/trainers'), near(t('h_near_free'), venues, venueCard, '#/search/venues'), tip,
+    h('div', { class: 'home-lead' },
+      h('a', { class: 'match-cta', href: '#/match' },
+        h('div', { class: 'match-copy' }, h('h2', null, t('match_title')), h('p', null, t('match_home_hint')),
+          h('span', { class: 'match-start' }, t('match_home_cta'), icon('chevron'))),
+        h('img', { class: 'match-art', src: '/icons/court.svg', alt: '', width: 320, height: 280 })),
+      h('a', { class: 'card week-goal', href: '#/goal' },
+        h('div', { class: 'row between' }, h('h2', null, t('h_banner')), h('span', { class: 'chev' }, icon('chevron'))),
+        h('div', { class: 'goal-count', 'aria-hidden': 'true' }, h('b', null, done), h('span', null, ` / ${WEEK_GOAL}`)),
+        h('div', { class: 'goal-meter', 'aria-hidden': 'true' }, Array.from({ length: WEEK_GOAL }, (_, i) => h('span', { class: i < done ? 'on' : '' }))),
+        h('div', { class: 'goal-description small muted' }, h('span', { 'aria-hidden': 'true' }, t('g_done')), h('span', { class: 'visually-hidden' }, goal)))),
+    h('div', { class: 'home-layout' },
+      h('div', { class: 'home-agenda' }, dayStrip(sched), waitCard(waiting, (r) => [r.trainer_name, r.venue_name].filter(Boolean).join(' · ')), plan,
+        section(t('st_title'), '#/goal', null, metrics(sched, paid, t('st_spent')))),
+      h('div', { class: 'home-discover' }, near(t('h_near_trainers'), others, trainerCard, '#/search/trainers'),
+        near(t('h_near_free'), venues, venueCard, '#/search/venues'), tip)),
   ];
 }

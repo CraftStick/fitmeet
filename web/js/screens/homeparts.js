@@ -1,7 +1,6 @@
 // Общие куски главного экрана для всех ролей.
 import { t, locale } from '../i18n.js';
 import { h, icon, bellLink, avatarEl, parseDt, fmtTime } from '../ui.js';
-import { bannerArt } from '../art.js';
 import { state } from '../state.js';
 
 export const sameDay = (a, b) => a.toDateString() === b.toDateString();
@@ -22,15 +21,14 @@ const greeting = () => { const hr = new Date().getHours(); return t(hr < 5 ? 'h_
 
 export function header() {
   const me = state.me, name = (me.name || '').split(/\s+/)[0];
-  return h('div', { class: 'homehead' },
-    h('a', { class: 'me', href: '#/profile', 'aria-label': t('nav_profile') }, avatarEl(me.name, me.id, me.avatar_v)),
+  return h('header', { class: 'homehead' },
     h('div', { class: 'grow' }, h('div', { class: 'today clip' }, greeting()), h('h1', { class: 'hi clip' }, name || 'FitMeet')),
-    h('a', { class: 'round plain', href: '#/search/trainers', 'aria-label': t('nav_search') }, icon('search')),
+    h('a', { class: 'me', href: '#/profile', 'aria-label': t('nav_profile') }, avatarEl(me.name, me.id, me.avatar_v)),
     bellLink(state.unread));
 }
 
 export function banner({ title, text, href, action, faces = [], more = 0 }) {
-  return h('a', { class: 'banner', href }, bannerArt(), h('div', { class: 'btitle' }, title), h('div', { class: 'bsub' }, text),
+  return h('a', { class: 'banner', href }, h('div', { class: 'btitle' }, title), h('div', { class: 'bsub' }, text),
     action && h('span', { class: 'bpill' }, action, icon('chevron')),
     faces.length > 0 && h('div', { class: 'stack' }, faces.map((f) => avatarEl(f.name, f.id, f.avatar_v)), more > 0 && h('span', { class: 'more' }, '+' + more)));
 }
@@ -40,11 +38,17 @@ export function dayStrip(sessions) {
   const now = new Date(), mon = mondayOf(now);
   const dayName = new Intl.DateTimeFormat(locale(), { weekday: 'short' });
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
-  return h('div', { class: 'days' }, days.map((d) => {
-    const n = sessions.filter((s) => s.status !== 'cancelled' && sameDay(parseDt(s.starts_at), d)).length;
-    return h('a', { class: sameDay(d, now) ? 'today' : '', href: `#/schedule/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` },
-      h('i', { class: n ? 'on' : '' }), h('span', null, dayName.format(d)), h('b', null, String(d.getDate())));
-  }));
+  const dateName = new Intl.DateTimeFormat(locale(), { weekday: 'long', month: 'long', day: 'numeric' });
+  return h('section', { class: 'week-strip', 'aria-label': t('h_week') },
+    h('div', { class: 'row between week-head' }, h('h2', null, t('h_week')), h('a', { class: 'small link', href: '#/schedule' }, t('h_calendar'))),
+    h('div', { class: 'days' }, days.map((d) => {
+      const n = sessions.filter((s) => s.status !== 'cancelled' && sameDay(parseDt(s.starts_at), d)).length;
+      const today = sameDay(d, now);
+      const label = dateName.format(d) + (n ? `, ${t('h_week_sessions').replace('{n}', n)}` : '');
+      return h('a', { class: today ? 'today' : '', 'aria-label': label, 'aria-current': today ? 'date' : undefined,
+        href: `#/schedule/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` },
+      h('span', null, dayName.format(d)), h('b', null, String(d.getDate())), h('i', { class: n ? 'on' : '' }));
+    })));
 }
 
 const shortDate = (s) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(parseDt(s.starts_at));
@@ -58,13 +62,15 @@ function sessionTile(cls, s, o) {
 }
 const emptyTile = (cls, e) => h('a', { class: 'tile ' + cls, href: e.href }, h('div', { class: 'tname' }, e.title), h('div', { class: 'tline' }, e.text), h('span', { class: 'go' }, e.button));
 
-// Две ближайшие тренировки плитками и розовая плитка с быстрыми переходами.
+// Две ближайшие тренировки плитками, под ними быстрые переходы.
 export function planGrid(sessions, o) {
   const [a, b] = upcoming(sessions);
-  return h('div', null, section(t('h_plan'), '#/schedule', t('h_calendar'), h('div', { class: a ? 'plan' : 'plan plan-empty', style: 'margin-top:12px' },
+  return h('div', null, section(t('h_plan'), null, null, h('div', { class: a ? 'plan' : 'plan plan-empty' },
     a ? sessionTile('main', a, o) : emptyTile('main', o.empty),
     b ? sessionTile('second', b, o) : emptyTile('second', o.spare),
-    h('div', { class: 'tile links' }, o.links.map(([href, ic, label, badge]) => h('a', { class: 'round', href, 'aria-label': label, title: label }, icon(ic), badge ? h('span', { class: 'cnt' }, badge) : null))))));
+    h('div', { class: 'tile links' }, o.links.map(([href, ic, label, badge]) => h('a', { class: 'quick', href, 'aria-label': label, title: label },
+      h('span', { class: 'round' }, icon(ic), badge ? h('span', { class: 'cnt' }, badge) : null),
+      h('span', { class: 'qlabel' }, label)))))));
 }
 
 export function waitCard(waiting, who) {

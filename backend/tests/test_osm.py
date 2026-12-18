@@ -1,3 +1,5 @@
+import pytest
+
 from app import osm
 
 from .conftest import Api, next_tuesday_utc, setup_world
@@ -11,6 +13,66 @@ ELEMENTS = [
     {"type": "node", "id": 6, "lat": 52.49, "lon": 13.32, "tags": {"leisure": "pitch", "name": "Paid padel", "sport": "padel", "fee": "yes"}},
 ]
 
+
+
+class _FakeResponse:
+    def __init__(self, body):
+        self.body = body
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        if isinstance(self.body, Exception):
+            raise self.body
+        return self.body
+
+
+def test_fetch_overpass_retries_bad_response(monkeypatch):
+    monkeypatch.setattr(osm.settings, "overpass_url", "https://mirror.test")
+    monkeypatch.setattr(osm, "PUBLIC_ENDPOINTS", ())
+    calls = []
+
+    def fake_post(url, **kwargs):
+        calls.append(url)
+        if len(calls) == 1:
+            return _FakeResponse(ValueError("not json"))
+        return _FakeResponse({"elements": ELEMENTS[:1]})
+
+    monkeypatch.setattr(osm.httpx, "post", fake_post)
+    assert osm.fetch_overpass([(0, 0, 1, 1)]) == ELEMENTS[:1]
+    assert len(calls) == 2
+
+
+def test_fetch_overpass_rejects_error_remark_without_hammering(monkeypatch):
+    monkeypatch.setattr(osm.settings, "overpass_url", "https://mirror.test")
+    monkeypatch.setattr(osm, "PUBLIC_ENDPOINTS", ())
+    calls = []
+
+    def fake_post(url, **kwargs):
+        calls.append(kwargs["data"]["data"])
+        return _FakeResponse({"elements": [], "remark": "runtime error: Query timed out"})
+
+    monkeypatch.setattr(osm.httpx, "post", fake_post)
+    with pytest.raises(osm.OsmError):
+        osm.fetch_overpass([(0, 0, 1, 1)])
+    assert len(calls) == 1
+
+
+def test_fetch_overpass_loads_tiles_separately(monkeypatch):
+    monkeypatch.setattr(osm.settings, "overpass_url", "https://mirror.test")
+    monkeypatch.setattr(osm, "PUBLIC_ENDPOINTS", ())
+    calls = []
+
+    def fake_post(url, **kwargs):
+        query = kwargs["data"]["data"]
+        calls.append(query)
+        return _FakeResponse({"elements": [{"type": "node", "id": 1 if "(0.00000,0.00000" in query else 2}]})
+
+    monkeypatch.setattr(osm.httpx, "post", fake_post)
+    result = osm.fetch_overpass([(0, 0, 1, 1), (1, 1, 2, 2)])
+    assert sorted(e["id"] for e in result) == [1, 2]
+    assert len(calls) == 2
 
 def patch_overpass(monkeypatch, elements=ELEMENTS):
     calls = []

@@ -3,7 +3,6 @@ import { auth, get, post, patch } from '../api.js';
 import { t, setLocale, locale, LOCALES } from '../i18n.js';
 import { h, run, toast, field, empty, topbar, chips, seg, money, initials, hhmm, fmtDateTime, statusBadge, icon, expText, searchSelect, goReplace, infoSheet, avatarEl, ratingEl } from '../ui.js';
 import { coverEl } from '../cover.js';
-import { jumperArt } from '../art.js';
 import { slotPicker } from '../slots.js';
 import { addressPicker, reverse } from '../geo.js';
 import { state, loadMe, hasRole, getLoc, setLoc, SPORTS } from '../state.js';
@@ -44,7 +43,12 @@ export function login() {
     (step === 1 ? phoneIn : codeIn).addEventListener('keydown', (e) => e.key === 'Enter' && btn.click());
   }
   draw();
-  return h('div', { class: 'auth' }, h('div', { class: 'brand' }, 'FitMeet'), jumperArt(), h('h1', null, t('login_title')), box, h('footer', { class: 'authfoot' }, t('login_footer')));
+  return h('div', { class: 'auth' },
+    h('div', { class: 'auth-lead' },
+      h('div', { class: 'brand' }, h('img', { src: '/icons/icon.svg', alt: '', width: 38, height: 38 }), 'FitMeet'),
+      h('h1', null, t('login_title')), h('p', { class: 'authfoot' }, t('login_footer')),
+      h('img', { class: 'auth-art', src: '/icons/court.svg', alt: '', width: 320, height: 280 })),
+    h('section', { class: 'auth-panel' }, h('h2', null, t('sign_in')), box));
 }
 
 export function onboarding() {
@@ -116,6 +120,7 @@ export async function search(tab = 'trainers') {
     fb.panel,
     tab === 'trainers' && filters.at ? h('button', { type: 'button', class: 'chip on atchip', onClick: () => { filters.at = null; filters.sport = ''; rerender(); } },
       `${filters.at.name}: ${filters.at.sports.map(sportLabel).join(', ')} ✕`) : '',
+    h('p', { class: 'muted small', style: 'margin:2px 0 12px' }, t(tab === 'trainers' ? 'search_hint_trainers' : tab === 'venues' ? 'search_hint_venues' : 'search_hint_map')),
   );
   const osmNote = h('div', { class: 'osmnote', hidden: true });
   // Постраничная догрузка: не просим у API больше 300 объектов и не теряем хвост выдачи.
@@ -181,12 +186,15 @@ function drawMap(list, venues, loc) {
   const map = L.map(el).setView([loc.lat, loc.lon], 12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>' }).addTo(map);
   L.circleMarker([loc.lat, loc.lon], { radius: 8, color: cssVar('--dark'), fillColor: cssVar('--accent'), fillOpacity: 1 }).addTo(map).bindTooltip(t('you_are_here'));
-  if (venues.length) map.fitBounds(L.latLngBounds([[loc.lat, loc.lon], ...venues.map((v) => [v.lat, v.lon])]).pad(0.2), { maxZoom: 15 });
   for (const v of venues) {
     const pop = h('div', null, h('b', null, v.name), h('div', null, priceText(v)), h('a', { href: '#/venue/' + v.id }, t('details') + ' →'));
     L.circleMarker([v.lat, v.lon], { radius: 9, weight: 2, color: '#fff', fillColor: unclaimed(v) ? '#8E8B99' : cssVar('--dark'), fillOpacity: 0.95 }).addTo(map).bindPopup(pop);
   }
-  setTimeout(() => map.invalidateSize(), 50);
+  requestAnimationFrame(() => {
+    if (!el.isConnected) { map.remove(); return; }
+    map.invalidateSize();
+    if (venues.length) map.fitBounds(L.latLngBounds([[loc.lat, loc.lon], ...venues.map((v) => [v.lat, v.lon])]).pad(0.2), { maxZoom: 15 });
+  });
 }
 
 const dist = (d) => (d == null ? '' : `${t('from_you')} ${d < 10 ? d.toFixed(1) : Math.round(d)} ${t('km')}`);
@@ -319,7 +327,8 @@ export async function booking(trainerId, venueId, startMillis, sportKey) {
     venues.unshift(chosen);
   }
   const usable = (v, kind) => v.sports.includes(kind) && x.places.includes(v.indoor ? 'indoor' : 'outdoor');
-  const wanted = (sportKey && x.sports.includes(decodeURIComponent(sportKey)) && decodeURIComponent(sportKey)) || (chosen && x.sports.find((k) => usable(chosen, k))) || x.sports[0];
+  const requestedSport = sportKey && decodeURIComponent(sportKey);
+  const wanted = (x.sports.includes(requestedSport) && requestedSport) || (chosen && x.sports.find((k) => usable(chosen, k))) || x.sports[0];
   const sport = h('select', null, x.sports.map((k) => h('option', { value: k, selected: k === wanted }, sportLabel(k))));
   const venue = h('select');
   const fillVenues = (keep) => venue.replaceChildren(h('option', { value: '' }, t('no_venue')),
@@ -337,19 +346,24 @@ export async function booking(trainerId, venueId, startMillis, sportKey) {
   };
   drawHint();
   venue.addEventListener('change', drawHint);
-  const slots = slotPicker(trainerId, () => ({ venue_id: venue.value || undefined, duration_min: dur.value, weeks: weeks.value }), Number(startMillis));
+  const requestedStart = Number(startMillis);
+  const contextChanged = !!requestedStart && ((!!venueId && venue.value !== String(venueId)) || (!!requestedSport && sport.value !== requestedSport));
+  const slots = slotPicker(trainerId, () => ({ venue_id: venue.value || undefined, duration_min: dur.value, weeks: weeks.value }), contextChanged ? undefined : requestedStart);
   sport.addEventListener('change', () => { fillVenues(venue.value); drawHint(); slots.refresh(); });
   for (const el of [venue, dur, weeks]) el.addEventListener('change', () => slots.refresh());
   const btn = h('button', { class: 'btn', onClick: () => run(btn, async () => {
-    if (!slots.get()) throw new Error(t('pick_slot'));
-    const r = await post('/requests', { trainer_id: +trainerId, venue_id: venue.value ? +venue.value : null, sport: sport.value, start_at: slots.get(), duration_min: +dur.value, weeks: +weeks.value });
+    const start = slots.get();
+    if (!start) throw new Error(t('pick_slot'));
+    const r = await post('/requests', { trainer_id: +trainerId, venue_id: venue.value ? +venue.value : null, sport: sport.value, start_at: start, duration_min: +dur.value, weeks: +weeks.value });
     toast(t('request_sent'));
     goReplace('#/request/' + r.id);
   }) }, t('send_request'));
   btn.disabled = !levelOk;
   return h('div', null, topbar(t('booking'), '#/trainer/' + trainerId),
     h('div', { class: 'card row' }, avatarEl(x.name, x.id, x.avatar_v), h('div', { class: 'grow' }, h('div', { class: 'title' }, x.name), h('div', { class: 'muted small' }, money(x.price_cents, x.currency) + ' / ' + t('hour')))),
-    h('div', { class: 'card' }, field(t('sport'), sport), field(t('venue'), venue), field(t('duration'), dur), field(t('repeat'), weeks), h('label', { class: 'f' }, t('datetime')), slots.el, 
+    h('div', { class: 'card' }, field(t('sport'), sport), field(t('venue'), venue), field(t('duration'), dur), field(t('repeat'), weeks),
+      contextChanged && h('p', { class: 'notice' }, t('slot_context_changed')), h('label', { class: 'f' }, t('datetime')), slots.el,
+      h('p', { class: 'muted small', style: 'margin:8px 0 0' }, t('slots_hint')),
       levelOk ? null : h('a', { class: 'notice', href: '#/settings' }, t('level_mismatch_hint').replace('{levels}', x.levels.map((l) => t('lv_' + l)).join(', '))),
       x.client_gender !== 'any' && h('p', { class: 'notice' }, t('cg_' + x.client_gender)), hint),
     h('div', { class: 'btns' }, btn));

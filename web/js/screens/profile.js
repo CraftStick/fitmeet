@@ -99,6 +99,7 @@ export async function profile(showSettings = false) {
     h('div', { class: 'card' }, field(t('name'), name), field('E-mail', email), h('div', { class: 'btns', style: 'margin:0' }, save)),
     h('div', { class: 'card' }, h('label', { class: 'f' }, t('language')), locEl, h('label', { class: 'f' }, t('currency_label')), currency, h('label', { class: 'f' }, t('my_location')), myLoc.el, h('p', { class: 'muted small', style: 'margin:8px 0 18px' }, t('my_location_hint')), h('label', { class: 'f' }, t('gender_label')), gender, h('label', { class: 'f' }, t('level_label')), level),
     h('h2', null, t('notif_channels')), h('div', { class: 'card' }, ...('serviceWorker' in navigator ? [pushRow, pushSubs, h('div', { class: 'sep' })] : []), mailRow, mailSubs),
+    link('#/offer', 'doc', t('offer_title'), t('offer_sub')),
     h('div', { class: 'btns' }, h('button', { class: 'btn danger', onClick: (event) => run(event.currentTarget, async () => {
       await disablePush();
       await auth.logout();
@@ -109,6 +110,11 @@ export async function profile(showSettings = false) {
 }
 
 export const settings = () => profile(true);
+
+export function offer() {
+  return h('div', null, topbar(t('offer_title'), '#/settings'),
+    h('div', { class: 'card' }, h('p', { class: 'muted', style: 'margin:0' }, t('offer_placeholder'))));
+}
 
 // Вид спорта: человек печатает, приложение предлагает подходящие из списка
 function sportPicker(set) {

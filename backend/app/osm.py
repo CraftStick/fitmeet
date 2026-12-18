@@ -4,6 +4,7 @@
 квадрат карты и сохраняем объекты как неподтверждённые площадки. Данные © OpenStreetMap contributors (ODbL).
 """
 import logging
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import timedelta
 from math import floor
@@ -21,12 +22,14 @@ log = logging.getLogger("fitmeet.osm")
 
 TILE = 0.1  # градусов, примерно 11 x 7 км
 MAX_TILES_PER_CALL = 12  # остальные подгрузятся при следующем обращении
+OVERPASS_ATTEMPTS = 4  # публичные зеркала периодически отдают ошибки: пробуем несколько раз
 MAX_RADIUS_KM = 15
 REFRESH = timedelta(days=30)
 PUBLIC_ENDPOINTS = (
-    "https://overpass-api.de/api/interpreter",
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+    "https://ovp.dresel.systems/api/interpreter",
+    "https://maps.vk.com/osm/tools/overpass/api/interpreter",
 )
 USER_AGENT = "FitMeet/0.1 (sports venue finder)"
 
@@ -55,20 +58,46 @@ def tile_keys(lat: float, lon: float, radius_km: float) -> list[tuple[int, int]]
     return [(i, j) for i in range(floor(la0 / TILE), floor(la1 / TILE) + 1) for j in range(floor(lo0 / TILE), floor(lo1 / TILE) + 1)]
 
 
-def fetch_overpass(boxes: list[tuple[float, float, float, float]]) -> list[dict]:
-    """Один запрос Overpass сразу на все квадраты (south, west, north, east). Вынесен отдельно, чтобы подменять в тестах."""
+def _query(boxes: list[tuple[float, float, float, float]]) -> str:
     parts = "".join(f'nwr["leisure"~"^({LEISURE})$"]["name"]({s:.5f},{w:.5f},{n:.5f},{e:.5f});' for s, w, n, e in boxes)
-    query = f"[out:json][timeout:30];({parts});out center tags 8000;"
+    return f"[out:json][timeout:30];({parts});out center tags 8000;"
+
+
+def _ask(url: str, query: str) -> list[dict]:
+    last: Exception | None = None
+    for attempt in range(1, OVERPASS_ATTEMPTS + 1):
+        try:
+            r = httpx.post(url, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=60)
+            r.raise_for_status()
+            payload = r.json()
+            if not isinstance(payload, dict) or not isinstance(payload.get("elements"), list):
+                raise ValueError("unexpected Overpass response")
+            if payload.get("remark"):
+                raise OsmError(str(payload["remark"]))
+            return payload["elements"]
+        except OsmError:
+            raise
+        except httpx.HTTPStatusError as e:
+            status = e.response.status_code
+            if status != 429 and status < 500:
+                raise OsmError(str(e))
+            last = e
+            log.warning("overpass %s failed (attempt %d/%d): %s", url, attempt, OVERPASS_ATTEMPTS, e)
+            if attempt < OVERPASS_ATTEMPTS:
+                time.sleep(attempt)
+        except httpx.HTTPError as e:
+            raise OsmError(str(e))
+        except Exception as e:  # noqa: BLE001 - битое зеркало может ответить снова
+            last = e
+            log.warning("overpass %s failed (attempt %d/%d): %s", url, attempt, OVERPASS_ATTEMPTS, e)
+    raise OsmError(str(last))
+
+
+def _fetch_query(query: str) -> list[dict]:
+    """Спрашиваем все зеркала одновременно и берём самый быстрый ответ: публичные серверы то тормозят, то отдают ошибки."""
     endpoints = ([settings.overpass_url] if settings.overpass_url else []) + list(PUBLIC_ENDPOINTS)
-
-    def ask(url: str) -> list[dict]:
-        r = httpx.post(url, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=45)
-        r.raise_for_status()
-        return r.json()["elements"]
-
-    # Спрашиваем все зеркала одновременно и берём самый быстрый ответ: публичные серверы то тормозят, то отдают 504.
     pool = ThreadPoolExecutor(max_workers=len(endpoints))
-    futures = {pool.submit(ask, u): u for u in endpoints}
+    futures = {pool.submit(_ask, u, query): u for u in endpoints}
     last: Exception | None = None
     try:
         for f in as_completed(futures):
@@ -80,6 +109,26 @@ def fetch_overpass(boxes: list[tuple[float, float, float, float]]) -> list[dict]
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
     raise OsmError(str(last))
+
+
+def fetch_overpass(boxes: list[tuple[float, float, float, float]]) -> list[dict]:
+    """Загружает данные по квадратам (south, west, north, east) по отдельности: так публичные зеркала не упираются в таймаут."""
+    if not boxes:
+        return []
+    if len(boxes) == 1:
+        return _fetch_query(_query(boxes))
+    results: list[dict] = []
+    errors: list[Exception] = []
+    with ThreadPoolExecutor(max_workers=min(2, len(boxes))) as pool:
+        futures = [pool.submit(_fetch_query, _query([b])) for b in boxes]
+        for f in futures:
+            try:
+                results.extend(f.result())
+            except Exception as exc:  # noqa: BLE001 - дождёмся остальных и покажем ошибку
+                errors.append(exc)
+    if errors:
+        raise OsmError(str(errors[0]))
+    return results
 
 
 def _sports(tags: dict, leisure: str) -> list[str]:

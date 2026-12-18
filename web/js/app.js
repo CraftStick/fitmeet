@@ -15,6 +15,11 @@ import * as G from './screens/goal.js';
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
 document.documentElement.dataset.theme = localStorage.getItem('fm_theme') || 'auto';
+const themeColor = document.querySelector('meta[name="theme-color"]');
+const syncThemeColor = () => { themeColor.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); };
+new MutationObserver(syncThemeColor).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColor);
+syncThemeColor();
 
 // [regex, handler, показывать нижнюю навигацию]
 const routes = [
@@ -39,6 +44,7 @@ const routes = [
   [/^\/notifications$/, R.notifications, false],
   [/^\/profile$/, P.profile, true],
   [/^\/settings$/, P.settings, false],
+  [/^\/offer$/, P.offer, false],
   [/^\/trainer-profile$/, P.trainerProfile, false],
   [/^\/my-venues$/, P.myVenues, false],
   [/^\/venue-form(?:\/(\d+))?$/, P.venueForm, false],
@@ -49,7 +55,6 @@ const routes = [
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-  requests: '<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/>',
   chats: '<path d="M4 5h16v11H8l-4 4z"/>',
   schedule: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
@@ -62,8 +67,9 @@ function renderNav(active) {
     nav.dataset.lang = locale();
     nav.replaceChildren(...TABS.map((k) => {
       const label = t('nav_' + k);
-      const a = h('a', { href: '#/' + k, 'data-tab': k, 'aria-label': label, title: label });
+      const a = h('a', { href: '#/' + k, 'data-tab': k, 'aria-label': label });
       a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+      a.append(h('span', { class: 'nav-label' }, label));
       return a;
     }));
   }
@@ -74,7 +80,7 @@ function renderNav(active) {
     else a.removeAttribute('aria-current');
     const n = k === 'chats' ? state.chatUnread : k === 'home' ? state.unread : 0;
     let dot = a.querySelector('.dotn');
-    if (n && !dot) { dot = h('span', { class: 'dotn' }); a.append(dot); }
+    if (n && !dot) { dot = h('span', { class: 'dotn', 'aria-hidden': 'true' }); a.append(dot); }
     if (dot) { if (n) dot.textContent = n > 9 ? '9+' : String(n); else dot.remove(); }
   }
 }

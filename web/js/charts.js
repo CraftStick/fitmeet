@@ -47,13 +47,13 @@ export function metrics(sessions, money, moneyTitle) {
     card('rose', 'wallet', moneyTitle, line(sums), cash(total(sums)), unit));
 }
 
-// Полукруг цели: проведено (фиолетовый), запланировано (лимонный), остаток штриховкой.
+// Полукруг цели: проведено сплошной заливкой, запланировано штриховкой.
 export function gauge(done, planned, goal) {
   const a = Math.min(done / goal, 1), b = Math.min((done + planned) / goal, 1);
   const pt = (f, r) => { const g = Math.PI * (1 - f); return `${160 + r * Math.cos(g)} ${160 - r * Math.sin(g)}`; };
   const arc = (from, to, fill) => (to > from ? `<path d="M${pt(from, 150)}A150 150 0 0 1 ${pt(to, 150)}L${pt(to, 82)}A82 82 0 0 0 ${pt(from, 82)}Z" fill="${fill}"/>` : '');
   const el = h('div', { class: 'gauge' });
-  el.innerHTML = `<svg viewBox="0 0 320 164" width="100%" aria-hidden="true"><defs><pattern id="planned" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="5" height="12" fill="var(--lemon)"/></pattern></defs>${arc(0, 1, 'var(--line)')}${arc(a, b, 'url(#planned)')}${arc(0, a, 'var(--violet)')}</svg>`;
+  el.innerHTML = `<svg viewBox="0 0 320 164" width="100%" aria-hidden="true"><defs><pattern id="planned" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="5" height="12" fill="var(--amber)"/></pattern></defs>${arc(0, 1, 'var(--line)')}${arc(a, b, 'url(#planned)')}${arc(0, a, 'var(--accent)')}</svg>`;
   el.append(h('div', { class: 'gval' }, h('b', null, String(Math.round(a * 100))), h('i', null, '%'), h('span', null, t('st_progress'))));
   return el;
 }
